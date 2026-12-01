@@ -91,10 +91,8 @@ function setup() {
 
     input = createInput();
     input.size(100);
-    input.center();
-    input.position(input.x - 10, height / 2);
     button = createButton('submit');
-    button.position(input.x + input.width, height / 2);
+    placeNameInput();
     input.hide();
     button.hide();
 
@@ -437,6 +435,7 @@ function windowResized() {
     fastspeed = width / 300;
     slowspeed = fastspeed / 4;
 
+    placeNameInput();
     if (takingInput) {
         input.show();
         button.show();
@@ -619,8 +618,22 @@ function loadLeads() {
 
 // the throne
 function setDopeCanvas() {
-    cnv = createCanvas(windowWidth-2, windowHeight - 2);
+    // resize instead of re-creating: createCanvas() again re-appends the canvas to <body>,
+    // which stacks it ON TOP of the name input → "name?" box with no textbox
+    if (cnv) resizeCanvas(windowWidth - 2, windowHeight - 2);
+    else cnv = createCanvas(windowWidth - 2, windowHeight - 2);
     cnvx = (windowWidth - width) / 2;
     cnvy = (windowHeight - height) / 2;
     cnv.position(cnvx, cnvy);
+}
+
+// keep name input centered on the canvas + always above it
+function placeNameInput() {
+    if (!input) return;
+    input.style('z-index', '10');
+    button.style('z-index', '10');
+    var x = cnvx + width / 2 - 60;
+    var y = cnvy + height / 2;
+    input.position(x, y);
+    button.position(x + input.width, y);
 }

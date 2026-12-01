@@ -315,10 +315,24 @@ function timer() {
 }
 
 function windowResized() {
-    var cnv = createCanvas(window.innerWidth - 22, window.innerHeight - 22);
+    // resize instead of re-creating: createCanvas() again re-appends the canvas to <body>,
+    // which stacks it ON TOP of the name input → "name?" box with no textbox
+    resizeCanvas(window.innerWidth - 22, window.innerHeight - 22);
     var cnvx = (windowWidth - width) / 2;
     var cnvy = (windowHeight - height) / 2;
-    cnv.position(cnvx, cnvy);
+    select('canvas').position(cnvx, cnvy);
+    placeNameInput();
+}
+
+// keep name input centered on the canvas + always above it
+function placeNameInput() {
+    if (!input) return;
+    input.style('z-index', '10');
+    button.style('z-index', '10');
+    var x = (windowWidth - width) / 2 + width / 2 - 60;
+    var y = (windowHeight - height) / 2 + height / 2;
+    input.position(x, y);
+    button.position(x + input.width, y);
 }
 
 // STOLEN, thank you geeksforgeeks
@@ -363,10 +377,8 @@ function preload() {
 function createTheButtonSubmitIn() {
     input = createInput();
     input.size(100);
-    input.center();
-    input.position(input.x - 10, height / 2);
     button = createButton('submit');
-    button.position(input.x + input.width, height / 2);
+    placeNameInput();
     input.hide();
     button.hide();
 }

@@ -67,7 +67,6 @@
   var busy = false;
   var anims = [];
   var frames = {}; // href → { wrap, iframe, loaded }
-  var EASE = "cubic-bezier(0.65, 0, 0.35, 1)";
 
   function anim(el, kf, opts) {
     opts.fill = "both";
@@ -106,7 +105,7 @@
     busy = false;
     anims.forEach(function (a) { a.cancel(); });
     anims = [];
-    for (var k in frames) frames[k].wrap.classList.remove("show");
+    for (var k in frames) { frames[k].wrap.classList.remove("show"); frames[k].wrap.style.opacity = ""; }
   }
   window.addEventListener("pageshow", function (e) {
     if (e.persisted) reset();
@@ -120,27 +119,24 @@
     wrap.style.height = vh + "px";
     wrap.classList.add("show");
 
-    // thumbnail: page-shaped, centered on the button, a bit taller than it
-    var s = Math.min((r.width * 0.75) / vw, (r.height * 2.6) / vh);
-    var x = r.left + r.width / 2 - (vw * s) / 2;
-    var y = r.top + r.height / 2 - (vh * s) / 2;
-    var small = "translate(" + x + "px," + y + "px) scale(" + s + ")";
-    var rad = 14 / s + "px"; // ~14px on screen at thumbnail size
+    // starts as a 1px dot at the button's center, grows linearly to fullscreen
+    var s = 1 / vw;
+    var x = r.left + r.width / 2;
+    var y = r.top + r.height / 2;
 
     anim(wrap, [
-      { transform: small + " translateY(" + 24 / s + "px)", opacity: 0, borderRadius: rad, offset: 0, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" },
-      { transform: small, opacity: 1, borderRadius: rad, offset: 0.3 },
-      { transform: small, opacity: 1, borderRadius: rad, offset: 0.4, easing: EASE },
-      { transform: "translate(0px,0px) scale(1)", opacity: 1, borderRadius: "0px", offset: 1 }
-    ], { duration: 1300 });
+      { transform: "translate(" + x + "px," + y + "px) scale(" + s + ")" },
+      { transform: "translate(0px,0px) scale(1)" }
+    ], { duration: 600, easing: "linear" });
+    wrap.style.opacity = "1";
 
     // everything else settles back quietly
-    var soft = { duration: 500, easing: "ease-out" };
+    var soft = { duration: 300, easing: "ease-out" };
     anim(card, [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(0.97)" }], soft);
     document.querySelectorAll(".card, .title-link, .corner").forEach(function (el) {
       if (el !== card) anim(el, [{ opacity: 1, transform: "none" }, { opacity: 0.25, transform: "scale(0.97)" }], soft);
     });
-    return 1300;
+    return 600;
   }
 
   function fadeOut() {

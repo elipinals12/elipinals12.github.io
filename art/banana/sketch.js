@@ -5,14 +5,13 @@ var img;
 var backsound;
 var cnv, cnvx, cnvy;
 
-function preload() {
-  img = loadImage("banana.png");
-  backsound = loadSound("bananarave.mp3");
-}
-
+// no preload(): p5 shows "Loading..." until preload assets finish (the mp3 is big).
+// load in background instead — banana appears as soon as the png arrives
 function setup() {
   windowResized();
   frameRate(20);
+  img = loadImage("banana.png");
+  backsound = loadSound("bananarave.mp3");
 }
 
 function draw() {
@@ -32,8 +31,10 @@ function draw() {
     background(cols[0], cols[1], cols[2]);
   }
 
-  imageMode(CENTER);
-  image(img, width / 2, height / 2, width / 5, width / 5);
+  if (img && img.width > 1) {
+    imageMode(CENTER);
+    image(img, width / 2, height / 2, width / 5, width / 5);
+  }
 }
 
 function handleClick(x, y) {
@@ -47,10 +48,12 @@ function handleClick(x, y) {
   // white bg = 255*4 = 1020, anything less means we hit the banana
   if (totalrgbnum < 1020) {
     go = !go;
-    if (go) {
-      backsound.loop();
-    } else {
-      backsound.pause();
+    if (backsound && backsound.isLoaded()) {
+      if (go) {
+        backsound.loop();
+      } else {
+        backsound.pause();
+      }
     }
   }
 }

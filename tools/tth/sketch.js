@@ -7,7 +7,7 @@
 
 let desc = "! ! ! bday ! ! !";
 let hyear = 2027;
-let hmonth = 9; // 0-11?
+let hmonth = 9; // 1-12
 let hday = 13;
 let hhour = 2; // 1-24
 
@@ -34,7 +34,6 @@ function setup() {
 
     // converts 0-11 and 0-24 month and hour
     heaven = new Date(hyear, hmonth-1, hday, hhour-1);
-    hmonth++;
 }
 
 function draw() {

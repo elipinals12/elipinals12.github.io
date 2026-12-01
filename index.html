@@ -18,8 +18,11 @@
 			var back = nav ? nav.type === "back_forward" : performance.navigation && performance.navigation.type === 2;
 			var internal = false;
 			try { internal = !!document.referrer && new URL(document.referrer).host === location.host; } catch (e) {}
+			// referrer is empty on file:// and some privacy setups → also remember per tab
+			var seen = false, reload = nav ? nav.type === "reload" : false;
+			try { seen = sessionStorage.getItem("atlib-intro") === "1"; sessionStorage.setItem("atlib-intro", "1"); } catch (e) {}
 			var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-			if (!back && !internal && !reduce && document.documentElement.animate)
+			if (!back && !internal && (!seen || reload) && !reduce && document.documentElement.animate)
 				document.documentElement.classList.add("intro");
 		})();
 	</script>

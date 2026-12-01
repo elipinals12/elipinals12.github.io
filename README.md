@@ -1,22 +1,6 @@
 # ATLIB
 
-# 👉 How to use it
-
-## Easiest: just open **[atlib.boo](https://atlib.boo)** in any web browser. Done. Nothing to install.
-
-## Run it on your own computer
-
-1. Click the green **Code** button at the top of this page → **Download ZIP**.
-2. Unzip it (double-click the downloaded file).
-3. Open the unzipped folder in a terminal and type:
-   ```
-   python3 -m http.server
-   ```
-4. Open **http://localhost:8000** in your browser.
-
-> Why not just double-click `index.html`? It opens, but some games/art can't load their images or sounds that way. Step 3 fixes that.
-
----
+Live at **[atlib.boo](https://atlib.boo)**.
 
 A collection of small web projects I've built since 2019: games, tools, and generative art. Plain HTML/CSS/JS (mostly [p5.js](https://p5js.org)), no build step, hosted on GitHub Pages.
 

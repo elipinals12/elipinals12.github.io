@@ -23,15 +23,15 @@
 
     root.classList.remove("intro");
 
-    // 0–0.56s fade/grow in big · hold · 1.0–2.0s glide up + shrink
+    // 0–0.33s fade/grow in big · short hold · 0.46–1.3s glide up + shrink
     title.animate(
       [
         { transform: big + " scale(0.88)", opacity: 0, offset: 0, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" },
-        { transform: big, opacity: 1, offset: 0.28 },
-        { transform: big, opacity: 1, offset: 0.5, easing: "cubic-bezier(0.76, 0, 0.24, 1)" },
+        { transform: big, opacity: 1, offset: 0.25 },
+        { transform: big, opacity: 1, offset: 0.35, easing: "cubic-bezier(0.76, 0, 0.24, 1)" },
         { transform: "none", opacity: 1, offset: 1 }
       ],
-      { duration: 2000, fill: "backwards" }
+      { duration: 1300, fill: "backwards" }
     );
 
     for (var i = 0; i < cards.length; i++) {
@@ -40,11 +40,11 @@
           { opacity: 0, transform: "translateY(40px) scale(0.96)" },
           { opacity: 1, transform: "none" }
         ],
-        { duration: 700, delay: 1650 + i * 110, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)", fill: "backwards" }
+        { duration: 700, delay: 1050 + i * 90, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)", fill: "backwards" }
       );
     }
     for (var k = 0; k < corners.length; k++) {
-      corners[k].animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, delay: 2100, fill: "backwards" });
+      corners[k].animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, delay: 1350, fill: "backwards" });
     }
   }
 

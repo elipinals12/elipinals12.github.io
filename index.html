@@ -1,47 +1,60 @@
-<html>
+<!DOCTYPE html>
+<html lang="en">
 
 <head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+	<meta name="theme-color" content="#2a0063">
 	<title>ATLIB</title>
 	<link rel="icon" href="ref/Disc_Plain_blue_dark.png">
-	<link rel="stylesheet" type="text/css" href="./style.css">
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600&display=swap">
+	<link rel="stylesheet" href="./home.css">
+	<script>
+		// intro only on a fresh visit: skip when coming back from a subpage (back button or ATLIB link)
+		(function () {
+			var nav = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+			var back = nav ? nav.type === "back_forward" : performance.navigation && performance.navigation.type === 2;
+			var internal = false;
+			try { internal = !!document.referrer && new URL(document.referrer).host === location.host; } catch (e) {}
+			var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+			if (!back && !internal && !reduce && document.documentElement.animate)
+				document.documentElement.classList.add("intro");
+		})();
+	</script>
 </head>
 
 <body>
-	<br>
-	<br>
-	<a href="./index.html" class="mainlinks">
-		<h2 id="title">ATLIB</h2>
-	</a>
-	
-	<div class="timages">
-		<a id="hover" href="games/index.html">
-			<img src="ref/games.png">
+	<main class="home">
+		<a href="./index.html" class="title-link">
+			<h1 id="title">ATLIB</h1>
 		</a>
-		<a href="tools/index.html">
-			<img src="ref/tools.png">
-		</a>
-		<a href="art/index.html">
-			<img src="ref/art.png">
-		</a>
-	</div>
-	<div class="golda">
-		<a href="unlisted/people/golda/index.html">
-			<img src="unlisted/people/golda/images/golda_logo.png">
-		</a>
-	</div>
-	
-	<div class="nonmainpages">
-		<a href="unlisted/index.html" class="nonmainpageslink">
-			<h3>unlisted</h3>
-		</a>
-	</div>
-	
-	<div class="cake">
-		<a href="https://libraryofbabel.info/bookmark.cgi?atlib.boo_about_page" class="nonmainpageslink">
-			<img src="ref/cake.png">
-		</a>
-	</div>
 
+		<nav class="menu" aria-label="Sections">
+			<a class="card" href="games/index.html">
+				<span class="card-label">games</span>
+			</a>
+			<a class="card" href="tools/index.html">
+				<span class="card-label">tools</span>
+			</a>
+			<a class="card" href="art/index.html">
+				<span class="card-label">art</span>
+			</a>
+		</nav>
+	</main>
+
+	<a class="corner cake" href="https://libraryofbabel.info/bookmark.cgi?atlib.boo_about_page">
+		<img src="ref/cake.png" alt="cake">
+	</a>
+
+	<a class="corner golda" href="unlisted/people/golda/index.html">
+		<img src="unlisted/people/golda/images/golda_logo.png" alt="golda">
+	</a>
+
+	<a class="unlisted" href="unlisted/index.html">unlisted</a>
+
+	<script src="./home.js"></script>
 </body>
 
 </html>

@@ -1,0 +1,268 @@
+/* homepage only — subpages use style.css */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html {
+  height: 100%;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background-color: rgb(40, 0, 110);
+  background-image: linear-gradient(to left bottom, rgb(0, 9, 74), rgb(151, 0, 189));
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+  background-size: cover;
+  font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  color: #fff;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* layout: centered column, scales with viewport (phone → TV) */
+.home {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: clamp(20px, 4vmin, 64px);
+  padding: max(24px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+
+/* ===== title ===== */
+.title-link {
+  display: inline-block;
+  text-decoration: none;
+  transform-origin: 50% 50%;
+  border-radius: 12px;
+}
+
+#title {
+  font-family: Impact, "Anton", Haettenschweiler, "Arial Narrow Bold", sans-serif;
+  font-weight: 400;
+  font-size: clamp(56px, min(17vw, 17vh), 240px);
+  margin-top: clamp(8px, 4vh, 80px);
+  line-height: 0.85;
+  letter-spacing: 1px;
+  color: transparent;
+  background: #fff url(https://media4.giphy.com/media/l3vRbTrGdpZrjjco8/giphy.gif) center / cover;
+  -webkit-background-clip: text;
+  background-clip: text;
+  padding: 0.04em 0.02em;
+}
+
+/* ===== main 3 buttons ===== */
+.menu {
+  margin: auto 0; /* center buttons in space under title */
+  width: min(92vw, 58vh);
+  min-width: min(92vw, 280px);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(12px, 2.2vmin, 32px);
+  /* everything inside scales off the menu width */
+  font-size: min(18.4vw, 11.6vh);
+}
+
+.card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 0.16em 0.3em 0.2em;
+  border-radius: 0.28em;
+  text-decoration: none;
+  color: #fff;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04));
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+  overflow: hidden;
+  isolation: isolate;
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.35s, border-color 0.35s,
+    box-shadow 0.35s, background 0.35s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.card-label {
+  font-weight: 600;
+  font-size: 1em;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+
+/* hover = pressed in (sinks, shadow tucks under, slightly dimmer) — real pointers only */
+@media (hover: hover) {
+  .card:hover {
+    transform: translateY(2px) scale(0.985);
+    border-color: rgba(255, 255, 255, 0.3);
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03));
+    box-shadow: 0 3px 10px -6px rgba(0, 0, 0, 0.5), inset 0 2px 10px rgba(0, 0, 0, 0.25);
+  }
+}
+
+/* TV remotes / keyboard: same pressed look + clear outline */
+.card:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 4px;
+  transform: translateY(2px) scale(0.985);
+  box-shadow: 0 3px 10px -6px rgba(0, 0, 0, 0.5), inset 0 2px 10px rgba(0, 0, 0, 0.25);
+}
+
+.card:active {
+  transform: translateY(3px) scale(0.97);
+  box-shadow: 0 2px 6px -4px rgba(0, 0, 0, 0.5), inset 0 3px 14px rgba(0, 0, 0, 0.35);
+}
+
+/* intro: hidden until home.js plays it (class set in <head> only if JS + motion ok) */
+.intro .title-link,
+.intro .card,
+.intro .corner {
+  opacity: 0;
+}
+
+/* no backdrop-filter → slightly more opaque so text stays legible */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .card {
+    background: rgba(255, 255, 255, 0.12);
+  }
+}
+
+/* ===== page-leave preview (driven by home.js): live iframe of the subpage, zoomed from tiny to fullscreen ===== */
+.preview {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 10;
+  overflow: hidden;
+  width: 100vw;
+  height: 100vh;
+  transform-origin: 0 0;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  background-color: rgb(40, 0, 110);
+  box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.6);
+}
+
+.preview.show {
+  visibility: visible;
+}
+
+.preview iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* ===== corner easter eggs ===== */
+.corner {
+  position: fixed;
+  bottom: max(30px, env(safe-area-inset-bottom));
+  display: block;
+  line-height: 0;
+  z-index: 2;
+}
+
+.corner img {
+  height: 100%;
+  width: auto;
+  transition: transform 0.4s;
+}
+
+@media (hover: hover) {
+  .corner img:hover {
+    transform: scale(0.95);
+  }
+}
+
+.cake {
+  left: max(30px, env(safe-area-inset-left));
+  height: clamp(30px, 7vmin, 120px);
+}
+
+.golda {
+  right: max(30px, env(safe-area-inset-right));
+  height: clamp(25px, 4.6vmin, 80px);
+}
+
+/* hidden "unlisted" link — invisible until hover/focus */
+.unlisted {
+  position: fixed;
+  left: 0;
+  bottom: 0;
+  padding: 4px 6px;
+  font-size: 18px;
+  font-weight: 600;
+  text-decoration: none;
+  color: transparent;
+  transition: color 0.2s;
+  z-index: 3;
+}
+
+.unlisted:hover,
+.unlisted:focus,
+.unlisted:active {
+  color: #c27bff;
+  text-decoration: underline;
+}
+
+/* phones: move eggs to top corners so they never overlap buttons */
+@media (max-width: 600px) {
+  body {
+    background-image: linear-gradient(to left bottom, rgb(0, 9, 74), rgb(100, 0, 130));
+  }
+
+  .corner {
+    position: absolute;
+    top: max(15px, env(safe-area-inset-top));
+    bottom: auto;
+  }
+
+  .cake {
+    left: max(15px, env(safe-area-inset-left));
+    height: 30px;
+  }
+
+  .golda {
+    right: max(15px, env(safe-area-inset-right));
+    height: 25px;
+  }
+}
+
+/* short landscape screens (phones sideways): buttons in a row */
+@media (max-height: 520px) and (orientation: landscape) {
+  .home {
+    gap: 4vh;
+  }
+
+  #title {
+    font-size: 22vh;
+    margin-top: 2vh;
+  }
+
+  .menu {
+    flex-direction: row;
+    width: min(90vw, 900px);
+    font-size: min(8vw, 15vh);
+  }
+
+  .card {
+    flex: 1 1 0;
+    padding: 0.2em 0.3em 0.24em;
+  }
+
+}
+

@@ -112,6 +112,8 @@ img:hover {
   letter-spacing: 1px;
   margin-left: auto;
   margin-right: auto;
+  /* line-height .75 makes the box shorter than the glyphs; pad so background-clip:text doesn't chop them */
+  padding: 0.12em 0.04em;
 }
 
 h2 {

@@ -6,6 +6,8 @@ var time, speed;
 let barStartHeight;
 
 var pause;
+var intro;
+const INTRO_LEN = 4;
 
 function setup() {
 	var cnv = createCanvas(windowWidth, windowHeight - 2)
@@ -17,6 +19,7 @@ function setup() {
 	topBars = [];
 	pause = false
 	time = 20;
+	intro = INTRO_LEN;
 	speed = 3;
 	barwid = height / 24;
 	barStartHeight = height/2;
@@ -68,9 +71,13 @@ function draw() {
 	fill(255, 0, 0);
 	textSize(30);
 	let textHeight = height / 2;
-	if (time > 0) {
+	let dt = pause ? 0 : min(deltaTime / 1000, 0.1);
+	if (intro > 0) {
+		text("stare at this red text", width / 2, textHeight);
+		intro -= dt;
+	} else if (time > 0) {
 		text(Math.ceil(time), width / 2, textHeight);
-		if (!pause) time -= 1 / 60;
+		time -= dt;
 	} else {
 		text("look around", width / 2, textHeight);
 	}
@@ -89,6 +96,7 @@ function keyPressed() {
 
 function reset() {
 	time = 20;
+	intro = INTRO_LEN;
 	pause = false;
 }
 

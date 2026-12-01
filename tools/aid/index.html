@@ -30,6 +30,7 @@
   .panel.on { display: block; }
   .detected { color: var(--ok); font-size: 15px; margin: 0 0 12px; }
   .step { display: flex; gap: 16px; margin: 0 0 22px; }
+  .step > div:last-child { flex: 1; min-width: 0; }
   .num {
     flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--acc);
     color: #fff; display: grid; place-items: center; font-weight: 700;
@@ -48,8 +49,8 @@
   .big:hover { filter: brightness(1.1); }
   .cmd { display: flex; align-items: stretch; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
   .cmd code {
-    flex: 1; padding: 14px; font: 14px ui-monospace, monospace; background: #120f1c;
-    overflow-x: auto; white-space: nowrap;
+    flex: 1; min-width: 0; padding: 14px; font: 14px ui-monospace, monospace; background: #120f1c;
+    white-space: normal; overflow-wrap: anywhere;
   }
   .cmd button {
     flex: none; padding: 0 22px; border: 0; background: var(--acc); color: #fff;
@@ -80,13 +81,13 @@
 
 <div id="mobile">
   <h1><span>AId</span></h1>
-  <p>AId only works on a desktop or laptop computer.</p>
-  <p class="dim">Open this page on your Windows, Mac or Linux computer to install it.</p>
+  <p>Desktop only.</p>
+  <p class="dim">Open on a Windows, Mac or Linux computer.</p>
 </div>
 
 <main>
   <h1><span>AId</span></h1>
-  <p class="tag">A free AI helper for people who find computers hard. Talks, listens, and runs privately on your computer.</p>
+  <p class="tag">Free AI helper. Talks, listens, runs privately on your computer.</p>
 
   <div class="tabs">
     <button class="tab" data-os="win">🪟 Windows</button>
@@ -94,90 +95,61 @@
     <button class="tab" data-os="linux">🐧 Linux</button>
   </div>
 
-  <!-- WINDOWS -->
   <section class="panel" id="win">
-    <p class="detected" hidden>✓ Looks like you're on Windows</p>
+    <p class="detected" hidden>✓ Windows detected</p>
     <div class="step"><div class="num">1</div><div>
-      <h3>Click to download</h3>
-      <a class="big" href="https://github.com/elipinals12/AId/releases/latest/download/AId.exe">⬇ Download AId for Windows</a>
+      <a class="big" href="https://github.com/elipinals12/AId/releases/latest/download/AId.exe">⬇ Download</a>
     </div></div>
     <div class="step"><div class="num">2</div><div>
-      <h3>Open the downloaded file</h3>
-      <p>It's at the bottom or top-right of your browser, or in your <b>Downloads</b> folder.</p>
-      <p>If a blue box says <i>"Windows protected your PC"</i>: click <b>More info</b>, then <b>Run anyway</b>.</p>
+      <h3>Open it</h3>
+      <p>Blue warning? <b>More info</b> → <b>Run anyway</b>.</p>
     </div></div>
-    <p class="doneline">✅ That's it. AId installs itself, adds a Start menu icon, and opens.</p>
-    <details><summary>Install without the blue warning box</summary>
-      <ul>
-        <li>Right-click the <b>Start</b> button → <b>Terminal</b> (or <b>PowerShell</b>).</li>
-        <li>Paste this and press <kbd>Enter</kbd>:</li>
-      </ul>
+    <details><summary>No-warning install</summary>
+      <p>Right-click <b>Start</b> → <b>Terminal</b>, paste, <kbd>Enter</kbd>:</p>
       <div class="cmd"><code>irm https://github.com/elipinals12/AId/releases/latest/download/install.ps1 | iex</code><button>Copy</button></div>
     </details>
   </section>
 
-  <!-- MAC -->
   <section class="panel" id="mac">
-    <p class="detected" hidden>✓ Looks like you're on a Mac</p>
+    <p class="detected" hidden>✓ Mac detected</p>
     <div class="step"><div class="num">1</div><div>
-      <h3>Click Copy</h3>
       <div class="cmd"><code>curl -fsSL https://github.com/elipinals12/AId/releases/latest/download/install.sh | sh</code><button>Copy</button></div>
     </div></div>
     <div class="step"><div class="num">2</div><div>
       <h3>Open Terminal</h3>
-      <p>Press <kbd>⌘ Command</kbd> + <kbd>Space</kbd>, type <b>Terminal</b>, press <kbd>Enter</kbd>.</p>
+      <p><kbd>⌘</kbd> + <kbd>Space</kbd>, type <b>Terminal</b>, <kbd>Enter</kbd></p>
     </div></div>
     <div class="step"><div class="num">3</div><div>
-      <h3>Paste and press Enter</h3>
-      <p>Press <kbd>⌘ Command</kbd> + <kbd>V</kbd>, then <kbd>Enter</kbd>.</p>
+      <h3>Paste, Enter</h3>
+      <p><kbd>⌘</kbd> + <kbd>V</kbd>, <kbd>Enter</kbd></p>
     </div></div>
-    <p class="doneline">✅ That's it. AId goes into Applications and opens. Allow <b>Microphone</b>, <b>Accessibility</b> and <b>Screen Recording</b> when asked.</p>
-    <details><summary>Download the app instead</summary>
-      <ul>
-        <li><a href="https://github.com/elipinals12/AId/releases/latest/download/AId-macos.zip" id="mac-arm">Apple chip (M1, M2, M3…)</a> · <a href="https://github.com/elipinals12/AId/releases/latest/download/AId-macos-intel.zip">Intel</a></li>
-        <li>Open the zip, drag <b>AId</b> into Applications, open it.</li>
-        <li>If blocked: <b>System Settings → Privacy &amp; Security → Open Anyway</b>.</li>
-      </ul>
+    <details><summary>Manual download</summary>
+      <p><a href="https://github.com/elipinals12/AId/releases/latest/download/AId-macos.zip">Apple chip</a> · <a href="https://github.com/elipinals12/AId/releases/latest/download/AId-macos-intel.zip">Intel</a>. Blocked? <b>Settings → Privacy &amp; Security → Open Anyway</b>.</p>
     </details>
   </section>
 
-  <!-- LINUX -->
   <section class="panel" id="linux">
-    <p class="detected" hidden>✓ Looks like you're on Linux</p>
+    <p class="detected" hidden>✓ Linux detected</p>
     <div class="step"><div class="num">1</div><div>
-      <h3>Click Copy</h3>
       <div class="cmd"><code>curl -fsSL https://github.com/elipinals12/AId/releases/latest/download/install.sh | sh</code><button>Copy</button></div>
     </div></div>
     <div class="step"><div class="num">2</div><div>
-      <h3>Open a terminal</h3>
-      <p>Press <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>T</kbd>.</p>
+      <h3>Open Terminal</h3>
+      <p><kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>T</kbd></p>
     </div></div>
     <div class="step"><div class="num">3</div><div>
-      <h3>Paste and press Enter</h3>
-      <p>Press <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>V</kbd>, then <kbd>Enter</kbd>.</p>
+      <h3>Paste, Enter</h3>
+      <p><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>V</kbd>, <kbd>Enter</kbd></p>
     </div></div>
-    <p class="doneline">✅ That's it. AId adds itself to your apps menu and opens.</p>
-    <details><summary>Download the app instead</summary>
-      <ul>
-        <li><a href="https://github.com/elipinals12/AId/releases/latest/download/AId-linux.tar.gz">AId-linux.tar.gz</a></li>
-        <li>Right-click → <b>Extract Here</b> → double-click <b>AId</b>.</li>
-        <li>Needs 64-bit Intel/AMD and X11 (Wayland blocks typing and screenshots).</li>
-      </ul>
+    <details><summary>Manual download</summary>
+      <p><a href="https://github.com/elipinals12/AId/releases/latest/download/AId-linux.tar.gz">AId-linux.tar.gz</a>: extract, double-click <b>AId</b>.</p>
     </details>
   </section>
 
-  <div class="about">
-    <h2>First launch</h2>
-    <ul>
-      <li>AId downloads its AI once (a few GB, a bar shows progress). After that it works without internet.</li>
-      <li>No account, nothing to pay for. Only web-search words go online, and you can turn that off.</li>
-      <li>It updates itself.</li>
-      <li>Needs 8 GB of memory (16 GB is better) and about 5 GB of free disk space.</li>
-    </ul>
-  </div>
+  <p class="about">Downloads its AI once (few GB), then works offline. Needs 8 GB RAM, 5 GB disk.</p>
 
   <footer>
-    <a href="https://github.com/elipinals12/AId">Source code &amp; full guide</a> ·
+    <a href="https://github.com/elipinals12/AId">Source</a> ·
     <a href="https://github.com/elipinals12/AId/releases">All versions</a>
   </footer>
 </main>

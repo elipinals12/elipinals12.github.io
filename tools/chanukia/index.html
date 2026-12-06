@@ -122,6 +122,42 @@ body.idle{cursor:none}
 .info ol{padding-left:1.3em}
 .info .he{direction:rtl;font-family:"Frank Ruhl Libre","Times New Roman",serif;font-size:1.15em;margin:.5em 0;line-height:1.7}
 .info .note{opacity:.65;font-size:.85em;margin-top:1em}
+
+/* ---------- manual tools / order badges ---------- */
+.carry .sham,.carry [data-f="s"]{visibility:hidden}
+.ord{opacity:0;transition:opacity .3s;pointer-events:none}
+.showord .ord{opacity:.85}
+.showord .ord.done{opacity:0}
+.ord circle{transform-box:fill-box;transform-origin:50% 50%}
+.ord.nx circle{animation:pls 1.1s ease-in-out infinite alternate;stroke-width:3}
+@keyframes pls{to{transform:scale(1.25)}}
+#tool{pointer-events:none}
+.tooling #scene{cursor:none;touch-action:none}
+#scene{touch-action:manipulation}
+#hint .st{font-weight:600}
+#hint .dt{font-size:.85em;opacity:.88;margin-top:.25em}
+#hint button{pointer-events:auto;text-decoration:underline;text-underline-offset:3px;color:#f3d27a;font-weight:600}
+
+/* ---------- blessings panel ---------- */
+#prayer{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(max(2vh,env(safe-area-inset-bottom)) + 3.9em);
+  width:min(820px,96vw);max-height:38vh;overflow:auto;display:none;z-index:5;color:#f6ecd4;
+  background:rgba(12,10,22,.62);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border:1px solid rgba(255,255,255,.12);border-radius:1.1em;padding:.6em 1em 1em}
+body.pray #prayer{display:block}
+#prayer .ph{display:flex;align-items:center;gap:.6em;flex-wrap:wrap}
+#prayer .ph b{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:1.1em;margin-right:auto}
+#prayer h5{font-size:.72em;letter-spacing:.14em;text-transform:uppercase;opacity:.55;margin:1em 0 .2em}
+.pr{margin:.55em 0 .8em}
+.pr h4{font-weight:600;font-size:.95em;display:flex;gap:.5em;align-items:center;flex-wrap:wrap}
+.tag{font-size:.66em;padding:.18em .65em;border-radius:999px;letter-spacing:.07em;text-transform:uppercase;font-weight:700}
+.tag.req{background:#f3d27a;color:#2a1c05}
+.tag.opt{background:rgba(255,255,255,.15)}
+.when{font-size:.75em;opacity:.6;font-weight:400}
+.pr p{line-height:1.5;margin:.2em 0}
+.pr .he{direction:rtl;text-align:right;font-family:"Frank Ruhl Libre","Times New Roman",serif;font-size:1.2em;line-height:1.7}
+.pr .tr{font-style:italic}
+.pr .en{opacity:.75}
+.pr.dim{opacity:.4}
 </style>
 </head>
 <body>
@@ -143,9 +179,17 @@ body.idle{cursor:none}
   </div>
   <button class="b ic" id="relight" aria-label="Relight"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v4h4"/></svg></button>
   <div class="sep"></div>
+  <button class="b" id="prayB" aria-label="Blessings"><svg viewBox="0 0 24 24"><path d="M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3zM21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z"/></svg><span class="lbl">Blessings</span></button>
   <button class="b" id="cust" aria-label="Customize"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1.2"/><circle cx="12" cy="7.5" r="1.2"/><circle cx="16" cy="10" r="1.2"/><path d="M12 21c-1.5 0-2-1-2-2s1-2 2-2h2a3 3 0 0 0 3-3"/></svg><span class="lbl">Customize</span></button>
   <button class="b ic" id="help" aria-label="How to light"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.5"/><path d="M12 17h.01"/></svg></button>
   <button class="b ic" id="fs" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+</div>
+
+<div id="prayer">
+  <div class="ph"><b>Blessings &amp; songs</b>
+    <div class="seg" id="langs" aria-label="Languages"><button data-l="he">עברית</button><button data-l="tr">Transliteration</button><button data-l="en">English</button></div>
+    <button class="x" id="prayX" aria-label="Close">&#10005;</button></div>
+  <div id="prList"></div>
 </div>
 
 <div class="shade" id="custShade"><div class="sheet">
@@ -158,17 +202,14 @@ body.idle{cursor:none}
 <div class="shade" id="helpShade"><div class="sheet info">
   <h2>How to light <button class="x" data-close>&#10005;</button></h2>
   <ol>
-    <li><b>Place</b> candles from <b>right to left</b>: one on night 1, adding one more each night.</li>
-    <li><b>Light the shamash</b> (the raised helper candle) first.</li>
-    <li>Say the blessings.</li>
-    <li>With the shamash, light the <b>newest candle first</b> (leftmost), then continue <b>to the right</b>.</li>
+    <li><b>Place</b> candles <b>right → left</b>: night 1 is the far right; each night add one to its left.</li>
+    <li><b>Light the shamash</b> (the raised helper candle).</li>
+    <li><b>Say the blessings</b> before lighting (open <b>Blessings</b> in the bar; required ones are marked).</li>
+    <li>Lift the shamash and light the <b>newest candle first</b> (leftmost), then continue <b>left → right</b>.</li>
+    <li>Optional customs after: <i>Haneirot Halalu</i>, <i>Ma'oz Tzur</i>.</li>
   </ol>
-  <h3>Blessings</h3>
-  <p class="he">בָּרוּךְ אַתָּה ה׳ אֱלֹקֵינוּ מֶלֶךְ הָעוֹלָם, אֲשֶׁר קִדְּשָׁנוּ בְּמִצְוֹתָיו וְצִוָּנוּ לְהַדְלִיק נֵר חֲנֻכָּה.</p>
-  <p class="he">בָּרוּךְ אַתָּה ה׳ אֱלֹקֵינוּ מֶלֶךְ הָעוֹלָם, שֶׁעָשָׂה נִסִּים לַאֲבוֹתֵינוּ בַּיָּמִים הָהֵם בַּזְּמַן הַזֶּה.</p>
-  <p class="he">בָּרוּךְ אַתָּה ה׳ אֱלֹקֵינוּ מֶלֶךְ הָעוֹלָם, שֶׁהֶחֱיָנוּ וְקִיְּמָנוּ וְהִגִּיעָנוּ לַזְּמַן הַזֶּה. <small>(first night only)</small></p>
-  <p><b>Auto</b> lights everything in order. <b>Manual</b>: tap the shamash, then each candle in order.<br>
-  Keys: ← → night · space relight · C customize · F full screen.</p>
+  <p><b>Auto</b> lights everything in order. <b>Manual</b>: strike the match and touch it to the shamash's wick, tap the shamash to lift it, then touch its flame to each wick in order (numbers show the order).<br>
+  Keys: ← → night · space relight · M mode · B blessings · C customize · F full screen.</p>
   <p class="note">A screen does not fulfill the mitzvah. Light real candles or oil; this is for display, learning and joy. Divine names are abbreviated (ה׳) for kavod.</p>
 </div></div>
 
@@ -320,11 +361,11 @@ function buildSVG(styleKey,candleKey,night,litSet,interactive){
   let s=`<svg viewBox="${VB}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">`;
   s+=`<ellipse cx="500" cy="694" rx="430" ry="20" fill="url(#floor)"/>`+st.body();
   const fy=(y)=>st.oil?y+st.oil:y-CH-8;
-  if(!st.oil){s+=candle(SX,SY,col("s"));for(let i=first;i<8;i++)s+=candle(XS[i],CY,col(i))}
+  if(!st.oil){s+=`<g class="sham">${candle(SX,SY,col("s"))}</g>`;for(let i=first;i<8;i++)s+=candle(XS[i],CY,col(i))}
   s+=flame(SX,fy(SY),"s",litSet.has("s"));
   for(let i=first;i<8;i++)s+=flame(XS[i],fy(CY),i,litSet.has(i));
   if(interactive){s+=`<rect class="hit" data-h="s" x="${SX-45}" y="${fy(SY)-70}" width="90" height="${SY-fy(SY)+100}"/>`;
-    for(let i=first;i<8;i++)s+=`<rect class="hit" data-h="${i}" x="${XS[i]-44}" y="${fy(CY)-70}" width="88" height="${CY-fy(CY)+100}"/>`}
+    for(let i=first;i<8;i++)s+=`<g class="ord" data-o="${i}" transform="translate(${XS[i]} ${fy(CY)-30})"><circle r="14" fill="rgba(0,0,0,.5)" stroke="#f3d27a" stroke-width="2"/><text y="5.5" text-anchor="middle" font-size="16" font-weight="700" fill="#f6ecd4" font-family="system-ui,sans-serif">${i-first+1}</text></g>`}
   return s+`</svg>`;
 }
 
@@ -332,9 +373,10 @@ function buildSVG(styleKey,candleKey,night,litSet,interactive){
 const $=id=>document.getElementById(id);
 const saved=JSON.parse(localStorage.getItem("chanukia")||"{}");
 const S={style:STYLES[saved.style]?saved.style:"classic",candle:CANDLES[saved.candle]?saved.candle:"white",
-  bg:BGS[saved.bg]?saved.bg:"stars",mode:saved.mode==="manual"?"manual":"auto",night:detectNight()};
+  bg:BGS[saved.bg]?saved.bg:"stars",mode:saved.mode==="manual"?"manual":"auto",night:detectNight(),
+  pray:!!saved.pray,lang:Array.isArray(saved.lang)&&saved.lang.length?saved.lang:["he","tr"]};
 let lit=new Set(),seq=0,hintTimer;
-const save=()=>localStorage.setItem("chanukia",JSON.stringify({style:S.style,candle:S.candle,bg:S.bg,mode:S.mode}));
+const save=()=>localStorage.setItem("chanukia",JSON.stringify({style:S.style,candle:S.candle,bg:S.bg,mode:S.mode,pray:S.pray,lang:S.lang}));
 
 function detectNight(){ // night N begins at nightfall before 24+N Kislev; approx nightfall 16:30
   try{const f=new Intl.DateTimeFormat("en-u-ca-hebrew",{day:"numeric",month:"long"});
@@ -344,41 +386,140 @@ function detectNight(){ // night N begins at nightfall before 24+N Kislev; appro
       if(/^Kislev/.test(m)&&dd===25)return k+1}}catch(e){}
   return 8;
 }
-const order=()=>{const o=["s"];for(let i=8-S.night;i<8;i++)o.push(i);return o}; // shamash, then newest(left) → right
+// placed right→left; kindled newest (leftmost) first, moving right (SA OC 676:5)
+const order=()=>{const o=["s"];for(let i=8-S.night;i<8;i++)o.push(i);return o};
+const fyOf=y=>{const st=STYLES[S.style];return st.oil?y+st.oil:y-CH-8};
+const wick=id=>id==="s"?[SX,fyOf(SY)]:[XS[id],fyOf(CY)];
+const svgEl=()=>$("scene").querySelector("svg");
+
+/* phase: auto | match (strike & light shamash) | bless | carry (shamash in hand) | ret (putting it back) | done */
+let phase="auto",tool=null,P={x:880,y:640},ang=-32,angT=-32,loopRaf=0,ret=null,wrongT=0;
+const BASE=-32;
 
 function render(){
   $("scene").innerHTML=buildSVG(S.style,S.candle,S.night,lit,true);
   $("night").innerHTML=`Night ${S.night} <small>· ${HEB[S.night-1]}׳</small>`;
   $("mAuto").classList.toggle("sel",S.mode==="auto");$("mMan").classList.toggle("sel",S.mode==="manual");
+  if(phase==="match")mountTool("match");else if(phase==="carry")mountTool("sham");
+  renderPray();sync();
+}
+function sync(){const svg=svgEl();if(!svg)return;
+  svg.classList.toggle("carry",phase==="carry"||phase==="ret");
+  svg.classList.toggle("showord",S.mode==="manual"&&phase!=="done");
+  const nx=order().find(x=>!lit.has(x));
+  svg.querySelectorAll(".ord").forEach(g=>{const i=+g.dataset.o;g.classList.toggle("done",lit.has(i));g.classList.toggle("nx",phase==="carry"&&i===nx)});
+  document.body.classList.toggle("tooling",phase==="match"||phase==="carry");
   updateWarm();hint();
 }
-function setLit(id){lit.add(id);const g=document.querySelector(`[data-f="${id}"]`);if(g)g.classList.add("on");updateWarm();hint()}
+function setLit(id){lit.add(id);const g=document.querySelector(`[data-f="${id}"]`);if(g)g.classList.add("on");sync()}
 function updateWarm(){$("warm").style.opacity=Math.min(1,lit.size/9*1.1)}
 function start(){ // (re)start lighting for current night
-  seq++;lit=new Set();render();
+  seq++;lit=new Set();dropTool();phase=S.mode==="auto"?"auto":"match";P={x:880,y:640};render();
   if(S.mode==="auto"){const my=seq,o=order();o.forEach((id,k)=>setTimeout(()=>{if(my===seq)setLit(id)},k?1200+k*650:500))}
 }
+
+/* ----- hand tools (match / lifted shamash) ----- */
+function mountTool(kind){const svg=svgEl();dropTool();
+  const body=kind==="match"
+    ?`<g class="rot"><rect x="-4" y="6" width="8" height="150" rx="2.5" fill="#e6c48e"/><rect x="-4" y="6" width="8" height="150" rx="2.5" fill="url(#cshade)"/><ellipse cx="0" cy="6" rx="7" ry="9.5" fill="#9c1f17"/></g><g transform="scale(.6)">${flame(0,8,"m",true)}</g>`
+    :`<g class="rot">${candle(0,CH+8,CANDLES[S.candle].c("s"))}</g>${flame(0,0,"t",true)}`;
+  svg.insertAdjacentHTML("beforeend",`<g id="tool">${body}</g>`);tool=svg.querySelector("#tool");ang=angT=BASE;place();
+  cancelAnimationFrame(loopRaf);loopRaf=requestAnimationFrame(loop)}
+function dropTool(){cancelAnimationFrame(loopRaf);if(tool)tool.remove();tool=null;ret=null}
+function place(){tool.setAttribute("transform",`translate(${P.x} ${P.y})`);tool.firstElementChild.setAttribute("transform",`rotate(${ang})`)}
+function loop(now){if(!tool)return;
+  if(ret){const k=Math.min(1,(now-ret.t0)/550),e=k*k*(3-2*k),[wx,wy]=wick("s");
+    P={x:ret.x+(wx-ret.x)*e,y:ret.y+(wy-ret.y)*e};ang=ret.a*(1-e);place();
+    if(k>=1){dropTool();phase="done";sync();return}}
+  else{ang+=(angT-ang)*.18;angT+=(BASE-angT)*.07;place()}
+  loopRaf=requestAnimationFrame(loop)}
+function onPtr(e){
+  if(!tool||ret||document.querySelector(".shade.open"))return;
+  if(e.type==="pointerdown"&&e.target.closest(".ui,#prayer"))return;
+  const svg=svgEl(),m=svg&&svg.getScreenCTM();if(!m)return;
+  const touch=e.pointerType==="touch",pt=new DOMPoint(e.clientX-(touch?24:0),e.clientY-(touch?52:0)).matrixTransform(m.inverse());
+  if(e.type==="pointermove")angT=Math.max(-75,Math.min(10,angT-(pt.x-P.x)*.9));
+  P={x:pt.x,y:pt.y};place();check()}
+addEventListener("pointermove",onPtr);addEventListener("pointerdown",onPtr);
+const near=id=>{const[x,y]=wick(id);return Math.hypot(P.x-x,P.y-y)<28};
+function check(){
+  if(phase==="match"){if(near("s")){setLit("s");dropTool();phase="bless";sync()}return}
+  if(phase!=="carry")return;
+  const o=order(),nx=o.find(x=>!lit.has(x));
+  for(const i of o.slice(1))if(!lit.has(i)&&near(i)){
+    if(i!==nx){wrong();break}
+    setLit(i);
+    if(lit.size===o.length){phase="ret";const my=seq;
+      setTimeout(()=>{if(my===seq&&tool)ret={x:P.x,y:P.y,a:ang,t0:performance.now()}},450);sync()}
+    break}
+}
+function wrong(){const n=Date.now();if(n-wrongT<1500)return;wrongT=n;
+  const d=$("hint").querySelector(".dt");if(d)d.textContent="Not yet: newest (leftmost) first, then move right →";
+  $("hint").classList.add("shake");setTimeout(()=>{$("hint").classList.remove("shake");if(phase==="carry")hint()},1500)}
+function lift(){if(phase!=="bless")return;phase="carry";P={x:wick("s")[0],y:wick("s")[1]};mountTool("sham");sync()}
+
 function hint(){
   const h=$("hint"),o=order(),done=lit.size===o.length;clearTimeout(hintTimer);h.classList.remove("gone");
-  let t;
-  if(done){h.innerHTML='<bdi>חג שמח</bdi> · Happy Chanukah';hintTimer=setTimeout(()=>h.classList.add("gone"),5000)}
-  else if(S.mode==="auto")t="";
-  else if(!lit.has("s"))t="Tap the shamash (raised candle) to light it";
-  else if(lit.size===1)t=S.night===1?"Now light the candle on the right":"Now light the newest candle: the leftmost one";
-  else t="Continue to the right";
-  if(!done)h.textContent=t;
+  if(done&&phase!=="ret"){h.innerHTML='<div class="st"><bdi>חג שמח</bdi> · Happy Chanukah</div>'+(S.mode==="manual"?'<div class="dt">Optional now: Haneirot Halalu &amp; Ma\'oz Tzur</div>':"");
+    hintTimer=setTimeout(()=>h.classList.add("gone"),6000);return}
+  let st="",dt="";const n=lit.size-1,N=o.length-1;
+  if(S.mode==="auto")dt="Placed right → left · lit newest (leftmost) first, moving right →";
+  else if(phase==="match"){st="Step 1 of 3 · Light the shamash";dt="Touch the match's flame to the wick of the shamash (the raised helper candle)"}
+  else if(phase==="bless"){st="Step 2 of 3 · Say the blessings";dt=`<button data-act="pray">Show blessings</button> · then <button data-act="lift">pick up the shamash</button> (or tap it)`}
+  else if(phase==="carry"){st=`Step 3 of 3 · Light the candles (${n}/${N})`;
+    dt=n===0?(N===1?"Touch the shamash's flame to the candle's wick":"Start with the newest: the leftmost candle (1), then move right →"):"Continue to the right →"}
+  else if(phase==="ret"){st=`Step 3 of 3 · Light the candles (${n}/${N})`;dt="Returning the shamash to its place"}
+  h.innerHTML=(st?`<div class="st">${st}</div>`:"")+`<div class="dt">${dt}</div>`;
 }
-$("scene").addEventListener("click",e=>{
-  const h=e.target.closest(".hit");if(!h||S.mode!=="manual")return;
-  const id=h.dataset.h==="s"?"s":+h.dataset.h,next=order().find(x=>!lit.has(x));
-  if(next===undefined||lit.has(id))return;
-  if(id===next)setLit(id);
-  else{$("hint").classList.add("shake");setTimeout(()=>$("hint").classList.remove("shake"),400)}
-});
+$("hint").addEventListener("click",e=>{const a=e.target.closest("[data-act]")?.dataset.act;if(a==="pray")setPray(true);else if(a==="lift")lift()});
+$("scene").addEventListener("click",e=>{if(phase==="bless"&&e.target.closest('.hit[data-h="s"]'))lift()});
 function setNight(n){S.night=Math.min(8,Math.max(1,n));start()}
 $("prev").onclick=()=>setNight(S.night-1);$("next").onclick=()=>setNight(S.night+1);
 $("mAuto").onclick=()=>{S.mode="auto";save();start()};$("mMan").onclick=()=>{S.mode="manual";save();start()};
 $("relight").onclick=start;
+
+/* ===== blessings & songs ===== */
+const BR={he:"בָּרוּךְ אַתָּה ה׳ אֱלֹקֵינוּ מֶלֶךְ הָעוֹלָם, ",tr:"Baruch atah Ado-nai, Elo-heinu melech ha'olam, ",en:"Blessed are You, L-rd our G-d, King of the universe, "};
+const PRAYERS=[
+ {sec:"Before lighting (after the shamash)"},
+ {t:"L'hadlik Ner Chanukah",tag:"req",when:"Every night",
+  he:BR.he+"אֲשֶׁר קִדְּשָׁנוּ בְּמִצְוֹתָיו וְצִוָּנוּ לְהַדְלִיק נֵר חֲנֻכָּה.",
+  tr:BR.tr+"asher kid'shanu b'mitzvotav v'tzivanu l'hadlik ner Chanukah.",
+  en:BR.en+"who has sanctified us with His commandments and commanded us to kindle the Chanukah light."},
+ {t:"She'asah Nissim",tag:"req",when:"Every night",
+  he:BR.he+"שֶׁעָשָׂה נִסִּים לַאֲבוֹתֵינוּ בַּיָּמִים הָהֵם בַּזְּמַן הַזֶּה.",
+  tr:BR.tr+"she'asah nisim la'avoteinu bayamim hahem bazman hazeh.",
+  en:BR.en+"who performed miracles for our ancestors in those days, at this season."},
+ {t:"Shehecheyanu",tag:"req1",when:"First night only (or your first lighting this year)",
+  he:BR.he+"שֶׁהֶחֱיָנוּ וְקִיְּמָנוּ וְהִגִּיעָנוּ לַזְּמַן הַזֶּה.",
+  tr:BR.tr+"shehecheyanu v'kiy'manu v'higianu lazman hazeh.",
+  en:BR.en+"who has granted us life, sustained us, and brought us to this season."},
+ {sec:"After lighting"},
+ {t:"Haneirot Halalu",tag:"opt",when:"Custom · after lighting the first light",
+  he:"הַנֵּרוֹת הַלָּלוּ אָנוּ מַדְלִיקִין עַל הַנִּסִּים וְעַל הַנִּפְלָאוֹת וְעַל הַתְּשׁוּעוֹת וְעַל הַמִּלְחָמוֹת, שֶׁעָשִׂיתָ לַאֲבוֹתֵינוּ בַּיָּמִים הָהֵם בַּזְּמַן הַזֶּה, עַל יְדֵי כֹּהֲנֶיךָ הַקְּדוֹשִׁים. וְכָל שְׁמוֹנַת יְמֵי חֲנֻכָּה הַנֵּרוֹת הַלָּלוּ קֹדֶשׁ הֵם, וְאֵין לָנוּ רְשׁוּת לְהִשְׁתַּמֵּשׁ בָּהֶם, אֶלָּא לִרְאוֹתָם בִּלְבָד, כְּדֵי לְהוֹדוֹת וּלְהַלֵּל לְשִׁמְךָ הַגָּדוֹל עַל נִסֶּיךָ וְעַל נִפְלְאוֹתֶיךָ וְעַל יְשׁוּעָתֶךָ.",
+  tr:"Haneirot halalu anu madlikin al hanisim v'al haniflaot v'al hat'shuot v'al hamilchamot, she'asita la'avoteinu bayamim hahem bazman hazeh, al y'dei kohanecha hak'doshim. V'chol sh'monat y'mei Chanukah haneirot halalu kodesh hem, v'ein lanu r'shut l'hishtamesh bahem, ela lirotam bilvad, k'dei l'hodot ul'hallel l'shimcha hagadol al nisecha v'al nifl'otecha v'al y'shuatecha.",
+  en:"We kindle these lights for the miracles and the wonders, for the salvations and the battles that You performed for our ancestors in those days at this season, through Your holy priests. Throughout the eight days of Chanukah these lights are sacred; we may not make use of them, only look at them, in order to thank and praise Your great Name for Your miracles, Your wonders and Your salvations."},
+ {t:"Ma'oz Tzur",tag:"opt",when:"Song · first stanza",
+  he:"מָעוֹז צוּר יְשׁוּעָתִי, לְךָ נָאֶה לְשַׁבֵּחַ. תִּכּוֹן בֵּית תְּפִלָּתִי, וְשָׁם תּוֹדָה נְזַבֵּחַ. לְעֵת תָּכִין מַטְבֵּחַ, מִצָּר הַמְנַבֵּחַ. אָז אֶגְמוֹר בְּשִׁיר מִזְמוֹר, חֲנֻכַּת הַמִּזְבֵּחַ.",
+  tr:"Ma'oz tzur y'shuati, l'cha na'eh l'shabe'ach. Tikon beit t'filati, v'sham todah n'zabe'ach. L'eit tachin matbe'ach, mitzar ham'nabe'ach. Az egmor b'shir mizmor, chanukat hamizbe'ach.",
+  en:"Mighty Rock of my salvation, it is fitting to praise You. Restore my House of Prayer, and there we will offer thanks. When You prepare the downfall of the barking foe, then I will complete, with song and psalm, the dedication of the altar."},
+];
+const TAGS={req:["req","Required"],req1:["req","Required · night 1"],opt:["opt","Optional"]};
+function renderPray(){
+  $("langs").querySelectorAll("button").forEach(b=>b.classList.toggle("sel",S.lang.includes(b.dataset.l)));
+  $("prList").innerHTML=PRAYERS.map(p=>p.sec?`<h5>${p.sec}</h5>`:
+    `<div class="pr${p.tag==="req1"&&S.night!==1?" dim":""}"><h4>${p.t}<span class="tag ${TAGS[p.tag][0]}">${TAGS[p.tag][1]}</span><span class="when">${p.when}</span></h4>`+
+    ["he","tr","en"].filter(l=>S.lang.includes(l)).map(l=>`<p class="${l}">${p[l]}</p>`).join("")+`</div>`).join("");
+  fitScene();
+}
+function setPray(v){S.pray=v;save();document.body.classList.toggle("pray",v);$("prayB").classList.toggle("sel",v);fitScene()}
+function fitScene(){const b=$("bar").getBoundingClientRect();
+  $("scene").style.paddingBottom=S.pray?(innerHeight-b.top+$("prayer").offsetHeight+16)+"px":""}
+$("langs").onclick=e=>{const l=e.target.closest("[data-l]")?.dataset.l;if(!l)return;
+  const s=new Set(S.lang);s.has(l)?s.delete(l):s.add(l);if(!s.size)return;S.lang=["he","tr","en"].filter(x=>s.has(x));save();renderPray()};
+$("prayX").onclick=()=>setPray(false);$("prayB").onclick=()=>setPray(!S.pray);
+new ResizeObserver(fitScene).observe($("prayer"));addEventListener("resize",fitScene);
+
 
 /* ===== background + particles ===== */
 const cv=$("fx"),cx=cv.getContext("2d");let parts=[],ptype=null,raf=0;
@@ -445,10 +586,11 @@ addEventListener("keydown",e=>{
   const k=e.key.toLowerCase();
   if(k==="arrowleft")setNight(S.night-1);else if(k==="arrowright")setNight(S.night+1);
   else if(k===" "){e.preventDefault();start()}else if(k==="c")openSheet("custShade");else if(k==="f"&&fsOK)toggleFS();
+  else if(k==="b")setPray(!S.pray);
   else if(k==="m"){S.mode=S.mode==="auto"?"manual":"auto";save();start()}
 });
 
-setBg();start();poke();
+setBg();setPray(S.pray);start();poke();
 </script>
 </body>
 </html>

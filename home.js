@@ -8,6 +8,22 @@
   var cards = document.querySelectorAll(".card");
   var corners = document.querySelectorAll(".corner");
   var started = false;
+  var active = true; // intro running → a click skips it
+  var introAnims = [];
+
+  function skip() {
+    started = true;
+    active = false;
+    root.classList.remove("intro");
+    introAnims.forEach(function (a) { a.finish(); });
+  }
+  // capture on window so the click never reaches the page-leave handler / links
+  window.addEventListener("click", function (e) {
+    if (!active) return;
+    e.preventDefault();
+    e.stopPropagation();
+    skip();
+  }, true);
 
   function play() {
     if (started) return;
@@ -24,7 +40,7 @@
     root.classList.remove("intro");
 
     // 0–0.33s fade/grow in big · short hold · 0.46–1.3s glide up + shrink
-    title.animate(
+    introAnims.push(title.animate(
       [
         { transform: big + " scale(0.88)", opacity: 0, offset: 0, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" },
         { transform: big, opacity: 1, offset: 0.25 },
@@ -32,20 +48,21 @@
         { transform: "none", opacity: 1, offset: 1 }
       ],
       { duration: 1300, fill: "backwards" }
-    );
+    ));
 
     for (var i = 0; i < cards.length; i++) {
-      cards[i].animate(
+      introAnims.push(cards[i].animate(
         [
           { opacity: 0, transform: "translateY(40px) scale(0.96)" },
           { opacity: 1, transform: "none" }
         ],
         { duration: 700, delay: 1050 + i * 90, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)", fill: "backwards" }
-      );
+      ));
     }
     for (var k = 0; k < corners.length; k++) {
-      corners[k].animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, delay: 1350, fill: "backwards" });
+      introAnims.push(corners[k].animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, delay: 1350, fill: "backwards" }));
     }
+    Promise.all(introAnims.map(function (a) { return a.finished; })).then(function () { active = false; }, function () { active = false; });
   }
 
   // wait for title font so measurements are right, but never hang
@@ -56,7 +73,7 @@
   } else {
     go();
   }
-  setTimeout(function () { root.classList.remove("intro"); }, 3000); // never leave page hidden
+  setTimeout(function () { root.classList.remove("intro"); active = false; }, 3000); // never leave page hidden
 })();
 
 // ===== leave: a tiny live render of the destination page rises from the button, then zooms to fullscreen =====
@@ -65,6 +82,7 @@
   if (reduce || !document.documentElement.animate) return;
 
   var busy = false;
+  var pending = null; // href we're animating toward → click skips straight there
   var anims = [];
   var frames = {}; // href → { wrap, iframe, loaded }
 
@@ -103,6 +121,7 @@
 
   function reset() {
     busy = false;
+    pending = null;
     anims.forEach(function (a) { a.cancel(); });
     anims = [];
     for (var k in frames) { frames[k].wrap.classList.remove("show"); frames[k].wrap.style.opacity = ""; }
@@ -127,16 +146,16 @@
     anim(wrap, [
       { transform: "translate(" + x + "px," + y + "px) scale(" + s + ")" },
       { transform: "translate(0px,0px) scale(1)" }
-    ], { duration: 600, easing: "linear" });
+    ], { duration: 400, easing: "linear" });
     wrap.style.opacity = "1";
 
     // everything else settles back quietly
-    var soft = { duration: 300, easing: "ease-out" };
+    var soft = { duration: 200, easing: "ease-out" };
     anim(card, [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(0.97)" }], soft);
     document.querySelectorAll(".card, .title-link, .corner").forEach(function (el) {
       if (el !== card) anim(el, [{ opacity: 1, transform: "none" }, { opacity: 0.25, transform: "scale(0.97)" }], soft);
     });
-    return 600;
+    return 400;
   }
 
   function fadeOut() {
@@ -145,8 +164,13 @@
   }
 
   document.addEventListener("click", function (e) {
+    if (busy) {
+      e.preventDefault();
+      if (pending) window.location.href = pending;
+      return;
+    }
     var a = e.target.closest && e.target.closest("a[href]");
-    if (!a || busy) return;
+    if (!a) return;
     // let new-tab / modified clicks behave normally
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     if (a.target && a.target !== "_self") return;
@@ -157,7 +181,7 @@
     document.getAnimations && document.getAnimations().forEach(function (x) { x.finish(); }); // end intro if mid-way
     document.documentElement.classList.remove("intro");
 
-    var href = a.href;
+    var href = pending = a.href;
     var go = function (ms) { setTimeout(function () { window.location.href = href; }, ms); };
 
     if (!a.classList.contains("card")) return go(fadeOut());
@@ -173,7 +197,7 @@
     if (entry.loaded) start();
     else {
       entry.iframe.addEventListener("load", start);
-      setTimeout(start, 600);
+      setTimeout(start, 400);
     }
   });
 })();

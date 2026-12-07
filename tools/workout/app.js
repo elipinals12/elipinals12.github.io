@@ -11,7 +11,7 @@ const today = () => ymd(new Date());
 const pdate = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
 const addDays = (s, n) => { const d = pdate(s); d.setDate(d.getDate()+n); return ymd(d); };
 const dayDiff = (a, b) => Math.round((pdate(b) - pdate(a)) / 864e5);
-const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const uid = () => 'v2' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const fmtT = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = s%60; return h ? `${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}` : `${m}:${String(x).padStart(2,'0')}`; };
 const fmtDur = s => { s = Math.round(s); if (s < 60) return s+'s'; const m = Math.round(s/60); return m < 60 ? m+'m' : `${Math.floor(m/60)}h ${m%60}m`; };
 const r1 = n => Math.round(n*10)/10;
@@ -129,7 +129,7 @@ function newIdx(fid, i) {
   return k < 0 ? lv.length - 1 : k;
 }
 function migrateLevels() {
-  for (const l of U.logs) if (l.ts < V2_CUTOFF && l.lvl != null) l.lvl = newIdx(l.fam, l.lvl);
+  for (const l of U.logs) if (!String(l.id).startsWith('v2') && l.lvl != null) l.lvl = newIdx(l.fam, l.lvl);
   if (U.state.v !== 2) {
     for (const f in U.state.levels) U.state.levels[f] = newIdx(f, U.state.levels[f]);
     U.state.lvh.forEach(h => h.l = newIdx(h.f, h.l));
@@ -141,7 +141,10 @@ const lvLabel = lv => `${lv.n} · ${tgtStr(tgt(lv))}`;
 function numify(l) { for (const k of ['lvl','set','reps','secs','mi','min','cnt','ts']) if (l[k] !== '' && l[k] != null) l[k] = +l[k]; else delete l[k]; return l; }
 
 // queued immediately (survives reload); the flusher collapses bursts into one write
-function saveState() { DB.push({action:'state', state: JSON.parse(JSON.stringify(U.state)), prefs: {...U.prefs}}); }
+function saveState() {
+  const a = U.state.active;
+  if (a) { a.ST = ST ? {...ST} : null; a.REST = REST; a.lastAct = Date.now(); } // timers survive reloads
+  DB.push({action:'state', state: JSON.parse(JSON.stringify(U.state)), prefs: {...U.prefs}}); }
 function addLogs(rows) { U.logs.push(...rows); DB.push({action:'logs', rows}); }
 function addSession(row) { U.sessions.push(row); DB.push({action:'session', row}); }
 
@@ -395,7 +398,7 @@ function renderToday() {
   if (A) {
     const AD = DAYS[A.day], total = sum(A.items.map(i => i.sets)), done = sum(Object.values(A.done).map(x => x.length));
     main = `<div class="daycard" style="--dc:${AD.c}">
-      <div class="dc-k">in progress · ${A.date === today() ? 'today' : 'started ' + A.date}</div>
+      <div class="dc-k">${A.pausedAt ? '❚❚ paused' : 'in progress'} · ${A.date === today() ? 'today' : 'started ' + A.date}</div>
       <div class="dc-n">${AD.n}</div>
       <div class="pbar"><i style="width:${total ? done/total*100 : 0}%"></i></div>
       <div class="mut">${done}/${total} sets · <span data-clock="work"></span></div>
@@ -443,7 +446,21 @@ function startWorkout() {
   saveState(); SFX.go(); buzz(40);
   openFlow();
 }
-function openFlow() { document.body.classList.add('flowing'); $('#flow').hidden = false; ST = null; REST = null; renderFlow(); }
+function openFlow() { document.body.classList.add('flowing'); $('#flow').hidden = false; ST = A().ST || null; REST = A().REST || null; renderFlow(); }
+// ---- pause: freeze every clock by shifting their start times on resume ----
+function pauseW(at = Date.now()) { const a = A(); if (!a || a.pausedAt || a.phase === 'summary') return; a.pausedAt = at; saveState(); }
+function resumeW() {
+  const a = A(); if (!a?.pausedAt) return;
+  const d = Date.now() - a.pausedAt;
+  if (a.t0) a.t0 += d; if (a.st0) a.st0 += d;
+  if (ST?.t0) ST.t0 += d; if (REST) REST.until += d;
+  a.pausedAt = null; saveState(); SFX.go();
+}
+function flowPaused() {
+  return `<div class="fpause"><div class="fk">paused</div><div class="pz">❚❚</div>
+    <div class="bigclock" data-clock="work"></div><p class="mut">all timers frozen. take your time.</p>
+    <button class="btn big go" data-act="unpause">▶ resume</button></div>`;
+}
 function closeFlow() { document.body.classList.remove('flowing'); $('#flow').hidden = true; render(); }
 
 const A = () => U.state.active;
@@ -457,10 +474,11 @@ function renderFlow() {
   const top = `<div class="ftop" style="--dc:${D.c}">
     <button class="fbtn" data-act="minimize" title="minimize">▾</button>
     <div class="ftitle"><b>${D.n}</b><span>${a.phase === 'warm' ? 'warmup · <span data-clock="stretch"></span>' : a.phase === 'cool' ? 'cooldown · <span data-clock="stretch"></span>' : '<span data-clock="work"></span>'}</span></div>
-    <button class="fbtn" data-act="fmenu" title="menu">⋯</button></div>
+    <div class="frt">${a.phase !== 'summary' ? `<button class="fbtn ${a.pausedAt ? 'on' : ''}" data-act="${a.pausedAt ? 'unpause' : 'pause'}" title="pause">${a.pausedAt ? '▶' : '❚❚'}</button>` : ''}<button class="fbtn" data-act="fmenu" title="menu">⋯</button></div></div>
     <div class="fprog"><i style="width:${tot ? d / tot * 100 : 0}%"></i><span>${Math.round(tot ? d / tot * 100 : 0)}%</span></div>`;
   let body = '';
-  if (a.phase === 'warm' || a.phase === 'cool') body = flowStretch();
+  if (a.pausedAt) body = flowPaused();
+  else if (a.phase === 'warm' || a.phase === 'cool') body = flowStretch();
   else if (a.phase === 'end') body = flowEnd();
   else if (a.phase === 'summary') body = flowSummary();
   else if (REST) body = flowRest();
@@ -606,7 +624,7 @@ function afterSetLogged(btn) {
   saveState();
   if (a.i >= a.items.length) { a.phase = 'end'; SFX.done(); flash('var(--acc)', true); FX.burst(innerWidth / 2, innerHeight / 2, 60, 10); return renderFlow(); }
   const f = FAM[(curItem()).f], restS = FAM[it.f].rest;
-  if (restS && !f.run) { REST = {total: restS, until: Date.now() + restS * 1000}; }
+  if (restS && !f.run) { REST = {total: restS, until: Date.now() + restS * 1000}; saveState(); }
   renderFlow();
 }
 function logRow(extra) {
@@ -654,6 +672,7 @@ function finishSession() {
 }
 function endEarly() {
   const a = A();
+  if (a.pausedAt) resumeW();
   if (!confirm('end workout now? it still counts as done.')) return;
   if (a.phase === 'warm') { a.ss += (Date.now() - a.st0) / 1000; a.t0 ||= Date.now(); }
   if (a.phase === 'cool') { a.ss += (Date.now() - a.st0) / 1000; return finishSession(); }
@@ -666,10 +685,17 @@ function cancelWorkout() {
 }
 
 // ---------- ticking clocks ----------
+function timerDone() {
+  const d = ST?.done;
+  if (d === 'hold') doLogHold(ST.val, $('.ring'));
+  else if (d === 'stretch') { toast('<b>next ▸</b>'); setTimeout(() => A() && stretchNext(), 900); }
+}
 function tick() {
-  const a = U?.state.active, now = Date.now();
+  const a = U?.state.active, now = a?.pausedAt || Date.now();
+  if (a && !a.pausedAt && !$('#flow').hidden) localStorage.wk_beat = Date.now();
   $$('[data-clock="work"]').forEach(e => e.textContent = a?.t0 ? fmtT(((a.work != null && a.phase !== 'work' && a.phase !== 'end') ? a.work * 1000 : now - a.t0) / 1000) : '0:00');
   $$('[data-clock="stretch"]').forEach(e => e.textContent = a ? fmtT(a.ss + (a.st0 ? (now - a.st0) / 1000 : 0)) : '');
+  if (a?.pausedAt) return;
   if (ST?.run) {
     ST.el = (now - ST.t0) / 1000;
     $$('[data-clock="set"]').forEach(e => e.textContent = fmtT(ST.el));
@@ -680,7 +706,7 @@ function tick() {
       if (ST.side && !ST.switched && left <= ST.cd / 2) { ST.switched = 1; SFX.switch(); buzz([40, 60, 40]); toast('switch sides'); }
       const sec = Math.ceil(left);
       if (sec <= 3 && sec > 0 && ST.lastBeep !== sec) { ST.lastBeep = sec; SFX.tick(); }
-      if (left <= 0) { ST.run = false; SFX.beep(); buzz(200); ST.onDone?.(); }
+      if (left <= 0) { ST.run = false; SFX.beep(); buzz(200); timerDone(); }
     }
   }
   if (REST) {
@@ -688,7 +714,7 @@ function tick() {
     if (ring) { ring.querySelector('[data-cd]').textContent = fmtT(Math.max(0, left)); ring.style.setProperty('--p', 1 - Math.max(0, left) / REST.total); }
     const sec = Math.ceil(left);
     if (sec <= 3 && sec > 0 && REST.lastBeep !== sec) { REST.lastBeep = sec; SFX.tick(); }
-    if (left <= 0) { REST = null; SFX.go(); buzz(80); renderFlow(); }
+    if (left <= 0) { REST = null; SFX.go(); buzz(80); saveState(); renderFlow(); }
   }
 }
 setInterval(tick, 200);
@@ -946,6 +972,9 @@ function renderLogin(mode) {
 function enter() {
   document.body.classList.remove('login'); $('#login').hidden = true; $('#app').hidden = false;
   advanceRest();
+  // app was closed/crashed mid-workout: pause at the last moment we know it was alive
+  const a = U.state.active;
+  if (a && !a.pausedAt && a.phase !== 'summary') pauseW(Math.min(Date.now(), Math.max(+localStorage.wk_beat || 0, a.lastAct || 0)) || Date.now());
   go(TAB);
   syncDot();
 }
@@ -978,20 +1007,22 @@ document.addEventListener('click', e => {
     case 'how': { const hb = $('.howbox'); if (hb) { hb.hidden = !hb.hidden; $('.howbtn').textContent = hb.hidden ? 'how? ▾' : 'hide ▴'; } break; }
     case 'inc': case 'dec': { const i = $('#val'); i.value = Math.max(0, (+i.value || 0) + (act === 'inc' ? 1 : -1)); buzz(8); break; }
     case 'finc': case 'fdec': { const i = $('#fval'); i.value = Math.max(0, (+i.value || 0) + (act === 'finc' ? 1 : -1)); break; }
-    case 'stimer': if (ST?.run) { ST.run = false; } else { ST = {t0: Date.now(), el: 0, run: true}; SFX.go(); } b.classList.toggle('run', !!ST.run); b.firstChild.textContent = (ST.run ? '■' : '▶') + ' set timer '; break;
+    case 'stimer': if (ST?.run) { ST.run = false; } else { ST = {t0: Date.now(), el: 0, run: true}; SFX.go(); } b.classList.toggle('run', !!ST.run); b.firstChild.textContent = (ST.run ? '■' : '▶') + ' set timer '; saveState(); break;
     case 'logset': doLogSet(b); break;
-    case 'holdgo': { const it = curItem(), t = tgt(FAM[it.f].lv[it.l]); ST = {t0: Date.now(), el: 0, run: true, cd: t.val * (t.side ? 2 : 1), side: t.side, onDone: () => doLogHold(t.val, $('.ring'))}; SFX.go(); buzz(40); renderFlow(); break; }
+    case 'holdgo': { const it = curItem(), t = tgt(FAM[it.f].lv[it.l]); ST = {t0: Date.now(), el: 0, run: true, cd: t.val * (t.side ? 2 : 1), side: t.side, done: 'hold', val: t.val}; SFX.go(); buzz(40); saveState(); renderFlow(); break; }
     case 'holdstop': { const s = ST.el / (ST.side ? 2 : 1); ST.run = false; doLogHold(s, b); break; }
-    case 'manual': ST = {manual: true}; renderFlow(); break;
-    case 'rungo': ST = {t0: Date.now(), el: 0, run: true}; SFX.go(); buzz(40); renderFlow(); break;
-    case 'runstop': ST.run = false; ST.stopped = true; SFX.beep(); renderFlow(); break;
+    case 'manual': ST = {manual: true}; saveState(); renderFlow(); break;
+    case 'rungo': ST = {t0: Date.now(), el: 0, run: true}; SFX.go(); buzz(40); saveState(); renderFlow(); break;
+    case 'pause': pauseW(); renderFlow(); break;
+    case 'unpause': resumeW(); renderFlow(); break;
+    case 'runstop': ST.run = false; ST.stopped = true; SFX.beep(); saveState(); renderFlow(); break;
     case 'logrun': doLogRun(b); break;
-    case 'restskip': REST = null; renderFlow(); break;
-    case 'rest+': REST.until += 15000; REST.total += 15; break;
+    case 'restskip': REST = null; saveState(); renderFlow(); break;
+    case 'rest+': REST.until += 15000; REST.total += 15; saveState(); break;
     case 'skipex': skipEx(); break;
     case 'endwork': endWork(); break;
     case 'sumdone': U.state.active = null; saveState(); closeFlow(); break;
-    case 'sgo': { const a = A(), s = STR[(a.phase === 'warm' ? a.warm : a.cool)[a.si]]; ST = {t0: Date.now(), el: 0, run: true, cd: s.secs * (s.side ? 2 : 1), side: !!s.side, onDone: () => { toast('<b>next ▸</b>'); setTimeout(() => A() && stretchNext(), 900); }}; SFX.go(); renderFlow(); break; }
+    case 'sgo': { const a = A(), s = STR[(a.phase === 'warm' ? a.warm : a.cool)[a.si]]; ST = {t0: Date.now(), el: 0, run: true, cd: s.secs * (s.side ? 2 : 1), side: !!s.side, done: 'stretch'}; SFX.go(); saveState(); renderFlow(); break; }
     case 'snext': stretchNext(); break;
     case 'sskip': stretchNext(true); break;
     case 'free': closeModal(); FREE.l = null; openFree(d.f); break;
@@ -1016,6 +1047,12 @@ document.addEventListener('change', e => {
   if (t.id === 'ffam') { FREE.f = t.value; FREE.l = null; openFree(); }
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && U && $('#flow').hidden && advanceRest()) render(); });
+// closing the tab/browser pauses the workout; beacon makes sure the server hears it
+addEventListener('pagehide', () => {
+  const a = U?.state.active; if (!a || a.pausedAt || a.phase === 'summary') return;
+  pauseW();
+  if (!DB.local && navigator.sendBeacon) try { navigator.sendBeacon(API_URL, new Blob([JSON.stringify({action: 'state', u: U.user, state: U.state, prefs: U.prefs})], {type: 'text/plain'})); } catch {}
+});
 // midnight rollover
 let lastDay = today();
 setInterval(() => { if (U && today() !== lastDay) { lastDay = today(); if (advanceRest() || TAB === 'today') render(); } }, 30000);

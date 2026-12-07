@@ -331,3 +331,7 @@ input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appear
 .rung em{font-style:normal;flex:1}
 .rung small{color:var(--mut);font-size:12px;white-space:nowrap}
 .rung.cur small,.rung.past small{color:inherit}
+.frt{display:flex;gap:6px}
+.fbtn.on{background:var(--acc);color:#0b0b0c}
+.fpause{padding-top:30px}
+.pz{font-size:64px;color:var(--acc);letter-spacing:-8px;margin:10px 0;animation:blink 1.6s infinite}

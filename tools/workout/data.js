@@ -308,6 +308,22 @@ const FAMILIES = [
   ]},
 ];
 
+// ===== extra demo images (see img/CREDITS.md) for moves without their own photo =====
+const IMG_EXTRA = {
+  'bird dogs':'wg_bird-dog', 'fingertip push-ups':'wg_finger-pushup', 'fingertip plank':'wg_finger-pushup', 'knee fingertip plank':'wg_finger-pushup',
+  'hands-up pike push-ups':'wg_pike-push-ups', 'feet-up pike push-ups':'wg_pike-push-ups',
+  'wall handstand hold':'wg_handstand-pushup', 'wall handstand push-up negatives':'wg_handstand-pushup',
+  'tuck hollow hold':'wg_hollow-hold', 'hollow hold':'wg_hollow-hold', 'hollow rocks':'wg_hollow-hold', 'long hollow hold':'wg_hollow-hold',
+  'standing knee drives':'wg_high-knees', 'pistol squats':'wg_pistol-squat', 'assisted pistol to chair':'wg_pistol-squat',
+  'wall scapular push-ups':'wg_scapular-pushups', 'knee scapular push-ups':'wg_scapular-pushups', 'scapular push-ups':'wg_scapular-pushups',
+  'single-leg hops':'wg_single-leg-soft-landing-holds', 'deficit reverse lunges':'wg_reverse-lunges', 'back extensions, 3s hold':'wg_hyperextensions',
+  'high decline push-ups':'ek_0075', 'decline archer push-ups':'ek_0075', 'heel-dig bridges':'ek_0109', 'bridge walkouts':'ek_0109',
+  'knee side plank':'ek_0113', 'side plank dips':'ek_0113', 'star side plank':'ek_0113', 'knee diamond push-ups':'ek_0188',
+};
+for (const f of FAMILIES) for (const l of f.lv) {
+  if (!l.img && IMG_EXTRA[l.n]) l.img = IMG_EXTRA[l.n];
+  if (!l.img && f.run) l.img = 'Trail_Running_Walking';
+}
 // ===== progression steps: each move climbs through rep/time/pace steps before the next move =====
 // '' drops a level (merged into the previous move's steps)
 const PROG = {
@@ -443,3 +459,4 @@ const STRETCHES = [
   S('bridge','wheel / back bridge','core',3,0,20,0,['abs','hipflex','delt_f','chest_m'],'On your back, hands by your ears, press up into a full back bridge.'),
 ];
 const STR = Object.fromEntries(STRETCHES.map(s=>[s.id,s]));
+STR.pigeon.img = 'wg_pigeon-stretch';

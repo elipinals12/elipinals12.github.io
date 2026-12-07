@@ -979,7 +979,7 @@ function openSettings() {
     <div class="h3">legacy</div>
     <a class="btn ghost" href="legacy/regimen/">bodyweight regimen v1 (printable)</a>
     <a class="btn ghost" href="legacy/timer/">interval timer</a>
-    <p class="mut tiny">${DB.local ? 'local mode: data lives on this device only.' : 'data is stored publicly by username: no passwords, anyone with your name can see/log.'} exercise photos: free-exercise-db (public domain).</p>
+    <p class="mut tiny">${DB.local ? 'local mode: data lives on this device only.' : 'data is stored publicly by username: no passwords, anyone with your name can see/log.'} demo images: free-exercise-db (public domain), Everkinetic + wger.de contributors (CC BY-SA), see <a href="img/CREDITS.md">credits</a>.</p>
   </div>`);
 }
 

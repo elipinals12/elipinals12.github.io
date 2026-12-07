@@ -1,0 +1,19 @@
+# image credits
+- Photos named like `Pushups_0.jpg`: free-exercise-db (github.com/yuhonas/free-exercise-db), public domain (Unlicense).
+- Drawings and images below are used under Creative Commons Attribution-ShareAlike; resized/padded for this app.
+- wg_bird-dog: wger.de, CC BY-SA 4.0, author: Settebello
+- wg_finger-pushup: wger.de, CC BY-SA 4.0, author: wger.de contributors
+- wg_pike-push-ups: wger.de, CC BY-SA 4.0, author: wger.de contributors
+- wg_handstand-pushup: wger.de, CC BY-SA 4.0, author: wger.de contributors
+- wg_hollow-hold: wger.de, CC BY-SA 4.0, author: wger.de contributors
+- wg_high-knees: wger.de, CC BY-SA 4.0, author: wger.de contributors
+- wg_pistol-squat: wger.de, CC BY-SA 4.0, author: wakanda90
+- wg_scapular-pushups: wger.de, CC BY-SA 4.0, author: wger.de contributors
+- wg_pigeon-stretch: wger.de, CC BY-SA 4.0, author: Davidgj32
+- wg_single-leg-soft-landing-holds: wger.de, CC BY-SA 4.0, author: wger.de contributors
+- wg_reverse-lunges: wger.de, CC BY-SA 4.0, author: philip
+- wg_hyperextensions: wger.de, CC BY-SA 3.0, author: Everkinetic
+- ek_0075: Everkinetic (github.com/everkinetic/data), CC BY-SA 4.0
+- ek_0109: Everkinetic (github.com/everkinetic/data), CC BY-SA 4.0
+- ek_0113: Everkinetic (github.com/everkinetic/data), CC BY-SA 4.0
+- ek_0188: Everkinetic (github.com/everkinetic/data), CC BY-SA 4.0

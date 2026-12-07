@@ -1,4 +1,10 @@
 // ===== workout data: muscles, exercise families (level ladders), stretches, routine =====
+// EDITING SAFELY: progress is saved by level KEY = move-name-slug@target (e.g. 'push-ups@3x12'), never by position.
+//  - add / remove / reorder moves or steps freely: saved levels + logs re-find themselves by key.
+//  - if a saved key disappears, the user lands on the closest step of the same move, else the family's first level.
+//  - RENAMING a move or CHANGING a step target: add an alias below (old key → new key) so history follows it.
+//  - removing a whole family hides its logs; adding one starts everyone at its first level.
+//  - routine: edit DAYS freely. Changing CYCLE length shifts where everyone is in the cycle (position = count % length).
 // target codes: '3x12' reps · '3x12/s' reps per side · '3x30s' hold · '3x30s/s' hold per side
 //               'mi1.5@16' run: >=1.5 mi in <=16 min · 'x8' sprints: 8 reps
 
@@ -218,6 +224,7 @@ const FAMILIES = [
     L('paused single-leg hip thrusts','3x12/s','Single-leg hip thrust with a 3-second squeeze at the top.','hold 3'),
   ]},
   {id:'ham', n:'hamstrings', cat:'legs', rest:90, mus:{p:['ham'], s:['glute','gastro']}, lv:[
+    L('heel-dig bridges','3x8','On your back, heels on the floor a bit further out than a normal bridge, toes up. Dig your heels down and drive your hips up. You\'ll feel it in the hamstrings, not just glutes.','pull heels toward butt','Butt_Lift_Bridge'),
     L('bridge walkouts','3x8','From a glute bridge, walk your heels out a few small steps, then back in, hips up the whole time.','keep hips high'),
     L('towel slider curls','3x10','On your back on a smooth floor, heels on a towel. Bridge up, then slide heels out to straight and curl back in.','hips stay up'),
     L('single-leg slider curls','3x8/s','Same with one heel on the towel.','slow out'),
@@ -330,7 +337,7 @@ const PROG = {
   squat:['3x10|3x15','3x15|3x20|3x30','3x8/s|3x12/s|3x15/s','3x8/s|3x12/s|3x15/s','3x5/s|3x8/s','3x3/s|3x6/s','3x3/s|3x6/s|3x10/s'],
   lunge:['3x6/s|3x10/s','3x8/s|3x12/s','3x8/s|3x12/s|3x15/s','3x6/s|3x10/s','3x8/s|3x12/s'],
   hinge:['3x10|3x15|3x20','3x8/s|3x12/s|3x15/s','3x10|3x15|3x20','3x8/s|3x12/s|3x15/s','3x8/s|3x12/s'],
-  ham:['3x5|3x8|3x10','3x6|3x10|3x15','3x5/s|3x8/s|3x12/s','3x3|3x5|3x8','3x2|3x4|3x6|3x8'],
+  ham:['3x8|3x12','3x3|3x5|3x8','3x6|3x10|3x15','3x5/s|3x8/s|3x12/s','3x3|3x5|3x8','3x2|3x4|3x6|3x8'],
   add:['3x8/s|3x12/s|3x15/s','3x10s/s|3x20s/s|3x30s/s','3x10s/s|3x20s/s|3x30s/s','3x6/s|3x10/s'],
   abd:['3x10/s|3x15/s|3x20/s','3x10/s|3x15/s|3x20/s','3x8/s|3x12/s|3x15/s','3x10/s|3x15/s|3x20/s'],
   calf:['3x15|3x20|3x25','3x15|3x20|3x25','3x8/s|3x12/s|3x15/s','3x10/s|3x15/s|3x20/s'],
@@ -351,6 +358,13 @@ for (const f of FAMILIES) {
     const steps = ts.split('|');
     return steps.map((t, k) => ({...l, t, o, ot: l.t, step: k, steps: steps.length}));
   });
+}
+// old key → new key, per family. e.g. push: {'push-ups@3x15': 'push-ups@3x14'}
+const ALIASES = {};
+const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+for (const f of FAMILIES) {
+  f.lv.forEach(l => l.k = slug(l.n) + '@' + l.t);
+  const seen = new Set(); f.lv.forEach(l => { if (seen.has(l.k)) console.warn('duplicate level key', f.id, l.k); seen.add(l.k); });
 }
 const FAM = Object.fromEntries(FAMILIES.map(f=>[f.id,f]));
 

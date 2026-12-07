@@ -104,48 +104,78 @@ async function loadUser(name) {
   if (r.error) throw new Error(r.error);
   U = { user: name,
     prefs: {stretch: true, sound: true, name: 'Guy', ...(r.prefs || {})},
-    state: {levels: {}, lvh: [], ...(r.state || {})},
+    state: loadState(r.state || {}),
     logs: dedupe((r.logs || []).map(numify)),
     sessions: dedupe(r.sessions || []).map(s => ({...s, n:+s.n, work:+s.work||0, str:+s.str||0})).sort((a,b)=>a.n-b.n) };
   DB.qLoad();
   // merge unsent writes so nothing disappears while offline
   for (const op of DB.q) {
-    if (op.action === 'logs') U.logs.push(...op.rows.filter(r => !U.logs.some(l => l.id === r.id)));
+    if (op.action === 'logs') U.logs.push(...op.rows.filter(r => !U.logs.some(l => l.id === r.id)).map(r => ({...r})));
     if (op.action === 'session' && !U.sessions.some(s => s.id === op.row.id)) U.sessions.push(op.row);
-    if (op.action === 'state') { U.state = {levels: {}, lvh: [], ...op.state}; U.prefs = {...U.prefs, ...op.prefs}; }
+    if (op.action === 'state') { U.state = loadState(op.state); U.prefs = {...U.prefs, ...op.prefs}; }
   }
   U.sessions.sort((a,b) => a.n - b.n);
-  migrateLevels();
+  U.logs = U.logs.map(normLog).filter(l => FAM[l.fam]);
+  saveState();
   localStorage[LS_USER] = name;
   DB.flush();
 }
-// v2 ladders added rep/time steps; old saved level indices point at the old (shorter) ladder
-const V2_CUTOFF = 1796684300000, DROPPED = {plank: '3x60s', side: '3x45s/s'};
-function newIdx(fid, i) {
-  const lv = FAM[fid]?.lv; if (!lv) return i;
-  let k = lv.findIndex(l => l.o === i && l.t === l.ot);
-  if (k < 0 && DROPPED[fid]) k = lv.findIndex(l => l.o === i - 1 && l.t === DROPPED[fid]);
-  if (k < 0) k = lv.findIndex(l => l.o === i);
-  return k < 0 ? lv.length - 1 : k;
-}
-function migrateLevels() {
-  for (const l of U.logs) if (!String(l.id).startsWith('v2') && l.lvl != null) l.lvl = newIdx(l.fam, l.lvl);
-  if (U.state.v !== 2) {
-    for (const f in U.state.levels) U.state.levels[f] = newIdx(f, U.state.levels[f]);
-    U.state.lvh.forEach(h => h.l = newIdx(h.f, h.l));
-    if (U.state.active) U.state.active.items.forEach(it => it.l = newIdx(it.f, it.l));
-    U.state.v = 2; saveState();
+// ---- stable level keys: memory uses positions, storage uses keys (see top of data.js) ----
+const keyAt = (fid, i) => FAM[fid]?.lv[i]?.k;
+const tnum = t => +(String(t).match(/[\d.]+(?=s?(\/s)?$)|[\d.]+$/) || [0])[0];
+function idxOf(fid, key) {
+  const lv = FAM[fid]?.lv; if (!lv || key == null) return 0;
+  key = String(key);
+  for (let hop = 0; hop < 5 && ALIASES[fid]?.[key]; hop++) key = ALIASES[fid][key];
+  let i = lv.findIndex(l => l.k === key); if (i >= 0) return i;
+  const at = key.indexOf('@'), mv = key.slice(0, at), t = key.slice(at + 1);
+  const same = lv.map((l, j) => [l, j]).filter(([l]) => l.k.slice(0, l.k.indexOf('@')) === mv);
+  if (same.length) { // same move, nearest target (round down)
+    const v = tnum(t); let best = same[0];
+    for (const x of same) if (tnum(x[0].t) <= v) best = x;
+    return best[1];
   }
+  return 0;
+}
+// old saves stored positions in older ladders: translate via frozen snapshots
+const legacyKey = (fid, i, ver) => LEGACY[ver]?.[fid]?.[+i];
+function toIdx(fid, v, ver) { return /^\d+$/.test(String(v)) ? idxOf(fid, legacyKey(fid, v, ver)) : idxOf(fid, v); }
+function loadState(st) {
+  const ver = st.v === 3 ? null : st.v === 2 ? 'v2' : 'v1';
+  const out = {...st, levels: {}, lvh: []};
+  for (const f in st.levels || {}) if (FAM[f]) out.levels[f] = toIdx(f, st.levels[f], ver);
+  out.lvh = (st.lvh || []).filter(h => FAM[h.f]).map(h => ({f: h.f, l: toIdx(h.f, h.k ?? h.l, ver), date: h.date}));
+  if (st.active) {
+    out.active = {...st.active, items: st.active.items.filter(it => FAM[it.f]).map(it => ({...it, l: toIdx(it.f, it.k ?? it.l, ver)}))};
+    if (out.active.i > out.active.items.length) out.active.i = out.active.items.length;
+  }
+  // one-time: bridge walkouts at 3x8 were too hard as a starting point
+  if (ver && /^bridge-walkouts@/.test(keyAt('ham', out.levels.ham) || '')) out.levels.ham = idxOf('ham', 'bridge-walkouts@3x3');
+  if (ver) out.active?.items.forEach(it => { if (it.f === 'ham' && /^bridge-walkouts@/.test(keyAt('ham', it.l))) it.l = idxOf('ham', 'bridge-walkouts@3x3'); });
+  out.v = 3;
+  return out;
+}
+function dumpState(st) {
+  const o = JSON.parse(JSON.stringify(st));
+  o.levels = Object.fromEntries(Object.entries(st.levels).map(([f, i]) => [f, keyAt(f, i)]));
+  o.lvh = st.lvh.map(h => ({f: h.f, k: keyAt(h.f, h.l), date: h.date}));
+  if (o.active) o.active.items.forEach(it => it.k = keyAt(it.f, it.l));
+  o.v = 3; return o;
+}
+function normLog(l) {
+  if (!FAM[l.fam] || l.lvl == null || l.lvl === '') return l;
+  l.lvl = toIdx(l.fam, l.lvl, String(l.id).startsWith('v2') ? 'v2' : 'v1');
+  return l;
 }
 const lvLabel = lv => `${lv.n} · ${tgtStr(tgt(lv))}`;
-function numify(l) { for (const k of ['lvl','set','reps','secs','mi','min','cnt','ts']) if (l[k] !== '' && l[k] != null) l[k] = +l[k]; else delete l[k]; return l; }
+function numify(l) { for (const k of ['set','reps','secs','mi','min','cnt','ts']) if (l[k] !== '' && l[k] != null) l[k] = +l[k]; else delete l[k]; return l; }
 
 // queued immediately (survives reload); the flusher collapses bursts into one write
 function saveState() {
   const a = U.state.active;
   if (a) { a.ST = ST ? {...ST} : null; a.REST = REST; a.lastAct = Date.now(); } // timers survive reloads
-  DB.push({action:'state', state: JSON.parse(JSON.stringify(U.state)), prefs: {...U.prefs}}); }
-function addLogs(rows) { U.logs.push(...rows); DB.push({action:'logs', rows}); }
+  DB.push({action:'state', state: dumpState(U.state), prefs: {...U.prefs}}); }
+function addLogs(rows) { U.logs.push(...rows); DB.push({action:'logs', rows: rows.map(r => ({...r, lvl: keyAt(r.fam, r.lvl)}))}); }
 function addSession(row) { U.sessions.push(row); DB.push({action:'session', row}); }
 
 // ---------- cycle / streak ----------
@@ -443,6 +473,7 @@ function startWorkout() {
   U.state.active = {id: uid(), n, day: key, date: today(), items, i: 0, done: {}, skip: [], lvups: [],
     phase: P().stretch ? 'warm' : 'work', t0: P().stretch ? null : Date.now(), warm: P().stretch ? pickStretches(items, true, 5) : [],
     cool: P().stretch ? pickStretches(items, false, 6) : [], si: 0, st0: P().stretch ? Date.now() : null, ss: 0};
+  ST = null; if (U.state.active.phase === 'work') autoSetTimer();
   saveState(); SFX.go(); buzz(40);
   openFlow();
 }
@@ -509,7 +540,7 @@ function stretchNext(skipAll) {
   ST = null;
   if (!skipAll && a.si + 1 < list.length) { a.si++; saveState(); return renderFlow(); }
   a.ss += (Date.now() - a.st0) / 1000; a.st0 = null; a.si = 0;
-  if (a.phase === 'warm') { a.phase = 'work'; a.t0 = Date.now(); SFX.go(); }
+  if (a.phase === 'warm') { a.phase = 'work'; a.t0 = Date.now(); autoSetTimer(); SFX.go(); }
   else { finishSession(); return; }
   saveState(); renderFlow();
 }
@@ -685,6 +716,11 @@ function cancelWorkout() {
 }
 
 // ---------- ticking clocks ----------
+// rep sets: the set timer starts on its own the moment rest ends (or the workout starts)
+function autoSetTimer() {
+  const a = A(), it = a?.phase === 'work' && curItem();
+  if (it && tgt(FAM[it.f].lv[it.l]).kind === 'reps') ST = {t0: Date.now(), el: 0, run: true};
+}
 function timerDone() {
   const d = ST?.done;
   if (d === 'hold') doLogHold(ST.val, $('.ring'));
@@ -714,7 +750,7 @@ function tick() {
     if (ring) { ring.querySelector('[data-cd]').textContent = fmtT(Math.max(0, left)); ring.style.setProperty('--p', 1 - Math.max(0, left) / REST.total); }
     const sec = Math.ceil(left);
     if (sec <= 3 && sec > 0 && REST.lastBeep !== sec) { REST.lastBeep = sec; SFX.tick(); }
-    if (left <= 0) { REST = null; SFX.go(); buzz(80); saveState(); renderFlow(); }
+    if (left <= 0) { REST = null; autoSetTimer(); SFX.go(); buzz(80); saveState(); renderFlow(); }
   }
 }
 setInterval(tick, 200);
@@ -1017,7 +1053,7 @@ document.addEventListener('click', e => {
     case 'unpause': resumeW(); renderFlow(); break;
     case 'runstop': ST.run = false; ST.stopped = true; SFX.beep(); saveState(); renderFlow(); break;
     case 'logrun': doLogRun(b); break;
-    case 'restskip': REST = null; saveState(); renderFlow(); break;
+    case 'restskip': REST = null; autoSetTimer(); saveState(); renderFlow(); break;
     case 'rest+': REST.until += 15000; REST.total += 15; saveState(); break;
     case 'skipex': skipEx(); break;
     case 'endwork': endWork(); break;
@@ -1051,7 +1087,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && U 
 addEventListener('pagehide', () => {
   const a = U?.state.active; if (!a || a.pausedAt || a.phase === 'summary') return;
   pauseW();
-  if (!DB.local && navigator.sendBeacon) try { navigator.sendBeacon(API_URL, new Blob([JSON.stringify({action: 'state', u: U.user, state: U.state, prefs: U.prefs})], {type: 'text/plain'})); } catch {}
+  if (!DB.local && navigator.sendBeacon) try { navigator.sendBeacon(API_URL, new Blob([JSON.stringify({action: 'state', u: U.user, state: dumpState(U.state), prefs: U.prefs})], {type: 'text/plain'})); } catch {}
 });
 // midnight rollover
 let lastDay = today();

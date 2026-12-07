@@ -21,7 +21,7 @@ art/        claudecode01122026 (WebGL feedback kaleidoscope) · 10print · ai_te
 unlisted/   hidden extras, not linked from the main menu (bottom-left corner of homepage)
 admin/      private password-protected page (encrypted vault)
 
-piano/ workout/                 short-URL redirects/pages (atlib.boo/piano, atlib.boo/workout)
+piano/                          short-URL redirect (atlib.boo/piano)
 realconsulting/                 joke page
 ```
 

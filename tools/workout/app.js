@@ -1,0 +1,993 @@
+// ===== workout · grow every day =====
+// Paste your deployed Apps Script web-app URL here (see backend.gs). Empty = local mode (this device only).
+const API_URL = 'https://script.google.com/macros/s/AKfycbzyLTRnN85QJCZTxPsD2Olwyd5xtXyYWrdtmW7FYGiZ_zw9NLAdolWA-lFPOmbxg2t2Ew/exec';
+
+// ---------- tiny utils ----------
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+const esc = s => String(s??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const today = () => ymd(new Date());
+const pdate = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const addDays = (s, n) => { const d = pdate(s); d.setDate(d.getDate()+n); return ymd(d); };
+const dayDiff = (a, b) => Math.round((pdate(b) - pdate(a)) / 864e5);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const fmtT = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = s%60; return h ? `${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}` : `${m}:${String(x).padStart(2,'0')}`; };
+const fmtDur = s => { s = Math.round(s); if (s < 60) return s+'s'; const m = Math.round(s/60); return m < 60 ? m+'m' : `${Math.floor(m/60)}h ${m%60}m`; };
+const r1 = n => Math.round(n*10)/10;
+const sum = a => a.reduce((x, y) => x + (+y || 0), 0);
+const pick = a => a[Math.floor(Math.random()*a.length)];
+
+// ---------- targets ----------
+function tgt(lv) {
+  const t = lv.t; let m;
+  if ((m = t.match(/^mi([\d.]+)@([\d.]+)$/))) return {kind:'run', sets:1, mi:+m[1], min:+m[2]};
+  if ((m = t.match(/^x(\d+)$/))) return {kind:'sprint', sets:1, cnt:+m[1]};
+  m = t.match(/^(\d+)x(\d+)(s?)(\/s)?$/);
+  return {kind: m[3] ? 'hold' : 'reps', sets:+m[1], val:+m[2], side:!!m[4]};
+}
+function tgtStr(t) {
+  if (t.kind === 'run') return `${t.mi} mi in ≤ ${t.min} min`;
+  if (t.kind === 'sprint') return `${t.cnt} sprints`;
+  return `${t.sets} × ${t.val}${t.kind==='hold'?'s':''}${t.side?' / side':''}`;
+}
+const unitOf = t => t.kind === 'hold' ? 's' : t.kind === 'reps' ? ' reps' : '';
+const famMus = (f, lv) => lv?.mus || f.mus;
+
+// ---------- data layer ----------
+const LS_USER = 'wk_user';
+const DB = {
+  local: !API_URL,
+  _ldb() { try { return JSON.parse(localStorage.wk_localdb || '{}'); } catch { return {}; } },
+  _lsave(d) { localStorage.wk_localdb = JSON.stringify(d); },
+  async get(params) {
+    if (this.local) return this._lget(params);
+    const r = await fetch(API_URL + '?' + new URLSearchParams(params));
+    return r.json();
+  },
+  async post(body) {
+    if (this.local) return this._lpost(body);
+    const r = await fetch(API_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(body)});
+    return r.json();
+  },
+  _lget(p) {
+    const d = this._ldb(), u = d[p.u];
+    if (p.action === 'check') return {exists: !!u};
+    if (p.action === 'load') return u ? {ok:1, ...u} : {error:'no user'};
+  },
+  _lpost(b) {
+    const d = this._ldb();
+    if (b.action === 'create') { if (d[b.u]) return {error:'taken'}; d[b.u] = {created: Date.now(), prefs:{}, state:{}, logs:[], sessions:[]}; }
+    else if (!d[b.u]) return {error:'no user'};
+    else if (b.action === 'logs') d[b.u].logs.push(...b.rows);
+    else if (b.action === 'session') d[b.u].sessions.push(b.row);
+    else if (b.action === 'state') { d[b.u].state = b.state; d[b.u].prefs = b.prefs; }
+    this._lsave(d); return {ok:1};
+  },
+  // write queue: survives reloads/offline, flushed in order
+  q: [],
+  qKey() { return 'wk_q_' + U.user; },
+  push(op) { this.q.push(op); this.qSave(); this.flush(); },
+  qSave() { localStorage[this.qKey()] = JSON.stringify(this.q); syncDot(); },
+  qLoad() { try { this.q = JSON.parse(localStorage[this.qKey()] || '[]'); } catch { this.q = []; } },
+  busy: false,
+  async flush() {
+    if (this.busy || !this.q.length) return syncDot();
+    this.busy = true; syncDot();
+    try {
+      while (this.q.length) {
+        const op = this.q[0];
+        // collapse consecutive state saves: only the latest matters
+        if (op.action === 'state' && this.q.slice(1).some(o => o.action === 'state')) { this.q.shift(); this.qSave(); continue; }
+        const r = await this.post({...op, u: U.user});
+        if (r?.error) console.warn('db', r.error);
+        this.q.shift(); this.qSave();
+      }
+    } catch (e) { setTimeout(() => this.flush(), 6000); }
+    this.busy = false; syncDot();
+  },
+};
+function syncDot() {
+  const el = $('#sync'); if (!el) return;
+  el.className = DB.local ? 'local' : DB.q.length ? 'pending' : 'ok';
+  el.title = DB.local ? 'local mode: saved on this device only' : DB.q.length ? `syncing ${DB.q.length}…` : 'synced';
+}
+window.addEventListener('online', () => DB.flush());
+
+// ---------- user model ----------
+let U = null; // {user, prefs, state:{levels, active, lvh}, logs, sessions}
+const P = () => U.prefs;
+const dedupe = (a) => { const s = new Set(); return a.filter(x => x && !s.has(x.id) && s.add(x.id)); };
+
+async function loadUser(name) {
+  const r = await DB.get({action:'load', u:name});
+  if (r.error) throw new Error(r.error);
+  U = { user: name,
+    prefs: {stretch: true, sound: true, ...(r.prefs || {})},
+    state: {levels: {}, lvh: [], ...(r.state || {})},
+    logs: dedupe((r.logs || []).map(numify)),
+    sessions: dedupe(r.sessions || []).map(s => ({...s, n:+s.n, work:+s.work||0, str:+s.str||0})).sort((a,b)=>a.n-b.n) };
+  DB.qLoad();
+  // merge unsent writes so nothing disappears while offline
+  for (const op of DB.q) {
+    if (op.action === 'logs') U.logs.push(...op.rows.filter(r => !U.logs.some(l => l.id === r.id)));
+    if (op.action === 'session' && !U.sessions.some(s => s.id === op.row.id)) U.sessions.push(op.row);
+    if (op.action === 'state') { U.state = {levels: {}, lvh: [], ...op.state}; U.prefs = {...U.prefs, ...op.prefs}; }
+  }
+  U.sessions.sort((a,b) => a.n - b.n);
+  localStorage[LS_USER] = name;
+  DB.flush();
+}
+function numify(l) { for (const k of ['lvl','set','reps','secs','mi','min','cnt','ts']) if (l[k] !== '' && l[k] != null) l[k] = +l[k]; else delete l[k]; return l; }
+
+// queued immediately (survives reload); the flusher collapses bursts into one write
+function saveState() { DB.push({action:'state', state: JSON.parse(JSON.stringify(U.state)), prefs: {...U.prefs}}); }
+function addLogs(rows) { U.logs.push(...rows); DB.push({action:'logs', rows}); }
+function addSession(row) { U.sessions.push(row); DB.push({action:'session', row}); }
+
+// ---------- cycle / streak ----------
+const nextN = () => U.sessions.length ? Math.max(...U.sessions.map(s => s.n)) + 1 : 0;
+const slotAt = n => CYCLE[((n % CYCLE.length) + CYCLE.length) % CYCLE.length];
+const lastDate = () => U.sessions.length ? U.sessions[U.sessions.length-1].date : null;
+const weekAB = n => (Math.floor(n/7) % 2) ? 'B' : 'A';
+
+// rest slots are used up by the calendar: one per day, starting the day after the last completed slot
+function advanceRest() {
+  // a finished workout whose summary was never dismissed: clear it
+  if (U.state.active?.phase === 'summary' && $('#flow').hidden) { U.state.active = null; saveState(); }
+  if (U.state.active) return;
+  const t = today();
+  let ld = lastDate(), n = nextN(), changed = false;
+  while (ld && ld < t && DAYS[slotAt(n)].rest) {
+    const d = addDays(ld, 1);
+    addSession({id: uid(), date: d, n, day: 'REST', kind: 'r', start: '', end: '', work: 0, str: 0});
+    ld = d; n++; changed = true;
+  }
+  return changed;
+}
+const canTrainToday = () => !lastDate() || lastDate() < today();
+
+function streakInfo() {
+  const dates = new Set(U.sessions.map(s => s.date));
+  const t = today();
+  let cur = 0, d = dates.has(t) ? t : addDays(t, -1);
+  while (dates.has(d)) { cur++; d = addDays(d, -1); }
+  const sorted = [...dates].sort();
+  let best = 0, run = 0, prev = null;
+  for (const x of sorted) { run = prev && dayDiff(prev, x) === 1 ? run + 1 : 1; best = Math.max(best, run); prev = x; }
+  return {cur, best, todayDone: dates.has(t), dates};
+}
+const MILESTONES = [3, 7, 14, 21, 30, 50, 75, 100, 150, 200, 250, 365, 500, 730, 1000];
+
+// ---------- levels ----------
+const lvlOf = fid => Math.min(U.state.levels[fid] ?? 0, FAM[fid].lv.length - 1);
+const exOf = (fid, l = lvlOf(fid)) => FAM[fid].lv[l];
+function setsByDate(fid, l) {
+  const by = {};
+  for (const x of U.logs) if (x.fam === fid && x.lvl === l) (by[x.date] ||= []).push(x);
+  return by;
+}
+function sessionMeets(t, rows) {
+  if (t.kind === 'run') return rows.some(r => r.mi >= t.mi && r.min > 0 && r.min <= t.min);
+  if (t.kind === 'sprint') return rows.some(r => r.cnt >= t.cnt);
+  const k = t.kind === 'hold' ? 'secs' : 'reps';
+  return rows.filter(r => r[k] >= t.val).length >= t.sets;
+}
+const QUAL_NEEDED = 2;
+function levelProgress(fid, l = lvlOf(fid)) {
+  const t = tgt(exOf(fid, l)), by = setsByDate(fid, l), dates = Object.keys(by).sort();
+  const qual = dates.filter(d => sessionMeets(t, by[d])).length;
+  // best session score 0..1
+  let best = 0, bestVals = [];
+  for (const d of dates) {
+    const rows = by[d]; let sc, vals;
+    if (t.kind === 'run') { const r = rows.reduce((a, b) => (b.mi/t.mi) > (a?.mi/t.mi||0) ? b : a, null);
+      sc = r ? Math.min(1, r.mi/t.mi) * Math.min(1, t.min/Math.max(r.min, .1)) : 0; vals = r ? [`${r.mi} mi / ${r1(r.min)} min`] : []; }
+    else if (t.kind === 'sprint') { const c = Math.max(...rows.map(r => r.cnt||0)); sc = Math.min(1, c/t.cnt); vals = [c + ' sprints']; }
+    else { const k = t.kind === 'hold' ? 'secs' : 'reps'; const v = rows.map(r => r[k]||0).sort((a,b)=>b-a).slice(0, t.sets);
+      sc = sum(v.map(x => Math.min(x, t.val))) / (t.sets * t.val); vals = v; }
+    if (sc >= best) { best = sc; bestVals = vals; }
+  }
+  return {t, qual, best, bestVals, sessions: dates.length, max: l >= FAM[fid].lv.length - 1};
+}
+function checkLevelUp(fid) {
+  const l = lvlOf(fid), f = FAM[fid];
+  if (l >= f.lv.length - 1) return null;
+  if (levelProgress(fid, l).qual < QUAL_NEEDED) return null;
+  U.state.levels[fid] = l + 1;
+  U.state.lvh.push({f: fid, l: l + 1, date: today()});
+  saveState();
+  return {fid, from: f.lv[l].n, to: f.lv[l+1].n, l: l + 1};
+}
+function lastVals(fid, l) {
+  const rows = U.logs.filter(x => x.fam === fid && x.lvl === l);
+  if (!rows.length) return null;
+  const d = rows[rows.length-1].date;
+  return rows.filter(r => r.date === d);
+}
+
+// ---------- stretch picks for a day ----------
+function dayMuscles(items) {
+  const w = {};
+  for (const it of items) { const f = FAM[it.f], m = famMus(f, f.lv[it.l]);
+    m.p.forEach(x => w[x] = (w[x]||0) + 2); m.s.forEach(x => w[x] = (w[x]||0) + 1); }
+  return w;
+}
+function pickStretches(items, dyn, n) {
+  const w = dayMuscles(items);
+  return STRETCHES.filter(s => !!s.dyn === dyn && s.lvl <= 2)
+    .map(s => ({s, sc: sum(s.mus.map(m => w[m]||0)) / Math.sqrt(s.mus.length)}))
+    .filter(x => x.sc > 0).sort((a, b) => b.sc - a.sc).slice(0, n).map(x => x.s.id);
+}
+const dayItems = key => DAYS[key].items.map(f => ({f, l: lvlOf(f)}));
+
+// ---------- fx: sound, confetti, flash, toast ----------
+let AC;
+function tone(freq, dur = .12, type = 'square', vol = .06, when = 0) {
+  if (!P()?.sound) return;
+  try {
+    AC ||= new (window.AudioContext || window.webkitAudioContext)();
+    const t = AC.currentTime + when, o = AC.createOscillator(), g = AC.createGain();
+    o.type = type; o.frequency.value = freq; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g).connect(AC.destination); o.start(t); o.stop(t + dur + .02);
+  } catch {}
+}
+const SFX = {
+  tick: () => tone(880, .05, 'sine', .04),
+  go: () => { tone(523, .1); tone(784, .15, 'square', .06, .1); },
+  set: () => { tone(659, .08); tone(988, .14, 'square', .06, .08); },
+  done: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, .16, 'square', .06, i * .11)),
+  level: () => [392, 523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, .12, 'triangle', .08, i * .08)),
+  beep: () => { tone(1047, .25, 'sine', .09); },
+  switch: () => { tone(700, .1, 'sine', .07); tone(700, .1, 'sine', .07, .18); },
+};
+const buzz = p => navigator.vibrate?.(p);
+
+const FX = (() => {
+  const cv = document.createElement('canvas'); cv.id = 'fx'; let ctx, parts = [], raf;
+  const COLORS = ['#c6ff3d', '#ff7a2f', '#4aa8ff', '#ff5a6e', '#ffb02e', '#a98bff', '#fff'];
+  function size() { cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio; }
+  function loop() {
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    const k = devicePixelRatio;
+    parts = parts.filter(p => p.life > 0 && p.y < innerHeight + 40);
+    for (const p of parts) {
+      p.vy += p.g; p.vx *= .99; p.vy *= .99; p.x += p.vx; p.y += p.vy; p.r += p.vr; p.life--;
+      ctx.save(); ctx.globalAlpha = Math.min(1, p.life / 30); ctx.translate(p.x * k, p.y * k); ctx.rotate(p.r);
+      ctx.fillStyle = p.c;
+      if (p.s === 'c') { ctx.beginPath(); ctx.arc(0, 0, p.w * k / 2, 0, 7); ctx.fill(); }
+      else ctx.fillRect(-p.w * k / 2, -p.h * k / 2, p.w * k, p.h * k);
+      ctx.restore();
+    }
+    if (parts.length) raf = requestAnimationFrame(loop); else { raf = null; ctx.clearRect(0, 0, cv.width, cv.height); }
+  }
+  function add(o) { if (!ctx) { document.body.appendChild(cv); ctx = cv.getContext('2d'); size(); addEventListener('resize', size); } parts.push(o); if (!raf) raf = requestAnimationFrame(loop); }
+  return {
+    burst(x, y, n = 30, pow = 7, cols = COLORS) {
+      for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = pow * (.4 + Math.random());
+        add({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - pow * .4, g: .22, r: 0, vr: (Math.random() - .5) * .4,
+          w: 4 + Math.random() * 5, h: 3 + Math.random() * 4, c: pick(cols), s: Math.random() < .3 ? 'c' : 'r', life: 70 + Math.random() * 50}); }
+    },
+    rain(n = 160) {
+      for (let i = 0; i < n; i++) add({x: Math.random() * innerWidth, y: -20 - Math.random() * innerHeight * .8, vx: (Math.random() - .5) * 2, vy: 2 + Math.random() * 3,
+        g: .05, r: Math.random() * 6, vr: (Math.random() - .5) * .3, w: 5 + Math.random() * 6, h: 3 + Math.random() * 5, c: pick(COLORS), s: Math.random() < .25 ? 'c' : 'r', life: 400});
+    },
+    big() { const w = innerWidth, h = innerHeight; this.burst(w * .2, h * .7, 70, 13); this.burst(w * .8, h * .7, 70, 13); setTimeout(() => this.burst(w / 2, h * .45, 90, 15), 250); this.rain(180); },
+  };
+})();
+function flash(color = 'var(--acc)', strong = false) {
+  const d = document.createElement('div'); d.className = 'flash' + (strong ? ' strong' : ''); d.style.background = color;
+  document.body.appendChild(d); setTimeout(() => d.remove(), strong ? 1100 : 600);
+}
+function toast(html, cls = '') {
+  const d = document.createElement('div'); d.className = 'toast ' + cls; d.innerHTML = html;
+  const T = $('#toasts'); while (T.children.length > 1) T.firstChild.remove(); T.appendChild(d); setTimeout(() => d.classList.add('out'), 1800); setTimeout(() => d.remove(), 2300);
+}
+const HYPE = ['nice!', 'clean set', 'strong', 'let\'s go', 'beast', 'smooth', 'yes!', 'growing', 'locked in', 'that\'s it'];
+function burstFrom(el, n = 26) { const r = el?.getBoundingClientRect(); FX.burst(r ? r.left + r.width/2 : innerWidth/2, r ? r.top + r.height/2 : innerHeight/2, n, 6); }
+
+function levelUpFx(lu) {
+  SFX.level(); buzz([60, 40, 60, 40, 160]); flash('var(--acc)', true); FX.big();
+  const d = document.createElement('div'); d.className = 'lvlup';
+  d.innerHTML = `<div class="lvlup-in"><div class="lu-k">LEVEL UP</div><div class="lu-n">lvl ${lu.l}</div><div class="lu-from">${esc(lu.from)}</div><div class="lu-arrow">↓</div><div class="lu-to">${esc(lu.to)}</div><div class="lu-sub">you\'re growing.</div></div>`;
+  d.onclick = () => d.remove(); document.body.appendChild(d); setTimeout(() => d.remove(), 3800);
+}
+
+// ---------- modal ----------
+function modal(html, cls = '') {
+  closeModal();
+  const m = document.createElement('div'); m.id = 'modal'; m.className = cls;
+  m.innerHTML = `<div class="sheet"><button class="x" data-act="close">✕</button>${html}</div>`;
+  m.addEventListener('click', e => { if (e.target === m) closeModal(); });
+  document.body.appendChild(m); requestAnimationFrame(() => m.classList.add('in'));
+  return m;
+}
+function closeModal() { $('#modal')?.remove(); }
+
+// ---------- shared bits ----------
+const catTag = c => `<span class="tag" style="--c:${CATS[c].c}">${CATS[c].n}</span>`;
+function flip(img, cls = '') {
+  return img ? `<div class="flip ${cls}"><img src="img/${img}_0.jpg" alt="" loading="lazy"><img src="img/${img}_1.jpg" alt="" loading="lazy"></div>` : '';
+}
+const ytLink = q => `https://www.youtube.com/results?search_query=${encodeURIComponent(q + ' exercise proper form')}`;
+const musList = m => `<div class="muslist">${m.p.map(x => `<span class="mp">${MUSCLES[x].n}</span>`).join('')}${m.s.map(x => `<span class="ms">${MUSCLES[x].n}</span>`).join('')}</div>`;
+
+function exDetail(fid, l = lvlOf(fid), opts = {}) {
+  const f = FAM[fid], lv = f.lv[l], t = tgt(lv), m = famMus(f, lv), cur = lvlOf(fid);
+  const pr = levelProgress(fid, l);
+  return `<div class="exd">
+    <div class="exd-top">${catTag(f.cat)}<span class="mut">${esc(f.n)} · lvl ${l}${l === cur ? ' · current' : ''}</span></div>
+    <h2>${esc(lv.n)}</h2>
+    <div class="exd-tgt">goal <b>${tgtStr(t)}</b> → ${QUAL_NEEDED} sessions to level up</div>
+    <div class="exd-media">${flip(lv.img) || `<div class="noimg">no photo yet<br><a href="${ytLink(lv.n)}" target="_blank" rel="noopener">▶ watch a demo</a></div>`}<div class="exd-body">${bodySVG({p: m.p, s: m.s})}</div></div>
+    <p class="how">${esc(lv.how)}</p>
+    <p class="cue">“${esc(lv.cue)}”</p>
+    ${musList(m)}
+    <a class="yt" href="${ytLink(lv.n)}" target="_blank" rel="noopener">▶ watch demos on YouTube</a>
+    ${opts.noLadder ? '' : `<div class="ladder-h">ladder</div><div class="ladder">${f.lv.map((x, i) => `<button class="rung ${i === l ? 'sel' : ''} ${i < cur ? 'past' : ''} ${i === cur ? 'cur' : ''}" data-act="rung" data-f="${fid}" data-l="${i}"><span>${i}</span>${esc(x.n)}</button>`).join('')}</div>
+    ${l !== cur ? `<button class="btn ghost" data-act="setlvl" data-f="${fid}" data-l="${l}">make this my level</button>` : ''}`}
+    ${!pr.max && pr.sessions ? `<div class="mut small">progress at this level: ${pr.qual}/${QUAL_NEEDED} qualifying sessions</div>` : ''}
+  </div>`;
+}
+function openEx(fid, l) { modal(exDetail(fid, l)); }
+
+// ---------- app shell / tabs ----------
+let TAB = 'today';
+function go(tab) {
+  TAB = tab;
+  $$('.tabbar button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  render(); scrollTo(0, 0);
+}
+function render() {
+  if (!U) return;
+  $('#who').textContent = U.user;
+  const v = $('#view');
+  if (TAB === 'today') v.innerHTML = renderToday();
+  if (TAB === 'grow') v.innerHTML = renderGrow();
+  if (TAB === 'stretch') v.innerHTML = renderStretch();
+  if (TAB === 'grow') growAfter();
+}
+
+// ---------- TODAY ----------
+function upNext(n0, count) {
+  const out = []; let n = n0;
+  for (let i = 0; i < count; i++, n++) out.push(slotAt(n));
+  return out;
+}
+function renderToday() {
+  advanceRest();
+  const st = streakInfo(), A = U.state.active;
+  const n = nextN(), key = slotAt(n), D = DAYS[key];
+  let head = `<div class="streakchip ${st.cur ? 'lit' : ''}">${flameSVG(18)}<b>${st.cur}</b> day streak</div>`;
+  let main = '';
+
+  if (A) {
+    const AD = DAYS[A.day], total = sum(A.items.map(i => i.sets)), done = sum(Object.values(A.done).map(x => x.length));
+    main = `<div class="daycard" style="--dc:${AD.c}">
+      <div class="dc-k">in progress · ${A.date === today() ? 'today' : 'started ' + A.date}</div>
+      <div class="dc-n">${AD.n}</div>
+      <div class="pbar"><i style="width:${total ? done/total*100 : 0}%"></i></div>
+      <div class="mut">${done}/${total} sets · <span data-clock="work"></span></div>
+      <button class="btn big" data-act="resume">resume ▸</button></div>`;
+  } else if (!canTrainToday()) {
+    const last = U.sessions[U.sessions.length - 1], LD = DAYS[last.day];
+    const nx = upNext(n, 1)[0];
+    main = last.kind === 'r'
+      ? `<div class="daycard rest" style="--dc:${LD.c}"><div class="dc-k">today</div><div class="dc-n">REST</div><div class="dc-b">recover. grow.</div>
+         <p class="mut">rest days keep the streak alive. muscles grow now, not during the workout.</p><div class="mut">tomorrow → <b style="color:${DAYS[nx].c}">${DAYS[nx].n}</b></div></div>`
+      : `<div class="daycard done" style="--dc:${LD.c}"><div class="dc-k">today ✓ complete</div><div class="dc-n">${LD.n}</div>
+         <div class="donestats">${fmtDur(last.work)} · ${U.logs.filter(l => l.sid === last.id).length} sets</div>
+         <p class="mut">done for today. that's how you grow.</p><div class="mut">tomorrow → <b style="color:${DAYS[nx].c}">${DAYS[nx].n}</b></div></div>`;
+  } else {
+    const items = dayItems(key);
+    const mus = dayMuscles(items), maxw = Math.max(...Object.values(mus));
+    const heat = Object.fromEntries(Object.entries(mus).map(([k, v]) => [k, v / maxw]));
+    main = `<div class="daycard" style="--dc:${D.c}">
+      <div class="dc-k">day ${n + 1} · week ${weekAB(n)} · ${(n % 7) + 1}/7</div>
+      <div class="dc-n">${D.n}</div><div class="dc-b">${D.blurb}</div>
+      <div class="dc-grid"><div class="dc-body">${bodySVG({heat, color: D.c})}</div>
+      <ol class="dc-list">${items.map(it => { const f = FAM[it.f], lv = f.lv[it.l];
+        return `<li data-act="ex" data-f="${it.f}"><i style="background:${CATS[f.cat].c}"></i><span>${esc(lv.n)}</span><em>${tgtStr(tgt(lv))}</em></li>`; }).join('')}</ol></div>
+      <label class="chk"><input type="checkbox" data-act="pref" data-k="stretch" ${P().stretch ? 'checked' : ''}><span></span>add stretches <em>(warmup ${pickStretches(items, true, 5).length} + cooldown ${pickStretches(items, false, 6).length})</em></label>
+      <button class="btn big go" data-act="start">start ${D.n.toLowerCase()} ▸</button>
+    </div>`;
+  }
+  const nx = upNext(n + (A || canTrainToday() ? 1 : 0), 4);
+  const strip = `<div class="h3">up next</div><div class="upnext">${nx.map((k, i) => `<div style="--dc:${DAYS[k].c}"><b>${DAYS[k].n}</b><span>${i === 0 ? 'next' : '+' + (i + 1)}</span></div>`).join('')}</div>`;
+  return `<section class="today">${head}${main}${strip}
+    <button class="btn ghost small" data-act="free">+ log extra</button>
+    <p class="mut tiny center">the cycle never skips: miss a day and it waits for you.</p></section>`;
+}
+
+// ---------- WORKOUT FLOW ----------
+let ST = null; // per-set ephemeral timer {t0, el, run, cd}
+let REST = null; // {until}
+function startWorkout() {
+  const n = nextN(), key = slotAt(n);
+  const items = dayItems(key).map(it => ({...it, sets: tgt(FAM[it.f].lv[it.l]).sets}));
+  U.state.active = {id: uid(), n, day: key, date: today(), items, i: 0, done: {}, skip: [], lvups: [],
+    phase: P().stretch ? 'warm' : 'work', t0: P().stretch ? null : Date.now(), warm: P().stretch ? pickStretches(items, true, 5) : [],
+    cool: P().stretch ? pickStretches(items, false, 6) : [], si: 0, st0: P().stretch ? Date.now() : null, ss: 0};
+  saveState(); SFX.go(); buzz(40);
+  openFlow();
+}
+function openFlow() { document.body.classList.add('flowing'); $('#flow').hidden = false; ST = null; REST = null; renderFlow(); }
+function closeFlow() { document.body.classList.remove('flowing'); $('#flow').hidden = true; render(); }
+
+const A = () => U.state.active;
+function curItem() { const a = A(); return a.items[a.i]; }
+function doneOf(f) { return A().done[f] ||= []; }
+function flowProgress() { const a = A(); const tot = sum(a.items.map(i => i.sets)); const d = sum(Object.values(a.done).map(x => x.length)) + sum(a.skip.map(f => Math.max(0, a.items.find(i => i.f === f).sets - (a.done[f]?.length || 0)))); return {tot, d}; }
+
+function renderFlow() {
+  const a = A(), D = DAYS[a.day], el = $('#flow');
+  const {tot, d} = flowProgress();
+  const top = `<div class="ftop" style="--dc:${D.c}">
+    <button class="fbtn" data-act="minimize" title="minimize">▾</button>
+    <div class="ftitle"><b>${D.n}</b><span>${a.phase === 'warm' ? 'warmup · <span data-clock="stretch"></span>' : a.phase === 'cool' ? 'cooldown · <span data-clock="stretch"></span>' : '<span data-clock="work"></span>'}</span></div>
+    <button class="fbtn" data-act="fmenu" title="menu">⋯</button></div>
+    <div class="fprog"><i style="width:${tot ? d / tot * 100 : 0}%"></i><span>${Math.round(tot ? d / tot * 100 : 0)}%</span></div>`;
+  let body = '';
+  if (a.phase === 'warm' || a.phase === 'cool') body = flowStretch();
+  else if (a.phase === 'end') body = flowEnd();
+  else if (a.phase === 'summary') body = flowSummary();
+  else if (REST) body = flowRest();
+  else body = flowSet();
+  el.innerHTML = top + `<div class="fbody">${body}</div>`;
+  tick();
+}
+
+function flowStretch() {
+  const a = A(), list = a.phase === 'warm' ? a.warm : a.cool, s = STR[list[a.si]];
+  if (!s) return '';
+  const secs = s.secs * (s.side ? 2 : 1);
+  return `<div class="fstretch">
+    <div class="fk">${a.phase === 'warm' ? 'warmup' : 'cooldown'} ${a.si + 1}/${list.length}${s.dyn ? ' · dynamic' : ''}</div>
+    <h2>${esc(s.n)}</h2>
+    <div class="exd-media">${flip(s.img)}<div class="exd-body">${bodySVG({p: s.mus})}</div></div>
+    <p class="how">${esc(s.how)}</p>
+    <div class="ring" data-ring="${secs}" data-side="${s.side ? 1 : 0}"><span data-cd>${secs}</span><small>${s.side ? s.secs + 's each side' : 'seconds'}</small></div>
+    <div class="row">
+      ${ST?.run ? '' : `<button class="btn big" data-act="sgo">▶ start</button>`}
+      <button class="btn ${ST?.run ? 'big' : 'ghost'}" data-act="snext">${a.si + 1 < list.length ? 'next ▸' : a.phase === 'warm' ? 'start workout ▸' : 'finish ▸'}</button>
+    </div>
+    <button class="link" data-act="sskip">skip ${a.phase === 'warm' ? 'warmup' : 'cooldown'}</button>
+  </div>`;
+}
+function stretchNext(skipAll) {
+  const a = A(), list = a.phase === 'warm' ? a.warm : a.cool;
+  ST = null;
+  if (!skipAll && a.si + 1 < list.length) { a.si++; saveState(); return renderFlow(); }
+  a.ss += (Date.now() - a.st0) / 1000; a.st0 = null; a.si = 0;
+  if (a.phase === 'warm') { a.phase = 'work'; a.t0 = Date.now(); SFX.go(); }
+  else { finishSession(); return; }
+  saveState(); renderFlow();
+}
+
+function flowSet() {
+  const a = A(), it = curItem(), f = FAM[it.f], lv = f.lv[it.l], t = tgt(lv), m = famMus(f, lv);
+  const dn = doneOf(it.f), si = dn.length, last = lastVals(it.f, it.l);
+  const nextIt = a.items[a.i + 1];
+  let input = '';
+  if (t.kind === 'reps') {
+    const pre = dn[si - 1]?.reps ?? last?.[si]?.reps ?? last?.[0]?.reps ?? t.val;
+    input = `<div class="stepper"><button data-act="dec">−</button><input id="val" type="number" inputmode="numeric" value="${pre}" min="0"><button data-act="inc">+</button></div>
+      <div class="unit">reps${t.side ? ' (each side)' : ''} · goal ${t.val}</div>
+      <button class="stimer ${ST?.run ? 'run' : ''}" data-act="stimer">${ST?.run ? '■' : '▶'} set timer <span data-clock="set">${ST ? fmtT(ST.el || 0) : '0:00'}</span></button>
+      <button class="btn big go" data-act="logset">✓ log set ${si + 1}</button>`;
+  } else if (t.kind === 'hold') {
+    input = ST?.manual
+      ? `<div class="stepper"><button data-act="dec">−</button><input id="val" type="number" inputmode="numeric" value="${t.val}"><button data-act="inc">+</button></div><div class="unit">seconds${t.side ? ' (each side)' : ''}</div><button class="btn big go" data-act="logset">✓ log set ${si + 1}</button>`
+      : `<div class="ring ${ST?.run ? 'run' : ''}" data-ring="${t.val}"><span data-cd>${ST?.run ? '' : t.val}</span><small>hold${t.side ? ' · each side' : ''}</small></div>
+      ${ST?.run ? `<button class="btn big" data-act="holdstop">■ stop early</button>` : `<button class="btn big go" data-act="holdgo">▶ start ${t.val}s hold</button>`}
+      <button class="link" data-act="manual">enter time manually${ST?.run ? ' (ignores timer)' : ''}</button>`;
+  } else {
+    const preMi = last?.[0]?.mi ?? t.mi ?? 1;
+    const goal = `<div class="unit">${t.kind === 'sprint' ? 'goal ' + t.cnt + ' sprints' : `goal ${t.mi} mi in ≤ ${t.min} min`}</div>`;
+    const sprintIn = t.kind === 'sprint' ? `<label>sprints<input id="cnt" type="number" inputmode="numeric" value="${t.cnt}"></label>` : '';
+    if (ST?.stopped) // timer used: time is recorded automatically, only distance left
+      input = `<div class="stopwatch done"><span>${fmtT(ST.el)}</span><small>time recorded ✓</small></div>
+         <div class="runin"><label>miles<input id="mi" type="number" inputmode="decimal" step="0.1" value="${preMi}"></label>${sprintIn}</div>${goal}
+         <button class="btn big go" data-act="logrun">✓ log ${f.n}</button>
+         <button class="link" data-act="manual">enter time manually instead</button>`;
+    else if (ST?.manual) // manual entry: any running timer is ignored
+      input = `<div class="runin"><label>miles<input id="mi" type="number" inputmode="decimal" step="0.1" value="${preMi}"></label>
+         <label>minutes<input id="min" type="number" inputmode="decimal" step="0.1"></label>${sprintIn}</div>${goal}
+         <button class="btn big go" data-act="logrun">✓ log ${f.n}</button>
+         <button class="link" data-act="rungo">use the timer instead</button>`;
+    else
+      input = `<div class="stopwatch"><span data-clock="set">${fmtT(ST?.el || 0)}</span><small>${ST?.run ? 'running… go!' : 'tap start when you head out'}</small></div>
+         ${ST?.run ? `<button class="btn big" data-act="runstop">■ stop</button>` : `<button class="btn big go" data-act="rungo">▶ start ${f.n}</button>`}${goal}
+         <button class="link" data-act="manual">enter manually${ST?.run ? ' (ignores timer)' : ''}</button>`;
+  }
+  return `<div class="fset">
+    <div class="fk">${catTag(f.cat)} exercise ${a.i + 1}/${a.items.length}</div>
+    <h2 class="fname">${esc(lv.n)}</h2>
+    <div class="fsub">${t.kind === 'run' || t.kind === 'sprint' ? tgtStr(t) : `set <b>${si + 1}</b> of ${it.sets} · ${tgtStr(t)}`} · lvl ${it.l}</div>
+    <div class="dots">${Array.from({length: it.sets}, (_, k) => `<i class="${k < si ? 'on' : k === si ? 'now' : ''}">${dn[k] ? (dn[k].reps ?? dn[k].secs ?? '✓') : ''}</i>`).join('')}</div>
+    <div class="fmid"><div class="fbody-fig" data-act="how">${bodySVG({p: m.p, s: m.s})}</div>
+      <button class="howbtn" data-act="how">how? ▾</button></div>
+    <div class="howbox" hidden>${exDetail(it.f, it.l, {noLadder: true})}</div>
+    ${input}
+    <div class="frow"><button class="link" data-act="skipex">skip exercise</button>${nextIt ? `<span class="mut small">next: ${esc(FAM[nextIt.f].lv[nextIt.l].n)}</span>` : ''}</div>
+  </div>`;
+}
+
+function flowRest() {
+  const a = A(), it = curItem();
+  const nx = it ? FAM[it.f].lv[it.l] : null, dn = it ? doneOf(it.f).length : 0;
+  return `<div class="frest">
+    <div class="fk">rest</div>
+    <div class="ring rest" data-ring="${REST.total}"><span data-cd></span><small>breathe</small></div>
+    <div class="hype">${pick(HYPE)}</div>
+    ${nx ? `<div class="mut">up next</div><div class="nxt">${esc(nx.n)}${tgt(nx).kind === 'reps' || tgt(nx).kind === 'hold' ? ` · set ${dn + 1}` : ''}</div>` : ''}
+    <button class="btn big" data-act="restskip">skip rest ▸</button>
+    <div class="row small"><button class="link" data-act="rest+">+15s</button></div>
+  </div>`;
+}
+
+function flowEnd() {
+  const a = A(), {tot, d} = flowProgress();
+  return `<div class="fend">
+    <div class="fk">all sets done</div>
+    <h2>you did it.</h2>
+    <div class="bigclock" data-clock="work"></div>
+    <div class="mut">${d}/${tot} sets</div>
+    <button class="btn big go pulse" data-act="endwork">■ end workout</button>
+  </div>`;
+}
+
+function flowSummary() {
+  const a = A(), s = U.sessions.find(x => x.id === a.id), D = DAYS[a.day];
+  const rows = U.logs.filter(l => l.sid === a.id), st = streakInfo();
+  const reps = sum(rows.map(r => r.reps)), secs = sum(rows.map(r => r.secs)), mi = sum(rows.map(r => r.mi));
+  const nxm = MILESTONES.find(x => x > st.cur);
+  return `<div class="fsum" style="--dc:${D.c}">
+    <div class="fk">complete</div>
+    <h2 class="sumname">${D.n}</h2>
+    <div class="sumstreak">${flameSVG(54)}<div><b class="countup" data-to="${st.cur}">${st.cur}</b><span>day streak</span></div></div>
+    ${nxm ? `<div class="mut small">${nxm - st.cur} to the ${nxm}-day milestone</div>` : ''}
+    <div class="tiles">
+      <div><b>${fmtDur(s?.work || 0)}</b><span>workout</span></div>
+      <div><b>${rows.length}</b><span>sets</span></div>
+      ${reps ? `<div><b>${reps}</b><span>reps</span></div>` : ''}
+      ${secs ? `<div><b>${fmtDur(secs)}</b><span>held</span></div>` : ''}
+      ${mi ? `<div><b>${r1(mi)}</b><span>miles</span></div>` : ''}
+      ${s?.str ? `<div><b>${fmtDur(s.str)}</b><span>stretching</span></div>` : ''}
+    </div>
+    ${a.lvups.length ? `<div class="lvlist"><div class="h3">level ups</div>${a.lvups.map(l => `<div>⬆ <b>${esc(l.to)}</b> <span class="mut">(lvl ${l.l})</span></div>`).join('')}</div>` : ''}
+    <button class="btn big go" data-act="sumdone">done ✓</button>
+  </div>`;
+}
+
+function afterSetLogged(btn) {
+  const a = A(), it = curItem(), dn = doneOf(it.f);
+  SFX.set(); buzz(30); burstFrom(btn); flash(CATS[FAM[it.f].cat].c);
+  toast(`<b>${pick(HYPE)}</b>`);
+  ST = null;
+  if (dn.length >= it.sets) {
+    const lu = checkLevelUp(it.f);
+    if (lu) { a.lvups.push(lu); setTimeout(() => levelUpFx(lu), 400); }
+    a.i++;
+  }
+  saveState();
+  if (a.i >= a.items.length) { a.phase = 'end'; SFX.done(); flash('var(--acc)', true); FX.burst(innerWidth / 2, innerHeight / 2, 60, 10); return renderFlow(); }
+  const f = FAM[(curItem()).f], restS = FAM[it.f].rest;
+  if (restS && !f.run) { REST = {total: restS, until: Date.now() + restS * 1000}; }
+  renderFlow();
+}
+function logRow(extra) {
+  const a = A(), it = curItem();
+  return {id: uid(), ts: Date.now(), date: a.date, sid: a.id, mode: 'r', day: a.day, fam: it.f, lvl: it.l, set: doneOf(it.f).length + 1, ...extra};
+}
+function doLogSet(btn) {
+  const it = curItem(), t = tgt(FAM[it.f].lv[it.l]);
+  const v = Math.max(0, Math.round(+$('#val').value || 0));
+  const row = logRow(t.kind === 'hold' ? {secs: v} : {reps: v, ...(ST?.el ? {secs: Math.round(ST.el)} : {})});
+  doneOf(it.f).push({reps: row.reps, secs: row.secs});
+  addLogs([row]); afterSetLogged(btn);
+}
+function doLogHold(secs, btn) {
+  const it = curItem(); const row = logRow({secs: Math.round(secs)});
+  doneOf(it.f).push({secs: row.secs}); addLogs([row]); afterSetLogged(btn);
+}
+function doLogRun(btn) {
+  const it = curItem(), t = tgt(FAM[it.f].lv[it.l]);
+  const mi = +$('#mi').value || 0, min = ST?.stopped ? ST.el / 60 : (+$('#min')?.value || 0), cnt = t.kind === 'sprint' ? (+$('#cnt').value || 0) : undefined;
+  if (!mi && !min && !cnt) return toast('enter miles or minutes', 'warn');
+  const row = logRow({mi, min: Math.round(min * 100) / 100, secs: Math.round(min * 60), ...(cnt != null ? {cnt} : {})});
+  doneOf(it.f).push({mi}); addLogs([row]); afterSetLogged(btn);
+}
+function skipEx() {
+  const a = A(), it = curItem();
+  if (!confirm(`skip ${FAM[it.f].lv[it.l].n}?`)) return;
+  a.skip.push(it.f); a.i++; ST = null; REST = null;
+  if (a.i >= a.items.length) a.phase = 'end';
+  saveState(); renderFlow();
+}
+function endWork() {
+  const a = A();
+  a.work = Math.round((Date.now() - a.t0) / 1000);
+  if (a.cool.length) { a.phase = 'cool'; a.si = 0; a.st0 = Date.now(); saveState(); SFX.go(); return renderFlow(); }
+  finishSession();
+}
+function finishSession() {
+  const a = A();
+  if (a.work == null) a.work = a.t0 ? Math.round((Date.now() - a.t0) / 1000) : 0;
+  addSession({id: a.id, date: a.date, n: a.n, day: a.day, kind: 'w', start: a.t0 || '', end: Date.now(), work: a.work, str: Math.round(a.ss)});
+  a.phase = 'summary'; saveState();
+  SFX.done(); buzz([80, 50, 80, 50, 250]); flash('var(--acc)', true); FX.big(); setTimeout(() => FX.big(), 900);
+  renderFlow(); countUps();
+}
+function endEarly() {
+  const a = A();
+  if (!confirm('end workout now? it still counts as done.')) return;
+  if (a.phase === 'warm') { a.ss += (Date.now() - a.st0) / 1000; a.t0 ||= Date.now(); }
+  if (a.phase === 'cool') { a.ss += (Date.now() - a.st0) / 1000; return finishSession(); }
+  a.work = a.t0 ? Math.round((Date.now() - a.t0) / 1000) : 0;
+  finishSession();
+}
+function cancelWorkout() {
+  if (!confirm('cancel this workout? logged sets stay, but the day won\'t count.')) return;
+  U.state.active = null; saveState(); closeFlow();
+}
+
+// ---------- ticking clocks ----------
+function tick() {
+  const a = U?.state.active, now = Date.now();
+  $$('[data-clock="work"]').forEach(e => e.textContent = a?.t0 ? fmtT(((a.work != null && a.phase !== 'work' && a.phase !== 'end') ? a.work * 1000 : now - a.t0) / 1000) : '0:00');
+  $$('[data-clock="stretch"]').forEach(e => e.textContent = a ? fmtT(a.ss + (a.st0 ? (now - a.st0) / 1000 : 0)) : '');
+  if (ST?.run) {
+    ST.el = (now - ST.t0) / 1000;
+    $$('[data-clock="set"]').forEach(e => e.textContent = fmtT(ST.el));
+    const ring = $('[data-ring]');
+    if (ring && ST.cd) {
+      const left = ST.cd - ST.el; ring.querySelector('[data-cd]').textContent = Math.max(0, Math.ceil(left));
+      ring.style.setProperty('--p', Math.min(1, ST.el / ST.cd));
+      if (ST.side && !ST.switched && left <= ST.cd / 2) { ST.switched = 1; SFX.switch(); buzz([40, 60, 40]); toast('switch sides'); }
+      const sec = Math.ceil(left);
+      if (sec <= 3 && sec > 0 && ST.lastBeep !== sec) { ST.lastBeep = sec; SFX.tick(); }
+      if (left <= 0) { ST.run = false; SFX.beep(); buzz(200); ST.onDone?.(); }
+    }
+  }
+  if (REST) {
+    const left = (REST.until - now) / 1000, ring = $('.ring.rest');
+    if (ring) { ring.querySelector('[data-cd]').textContent = fmtT(Math.max(0, left)); ring.style.setProperty('--p', 1 - Math.max(0, left) / REST.total); }
+    const sec = Math.ceil(left);
+    if (sec <= 3 && sec > 0 && REST.lastBeep !== sec) { REST.lastBeep = sec; SFX.tick(); }
+    if (left <= 0) { REST = null; SFX.go(); buzz(80); renderFlow(); }
+  }
+}
+setInterval(tick, 200);
+
+// ---------- free log ----------
+let FREE = {cat: 'push', f: null};
+function openFree(fid) {
+  if (fid) { FREE.f = fid; FREE.cat = FAM[fid].cat; }
+  const fams = FAMILIES.filter(f => f.cat === FREE.cat);
+  if (!FREE.f || FAM[FREE.f].cat !== FREE.cat) FREE.f = fams[0].id;
+  const f = FAM[FREE.f], l = FREE.l ?? lvlOf(f.id), lv = f.lv[l], t = tgt(lv);
+  const inp = t.kind === 'run' || t.kind === 'sprint'
+    ? `<div class="runin"><label>miles<input id="fmi" type="number" inputmode="decimal" step="0.1" value="${t.mi || ''}"></label><label>minutes<input id="fmin" type="number" inputmode="decimal" step="0.1"></label>${t.kind === 'sprint' ? `<label>sprints<input id="fcnt" type="number" value="${t.cnt}"></label>` : ''}</div>`
+    : `<div class="stepper"><button data-act="fdec">−</button><input id="fval" type="number" inputmode="numeric" value="${t.val}"><button data-act="finc">+</button></div><div class="unit">${t.kind === 'hold' ? 'seconds' : 'reps'}${t.side ? ' (each side)' : ''}</div>`;
+  const today_ = U.logs.filter(x => x.mode === 'f' && x.date === today() && x.fam === f.id && x.lvl === l);
+  modal(`<div class="free">
+    <h2>log extra</h2><p class="mut small">counts toward exercise stats and level-ups. streak = routine only.</p>
+    <div class="chips">${Object.entries(CATS).map(([k, c]) => `<button class="chip ${k === FREE.cat ? 'on' : ''}" style="--c:${c.c}" data-act="fcat" data-c="${k}">${c.n}</button>`).join('')}</div>
+    <select id="ffam">${fams.map(x => `<option value="${x.id}" ${x.id === f.id ? 'selected' : ''}>${esc(x.n)} → ${esc(x.lv[lvlOf(x.id)].n)}</option>`).join('')}</select>
+    <div class="flvl"><button data-act="flvl" data-d="-1">◀</button><div><b>${esc(lv.n)}</b><span>lvl ${l}${l === lvlOf(f.id) ? ' · current' : ''} · goal ${tgtStr(t)}</span></div><button data-act="flvl" data-d="1">▶</button></div>
+    ${inp}
+    <button class="btn big go" data-act="flog">✓ log${today_.length ? ' (' + (today_.length + 1) + ')' : ''}</button>
+    <button class="link" data-act="ex" data-f="${f.id}" data-l="${l}">how to do it</button>
+  </div>`, 'free');
+}
+function freeLog(btn) {
+  const f = FAM[FREE.f], l = FREE.l ?? lvlOf(f.id), t = tgt(f.lv[l]);
+  const prev = U.logs.filter(x => x.mode === 'f' && x.date === today() && x.fam === f.id && x.lvl === l).length;
+  let row = {id: uid(), ts: Date.now(), date: today(), sid: 'free', mode: 'f', day: '', fam: f.id, lvl: l, set: prev + 1};
+  if (t.kind === 'run' || t.kind === 'sprint') { const mi = +$('#fmi').value || 0, min = +$('#fmin').value || 0; if (!mi && !min) return toast('enter miles or minutes', 'warn');
+    Object.assign(row, {mi, min, secs: Math.round(min * 60)}); if (t.kind === 'sprint') row.cnt = +$('#fcnt').value || 0; }
+  else { const v = Math.max(0, Math.round(+$('#fval').value || 0)); row[t.kind === 'hold' ? 'secs' : 'reps'] = v; }
+  addLogs([row]); SFX.set(); buzz(30); burstFrom(btn); toast(`<b>logged</b> ${esc(f.lv[l].n)}`);
+  if (FREE.l == null || FREE.l === lvlOf(f.id)) { const lu = checkLevelUp(f.id); if (lu) { FREE.l = null; setTimeout(() => levelUpFx(lu), 300); } }
+  openFree(); if (TAB === 'grow') render();
+}
+
+// ---------- GROW ----------
+let GF = 'all', GOPEN = null;
+function flameSVG(s) {
+  return `<svg class="flame" width="${s}" height="${s}" viewBox="0 0 24 24"><path d="M12 2c1 4-3 5.5-3 9.5 0 1.8 1.2 3 2.5 3-1-2 1-3.5 1.5-6 2.2 2 4 4.4 4 7.5A6.9 6.9 0 0 1 12 23a7 7 0 0 1-7-7c0-5 4-7.5 4-11 1 .8 1.8 2 2 3 .8-2 1-4 1-6z" fill="url(#fg)"/><defs><linearGradient id="fg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff3d2e"/><stop offset=".6" stop-color="#ff7a2f"/><stop offset="1" stop-color="#ffd23d"/></linearGradient></defs></svg>`;
+}
+// ---- charts (hand-rolled svg) ----
+function lineChart(pts, o = {}) {
+  if (!pts.length) return '<div class="empty small">no data yet</div>';
+  const W = o.w || 320, H = o.h || 120, pad = {l: 28, r: 8, t: 10, b: 18};
+  const ys = pts.map(p => p.y), ymin = o.zero ? 0 : Math.min(...ys), ymax = Math.max(...ys, ymin + 1);
+  const xs = pts.map((_, i) => i), xmax = Math.max(1, pts.length - 1);
+  const X = i => pad.l + (W - pad.l - pad.r) * (i / xmax), Y = v => H - pad.b - (H - pad.t - pad.b) * ((v - ymin) / (ymax - ymin || 1));
+  const d = pts.map((p, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(p.y).toFixed(1)}`).join(' ');
+  const area = d + ` L${X(xmax)} ${H - pad.b} L${X(0)} ${H - pad.b} Z`;
+  const c = o.color || 'var(--acc)', gid = 'g' + uid();
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+    <defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".35"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient></defs>
+    <line x1="${pad.l}" x2="${W - pad.r}" y1="${Y(ymax)}" y2="${Y(ymax)}" class="grid"/><line x1="${pad.l}" x2="${W - pad.r}" y1="${Y(ymin)}" y2="${Y(ymin)}" class="grid"/>
+    <text x="${pad.l - 4}" y="${Y(ymax) + 3}" class="ax" text-anchor="end">${r1(ymax)}</text><text x="${pad.l - 4}" y="${Y(ymin) + 3}" class="ax" text-anchor="end">${r1(ymin)}</text>
+    <path d="${area}" fill="url(#${gid})"/><path d="${d}" fill="none" stroke="${c}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" class="draw"/>
+    ${pts.map((p, i) => `<circle cx="${X(i)}" cy="${Y(p.y)}" r="${p.mark ? 4 : 2.4}" fill="${p.mark ? 'var(--fire)' : c}"><title>${esc(p.label || '')} ${r1(p.y)}${o.unit || ''}</title></circle>`).join('')}
+    <text x="${pad.l}" y="${H - 4}" class="ax">${esc(pts[0].label || '')}</text><text x="${W - pad.r}" y="${H - 4}" class="ax" text-anchor="end">${esc(pts[pts.length - 1].label || '')}</text>
+  </svg>`;
+}
+function barChart(bars, o = {}) {
+  if (!bars.length) return '<div class="empty small">no data yet</div>';
+  const W = o.w || 320, H = o.h || 120, pad = {l: 28, r: 4, t: 10, b: 18};
+  const max = Math.max(...bars.map(b => b.y), 1), bw = (W - pad.l - pad.r) / bars.length;
+  const Y = v => (H - pad.t - pad.b) * (v / max);
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+    <line x1="${pad.l}" x2="${W - pad.r}" y1="${pad.t}" y2="${pad.t}" class="grid"/><text x="${pad.l - 4}" y="${pad.t + 3}" class="ax" text-anchor="end">${o.fmt ? o.fmt(max) : r1(max)}</text>
+    ${bars.map((b, i) => `<rect class="bar" style="animation-delay:${i * 25}ms" x="${(pad.l + i * bw + bw * .15).toFixed(1)}" y="${(H - pad.b - Y(b.y)).toFixed(1)}" width="${(bw * .7).toFixed(1)}" height="${Y(b.y).toFixed(1)}" rx="2" fill="${b.c || o.color || 'var(--acc)'}"><title>${esc(b.label || '')}: ${o.fmt ? o.fmt(b.y) : r1(b.y)}</title></rect>`).join('')}
+    <text x="${pad.l}" y="${H - 4}" class="ax">${esc(bars[0].label || '')}</text><text x="${W - pad.r}" y="${H - 4}" class="ax" text-anchor="end">${esc(bars[bars.length - 1].label || '')}</text>
+  </svg>`;
+}
+const shortD = s => { const d = pdate(s); return `${d.getMonth() + 1}/${d.getDate()}`; };
+
+function famSeries(fid) {
+  // per date: best set value (reps/secs/mi) normalized vs goal of that level → "% of goal", and raw
+  const by = {};
+  for (const x of U.logs) if (x.fam === fid) (by[x.date] ||= []).push(x);
+  const lvChanges = new Set(U.state.lvh.filter(h => h.f === fid).map(h => h.date));
+  return Object.keys(by).sort().map(d => {
+    const rows = by[d], l = Math.max(...rows.map(r => r.lvl)), t = tgt(FAM[fid].lv[l]);
+    const top = rows.filter(r => r.lvl === l);
+    let y;
+    if (t.kind === 'run') y = Math.max(...top.map(r => r.mi || 0));
+    else if (t.kind === 'sprint') y = Math.max(...top.map(r => r.cnt || 0));
+    else y = Math.max(...top.map(r => r[t.kind === 'hold' ? 'secs' : 'reps'] || 0));
+    const vol = sum(rows.map(r => r.reps || r.secs || r.mi || 0));
+    return {d, label: shortD(d), y, l, vol, mark: lvChanges.has(d)};
+  });
+}
+
+function renderGrow() {
+  const st = streakInfo(), W = U.sessions.filter(s => s.kind === 'w');
+  const totWork = sum(W.map(s => s.work)), avgWork = W.length ? totWork / W.length : 0;
+  const reps = sum(U.logs.map(l => l.reps)), mi = sum(U.logs.map(l => l.mi)), held = sum(U.logs.filter(l => l.reps == null && !l.mi).map(l => l.secs));
+  const nxm = MILESTONES.find(x => x > st.cur) || st.cur + 100, pm = [...MILESTONES].reverse().find(x => x <= st.cur) || 0;
+  const t = today();
+  // 14-day strip
+  const strip = Array.from({length: 14}, (_, i) => { const d = addDays(t, i - 13), s = U.sessions.find(x => x.date === d);
+    return `<i class="${s ? (s.kind === 'r' ? 'rest' : 'on') : ''} ${d === t ? 'now' : ''}" style="${s && s.kind === 'w' ? `--dc:${DAYS[s.day].c}` : ''}" title="${d}"></i>`; }).join('');
+  // calendar 18 weeks
+  const weeks = 18, start = addDays(t, -(weeks * 7 - 1) - pdate(t).getDay());
+  let cal = '';
+  for (let w = 0; w < weeks + 1; w++) { cal += '<div>'; for (let k = 0; k < 7; k++) { const d = addDays(start, w * 7 + k); if (d > t) { cal += '<i class="fut"></i>'; continue; }
+    const s = U.sessions.find(x => x.date === d), fr = U.logs.some(l => l.date === d && l.mode === 'f');
+    cal += `<i class="${s ? s.kind === 'w' ? 'w' : 'r' : fr ? 'f' : ''}" style="${s?.kind === 'w' ? `--dc:${DAYS[s.day].c}` : ''}" title="${d}${s ? ' · ' + DAYS[s.day].n : ''}"></i>`; } cal += '</div>'; }
+  // workout time bars
+  const wbars = W.slice(-24).map(s => ({y: s.work / 60, label: shortD(s.date), c: DAYS[s.day].c}));
+  // body heat last 14 days
+  const heat = {}, cut = addDays(t, -13);
+  for (const l of U.logs) if (l.date >= cut) { const f = FAM[l.fam]; if (!f) continue; const m = famMus(f, f.lv[l.lvl]); m.p.forEach(x => heat[x] = (heat[x] || 0) + 1); m.s.forEach(x => heat[x] = (heat[x] || 0) + .5); }
+  const hmax = Math.max(1, ...Object.values(heat)); for (const k in heat) heat[k] /= hmax;
+  const cold = Object.keys(MUSCLES).filter(m => !heat[m]);
+  // runs
+  const runs = U.logs.filter(l => FAM[l.fam]?.run && l.mi);
+  const wk = {}; runs.forEach(r => { const d = pdate(r.date); d.setDate(d.getDate() - d.getDay()); const k = ymd(d); wk[k] = (wk[k] || 0) + r.mi; });
+  const runBars = Array.from({length: 12}, (_, i) => { const d = pdate(t); d.setDate(d.getDate() - d.getDay() - (11 - i) * 7); const k = ymd(d); return {y: wk[k] || 0, label: shortD(k)}; });
+  const paces = runs.filter(r => r.min && r.mi && !FAM[r.fam].sprint).map(r => ({y: r.min / r.mi, label: shortD(r.date)}));
+
+  const fams = FAMILIES.filter(f => GF === 'all' || f.cat === GF);
+  const cards = fams.map(f => {
+    const l = lvlOf(f.id), pr = levelProgress(f.id, l), ser = famSeries(f.id), lv = f.lv[l];
+    const pct = pr.max ? 1 : Math.min(1, (pr.best * .7) + (pr.qual / QUAL_NEEDED) * .3);
+    const need = pr.max ? 'max level. legend.' : pr.qual ? `${QUAL_NEEDED - pr.qual} more goal session to level up` : pr.sessions ? `best: ${pr.bestVals.join(', ')}${pr.t.kind === 'reps' || pr.t.kind === 'hold' ? ' (' + Math.round(pr.best * 100) + '%)' : ''}` : 'not started yet';
+    const open = GOPEN === f.id;
+    return `<div class="fcard ${open ? 'open' : ''}" style="--c:${CATS[f.cat].c}" data-act="gopen" data-f="${f.id}">
+      <div class="fc-h"><div><div class="fc-n">${esc(lv.n)}</div><div class="mut small">${esc(f.n)} · lvl ${l}/${f.lv.length - 1}</div></div>
+        <div class="spark">${ser.length > 1 ? lineChart(ser.slice(-12), {w: 90, h: 34, color: CATS[f.cat].c}).replace('class="chart"', 'class="chart mini"') : ''}</div></div>
+      <div class="ladderdots">${f.lv.map((_, i) => `<i class="${i < l ? 'on' : i === l ? 'now' : ''}"></i>`).join('')}</div>
+      <div class="thr"><div class="thr-bar"><i style="width:${pct * 100}%"></i></div><div class="thr-t"><span>${need}</span><b>${pr.max ? '★' : tgtStr(pr.t)}</b></div></div>
+      ${open ? `<div class="fc-more" onclick="event.stopPropagation()">
+        <div class="h3">best set per day <span class="mut">(orange = level up)</span></div>${lineChart(ser, {unit: pr.t.kind === 'hold' ? 's' : '', color: CATS[f.cat].c})}
+        <div class="h3">volume per day</div>${barChart(ser.map(s => ({y: s.vol, label: s.label})), {color: CATS[f.cat].c})}
+        <div class="row"><button class="btn ghost small" data-act="ex" data-f="${f.id}">how to</button><button class="btn ghost small" data-act="free" data-f="${f.id}">+ log extra</button></div>
+      </div>` : ''}
+    </div>`;
+  }).join('');
+
+  const lvUps = U.state.lvh.length;
+  return `<section class="grow">
+    <div class="hero ${st.cur ? 'lit' : ''}">
+      <div class="hero-flame">${flameSVG(96)}</div>
+      <div class="hero-num countup" data-to="${st.cur}">${st.cur}</div>
+      <div class="hero-lab">day streak</div>
+      <div class="hero-sub">${st.cur ? (st.todayDone ? 'today locked in ✓' : 'train today to keep it alive') : 'start your routine to light the fire'} · best ${st.best}</div>
+      <div class="ms"><div class="ms-bar"><i style="width:${(st.cur - pm) / (nxm - pm) * 100}%"></i></div><div class="ms-t"><span>${pm || 0}</span><span>next: ${nxm} days</span></div></div>
+      <div class="strip">${strip}</div>
+    </div>
+    <div class="tiles">
+      <div><b class="countup" data-to="${W.length}">${W.length}</b><span>workouts</span></div>
+      <div><b>${fmtDur(totWork)}</b><span>total time</span></div>
+      <div><b>${fmtDur(avgWork)}</b><span>avg workout</span></div>
+      <div><b class="countup" data-to="${reps}">${reps}</b><span>reps</span></div>
+      <div><b>${fmtDur(held)}</b><span>held</span></div>
+      <div><b>${r1(mi)}</b><span>miles</span></div>
+      <div><b class="countup" data-to="${lvUps}">${lvUps}</b><span>level ups</span></div>
+      <div><b>${Math.round(sum(FAMILIES.map(f => lvlOf(f.id) / (f.lv.length - 1))) / FAMILIES.length * 100)}%</b><span>of all ladders</span></div>
+    </div>
+    <div class="card"><div class="h3">consistency</div><div class="cal">${cal}</div><div class="legend"><i class="w"></i>workout <i class="r"></i>rest <i class="f"></i>extra</div></div>
+    <div class="grid2">
+      <div class="card"><div class="h3">workout time (min)</div>${barChart(wbars, {fmt: v => Math.round(v) + 'm'})}</div>
+      <div class="card"><div class="h3">muscles hit · last 14 days</div>${bodySVG({heat})}${cold.length && U.logs.length ? `<div class="mut tiny">cold: ${cold.map(m => MUSCLES[m].n).join(', ')}</div>` : ''}</div>
+    </div>
+    ${runs.length ? `<div class="grid2"><div class="card"><div class="h3">miles per week</div>${barChart(runBars, {color: CATS.run.c})}</div>
+      <div class="card"><div class="h3">pace (min/mi) · lower = faster</div>${lineChart(paces, {color: CATS.run.c})}</div></div>` : ''}
+    <div class="h2">exercises</div>
+    <div class="chips">${['all', ...Object.keys(CATS)].map(k => `<button class="chip ${GF === k ? 'on' : ''}" style="--c:${CATS[k]?.c || 'var(--acc)'}" data-act="gf" data-c="${k}">${CATS[k]?.n || 'all'}</button>`).join('')}</div>
+    <div class="fcards">${cards}</div>
+  </section>`;
+}
+function countUps() {
+  $$('.countup').forEach(el => {
+    const to = +el.dataset.to; if (!to) return; const t0 = performance.now(), dur = Math.min(1400, 400 + to * 20);
+    const f = now => { const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3); el.textContent = Math.round(to * e); if (p < 1) requestAnimationFrame(f); };
+    requestAnimationFrame(f);
+  });
+}
+function growAfter() { countUps(); }
+
+// ---------- STRETCH ----------
+let SF = {m: null, area: null};
+function renderStretch() {
+  let list = STRETCHES;
+  if (SF.m) list = list.filter(s => s.mus.includes(SF.m));
+  if (SF.area) list = list.filter(s => s.area === SF.area);
+  const groups = AREAS.map(a => [a, list.filter(s => s.area === a)]).filter(g => g[1].length);
+  const sel = SF.m ? [SF.m] : SF.area ? [...new Set(STRETCHES.filter(s => s.area === SF.area).flatMap(s => s.mus))] : [];
+  return `<section class="stretch">
+    <div class="h2">stretch</div>
+    <p class="mut small">tap the body or pick an area. levels: <b class="lv1">●</b> easy <b class="lv2">●</b> medium <b class="lv3">●</b> deep</p>
+    <div class="sfig">${bodySVG({p: sel, click: true, color: '#a98bff'})}</div>
+    ${SF.m ? `<div class="sel">${MUSCLES[SF.m].n} <button class="link" data-act="sclear">clear ✕</button></div>` : ''}
+    <div class="chips">${AREAS.map(a => `<button class="chip ${SF.area === a ? 'on' : ''}" data-act="sarea" data-a="${a}">${a}</button>`).join('')}</div>
+    ${groups.map(([a, ss]) => `<div class="h3">${a}</div><div class="slist">${ss.map(s => `<div class="scard" data-act="sopen" data-s="${s.id}">
+      <div class="sc-fig">${bodySVG({p: s.mus, views: 'both', color: '#a98bff'})}</div>
+      <div class="sc-t"><b>${esc(s.n)}</b><span><i class="lv${s.lvl}">●</i> ${['', 'easy', 'medium', 'deep'][s.lvl]} · ${s.secs}s${s.side ? ' / side' : ''}${s.dyn ? ' · dynamic' : ''}</span></div></div>`).join('')}</div>`).join('') || '<div class="empty">nothing here</div>'}
+  </section>`;
+}
+function openStretch(id) {
+  const s = STR[id];
+  modal(`<div class="exd"><div class="exd-top"><span class="tag" style="--c:#a98bff">${s.area}</span><span class="mut"><i class="lv${s.lvl}">●</i> ${['', 'easy', 'medium', 'deep'][s.lvl]}${s.dyn ? ' · dynamic (warmup)' : ' · static (cooldown)'}</span></div>
+    <h2>${esc(s.n)}</h2><div class="exd-tgt">hold <b>${s.secs}s${s.side ? ' each side' : ''}</b></div>
+    <div class="exd-media">${flip(s.img) || `<div class="noimg"><a href="${ytLink(s.n + ' stretch')}" target="_blank" rel="noopener">▶ watch a demo</a></div>`}<div class="exd-body">${bodySVG({p: s.mus, color: '#a98bff'})}</div></div>
+    <p class="how">${esc(s.how)}</p>${musList({p: s.mus, s: []})}
+    <a class="yt" href="${ytLink(s.n + ' stretch')}" target="_blank" rel="noopener">▶ watch demos on YouTube</a></div>`);
+}
+
+// ---------- settings ----------
+function openSettings() {
+  modal(`<div class="settings"><h2>settings</h2>
+    <div class="srow"><span>user</span><b>${esc(U.user)}</b></div>
+    <label class="chk"><input type="checkbox" data-act="pref" data-k="stretch" ${P().stretch ? 'checked' : ''}><span></span>warmup + cooldown stretches in routine</label>
+    <label class="chk"><input type="checkbox" data-act="pref" data-k="sound" ${P().sound ? 'checked' : ''}><span></span>sounds</label>
+    <button class="btn ghost" data-act="logout">switch user</button>
+    <div class="h3">legacy</div>
+    <a class="btn ghost" href="legacy/regimen/">bodyweight regimen v1 (printable)</a>
+    <a class="btn ghost" href="legacy/timer/">interval timer</a>
+    <p class="mut tiny">${DB.local ? 'local mode: data lives on this device only.' : 'data is stored publicly by username: no passwords, anyone with your name can see/log.'} exercise photos: free-exercise-db (public domain).</p>
+  </div>`);
+}
+
+// ---------- onboarding ----------
+function renderLogin(mode) {
+  document.body.classList.add('login');
+  $('#login').hidden = false;
+  $('#login').innerHTML = `<div class="lg">
+    <img src="favicon.svg" class="lg-icon" alt="">
+    <h1>workout</h1><p class="lg-sub">grow every day.</p>
+    ${!mode ? `<button class="btn big go" data-act="lmode" data-m="new">new user</button><button class="btn big ghost" data-act="lmode" data-m="load">load existing user</button>`
+    : `<form id="lform"><input id="lname" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" placeholder="${mode === 'new' ? 'pick a username' : 'your username'}" autofocus>
+       <div id="lerr" class="err"></div>
+       <button class="btn big go" type="submit">${mode === 'new' ? 'create' : 'load'} ▸</button></form>
+       <button class="link" data-act="lmode" data-m="">← back</button>`}
+    ${DB.local ? '<p class="mut tiny">local mode: no server set, data stays on this device.</p>' : ''}
+  </div>`;
+  const form = $('#lform');
+  if (form) form.onsubmit = async e => {
+    e.preventDefault();
+    const name = $('#lname').value.trim().toLowerCase(), err = $('#lerr'), btn = form.querySelector('button');
+    if (!/^[a-z0-9_.-]{3,20}$/.test(name)) return err.textContent = '3–20 chars: letters, numbers, _ . -';
+    btn.disabled = true; err.textContent = '';
+    try {
+      const c = await DB.get({action: 'check', u: name});
+      if (mode === 'new') { if (c.exists) throw new Error('taken, pick another'); const r = await DB.post({action: 'create', u: name}); if (r.error) throw new Error(r.error === 'taken' ? 'taken, pick another' : r.error); }
+      else if (!c.exists) throw new Error('no user with that name');
+      await loadUser(name);
+      enter();
+      if (mode === 'new') { FX.big(); SFX.done(); toast('<b>welcome.</b> let\'s grow.'); }
+    } catch (x) { err.textContent = x.message || 'network error'; btn.disabled = false; }
+  };
+}
+function enter() {
+  document.body.classList.remove('login'); $('#login').hidden = true; $('#app').hidden = false;
+  advanceRest();
+  go(TAB);
+  syncDot();
+}
+
+// ---------- events ----------
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const act = b.dataset.act, d = b.dataset;
+  const muEl = e.target.closest('.body.clickable .mu');
+  switch (act) {
+    case 'close': closeModal(); break;
+    case 'tab': go(d.tab); break;
+    case 'settings': openSettings(); break;
+    case 'logout': localStorage.removeItem(LS_USER); location.reload(); break;
+    case 'lmode': renderLogin(d.m); break;
+    case 'ex': openEx(d.f, d.l != null ? +d.l : undefined); break;
+    case 'rung': openEx(d.f, +d.l); break;
+    case 'setlvl': U.state.levels[d.f] = +d.l; saveState(); toast('level set'); openEx(d.f, +d.l); render(); break;
+    case 'pref': break; // handled on change
+    case 'start': startWorkout(); break;
+    case 'resume': openFlow(); break;
+    case 'minimize': closeFlow(); break;
+    case 'fmenu': modal(`<div class="settings"><h2>workout</h2>
+        <button class="btn ghost" data-act="endearly">end workout now (counts)</button>
+        ${A().phase === 'work' ? `<button class="btn ghost" data-act="skipex2">skip current exercise</button>` : ''}
+        <button class="btn ghost danger" data-act="cancelw">cancel workout</button></div>`); break;
+    case 'endearly': closeModal(); endEarly(); break;
+    case 'skipex2': closeModal(); skipEx(); break;
+    case 'cancelw': closeModal(); cancelWorkout(); break;
+    case 'how': { const hb = $('.howbox'); if (hb) { hb.hidden = !hb.hidden; $('.howbtn').textContent = hb.hidden ? 'how? ▾' : 'hide ▴'; } break; }
+    case 'inc': case 'dec': { const i = $('#val'); i.value = Math.max(0, (+i.value || 0) + (act === 'inc' ? 1 : -1)); buzz(8); break; }
+    case 'finc': case 'fdec': { const i = $('#fval'); i.value = Math.max(0, (+i.value || 0) + (act === 'finc' ? 1 : -1)); break; }
+    case 'stimer': if (ST?.run) { ST.run = false; } else { ST = {t0: Date.now(), el: 0, run: true}; SFX.go(); } b.classList.toggle('run', !!ST.run); b.firstChild.textContent = (ST.run ? '■' : '▶') + ' set timer '; break;
+    case 'logset': doLogSet(b); break;
+    case 'holdgo': { const it = curItem(), t = tgt(FAM[it.f].lv[it.l]); ST = {t0: Date.now(), el: 0, run: true, cd: t.val * (t.side ? 2 : 1), side: t.side, onDone: () => doLogHold(t.val, $('.ring'))}; SFX.go(); buzz(40); renderFlow(); break; }
+    case 'holdstop': { const s = ST.el / (ST.side ? 2 : 1); ST.run = false; doLogHold(s, b); break; }
+    case 'manual': ST = {manual: true}; renderFlow(); break;
+    case 'rungo': ST = {t0: Date.now(), el: 0, run: true}; SFX.go(); buzz(40); renderFlow(); break;
+    case 'runstop': ST.run = false; ST.stopped = true; SFX.beep(); renderFlow(); break;
+    case 'logrun': doLogRun(b); break;
+    case 'restskip': REST = null; renderFlow(); break;
+    case 'rest+': REST.until += 15000; REST.total += 15; break;
+    case 'skipex': skipEx(); break;
+    case 'endwork': endWork(); break;
+    case 'sumdone': U.state.active = null; saveState(); closeFlow(); break;
+    case 'sgo': { const a = A(), s = STR[(a.phase === 'warm' ? a.warm : a.cool)[a.si]]; ST = {t0: Date.now(), el: 0, run: true, cd: s.secs * (s.side ? 2 : 1), side: !!s.side, onDone: () => { toast('<b>next ▸</b>'); setTimeout(() => A() && stretchNext(), 900); }}; SFX.go(); renderFlow(); break; }
+    case 'snext': stretchNext(); break;
+    case 'sskip': stretchNext(true); break;
+    case 'free': closeModal(); FREE.l = null; openFree(d.f); break;
+    case 'fcat': FREE.cat = d.c; FREE.f = null; FREE.l = null; openFree(); break;
+    case 'flvl': { const f = FAM[FREE.f]; FREE.l = Math.max(0, Math.min(f.lv.length - 1, (FREE.l ?? lvlOf(f.id)) + +d.d)); openFree(); break; }
+    case 'flog': freeLog(b); break;
+    case 'gf': GF = d.c; GOPEN = null; render(); break;
+    case 'gopen': GOPEN = GOPEN === d.f ? null : d.f; render(); break;
+    case 'sarea': SF.area = SF.area === d.a ? null : d.a; SF.m = null; render(); break;
+    case 'sclear': SF = {m: null, area: null}; render(); break;
+    case 'sopen': openStretch(d.s); break;
+  }
+});
+document.addEventListener('click', e => {
+  const mu = e.target.closest('.body.clickable .mu'); if (!mu) return;
+  SF = {m: SF.m === mu.dataset.m ? null : mu.dataset.m, area: null}; render();
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.act === 'pref') { U.prefs[t.dataset.k] = t.checked; saveState(); if (TAB === 'today' && !$('#modal')) render(); }
+  if (t.id === 'ffam') { FREE.f = t.value; FREE.l = null; openFree(); }
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden && U && $('#flow').hidden && advanceRest()) render(); });
+// midnight rollover
+let lastDay = today();
+setInterval(() => { if (U && today() !== lastDay) { lastDay = today(); if (advanceRest() || TAB === 'today') render(); } }, 30000);
+
+// ---------- boot ----------
+(async function boot() {
+  const name = localStorage[LS_USER];
+  if (!name) return renderLogin();
+  $('#app').hidden = false; $('#view').innerHTML = '<div class="loading">loading…</div>';
+  try { await loadUser(name); enter(); }
+  catch (e) { $('#app').hidden = true; renderLogin(); const er = document.createElement('p'); er.className = 'err center'; er.textContent = 'couldn\'t load "' + name + '": ' + e.message; $('#login .lg').appendChild(er); }
+})();

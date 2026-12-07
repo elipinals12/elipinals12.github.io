@@ -1,22 +1,38 @@
 <!DOCTYPE html>
-<html oncontextmenu="return false;">
-
+<html lang="en">
 <head>
-  <title>Workout Timer</title>
-  <link rel="icon" href="../../ref/Disc_Plain_blue_dark.png">
-  <link rel="stylesheet" type="text/css" href="../style.css">
-  <script src="p5.js"></script>
-  <script src="p5.dom.js"></script>
-  <script src="p5.sound.js"></script>
-  <script src="sketch.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>workout</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="app.css">
 </head>
+<body>
+<div id="login" hidden></div>
 
-<body bgcolor="#000000">
+<div id="app" hidden>
+  <header class="top">
+    <div class="brand"><img src="favicon.svg" alt=""><b>workout</b></div>
+    <div class="top-r"><i id="sync"></i><span id="who"></span><button data-act="settings" class="gear" title="settings">⚙</button></div>
+  </header>
+  <main id="view"></main>
+  <nav class="tabbar">
+    <button data-act="tab" data-tab="today" class="on"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>today</button>
+    <button data-act="tab" data-tab="grow"><svg viewBox="0 0 24 24"><path d="M12 21v-8M12 13c0-4 3-7 8-7 0 4-3 7-8 7zM12 15c0-3-2.5-5.5-7-5.5 0 3 2.5 5.5 7 5.5z"/></svg>grow</button>
+    <button data-act="tab" data-tab="stretch"><svg viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="2"/><path d="M4 9l8 2 8-2M12 11v5l-4 5M12 16l4 5"/></svg>stretch</button>
+  </nav>
+</div>
+
+<div id="flow" hidden></div>
+<div id="toasts"></div>
+
+<script src="data.js"></script>
+<script src="body.js"></script>
+<script src="app.js"></script>
 </body>
-<style type="text/css">
-  * {
-    cursor: none;
-  }
-</style>
-
 </html>

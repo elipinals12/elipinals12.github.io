@@ -49,7 +49,16 @@ button.go:active { transform: translateY(3px); box-shadow: 0 2px 0 #2438b8; }
 #back { position: fixed; left: 14px; bottom: 12px; font-size: 24px; text-decoration: none; display: flex; align-items: center; justify-content: center; }
 #toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: rgba(255,255,255,.8); border-radius: 14px; padding: 8px 16px; font-weight: 600; font-size: 17px; opacity: 0; transition: opacity .3s; pointer-events: none; }
 #toast.on { opacity: 1; }
-body.shot #toast, body.shot .hud, body.shot #corner, body.shot #back, body.shot .overlay { display: none !important; }
+#big { position: fixed; left: 50%; top: 30%; transform: translate(-50%, -50%); pointer-events: none; font-weight: 700; white-space: nowrap; text-shadow: 0 4px 0 #fff, 0 0 26px rgba(255,255,255,.95); opacity: 0; letter-spacing: 1px; }
+#big.go { animation: big 1.2s ease-out forwards; }
+@keyframes big { 0% { opacity: 0; scale: .3; rotate: -10deg; } 12% { opacity: 1; scale: 1.3; rotate: 4deg; } 25% { scale: 1; rotate: 0deg; } 75% { opacity: 1; } 100% { opacity: 0; scale: 1.08; margin-top: -30px; } }
+#spinNum { position: fixed; left: 50%; top: 52%; transform: translate(-50%, -50%); pointer-events: none; font-weight: 700; color: #8a4dff; text-shadow: 0 5px 0 #fff, 0 0 30px #fff; opacity: 0; }
+#spinNum.go { animation: spinNum .35s ease-out forwards; }
+@keyframes spinNum { 0% { scale: 2.4; opacity: 0; rotate: 25deg; } 45% { opacity: 1; scale: .9; rotate: -5deg; } 100% { scale: 1; opacity: .95; rotate: 0deg; } }
+#flash { position: fixed; inset: 0; pointer-events: none; opacity: 0; mix-blend-mode: screen; }
+#pus { top: 122px; left: 18px; display: flex; flex-direction: column; gap: 5px; }
+#pus div { background: rgba(255,255,255,.75); border-radius: 10px; padding: 3px 10px; font-weight: 700; font-size: 16px; text-shadow: none; }
+body.shot #toast, body.shot #big, body.shot #spinNum, body.shot #flash, body.shot .hud, body.shot #corner, body.shot #back, body.shot .overlay { display: none !important; }
 </style>
 <script type="importmap">
 { "imports": {
@@ -62,7 +71,11 @@ body.shot #toast, body.shot .hud, body.shot #corner, body.shot #back, body.shot 
 <div id="score" class="hud"><div class="big" id="sc">0</div><div class="small" id="dist">0 m</div><div class="small" id="bestHud">best 0</div></div>
 <div id="combo" class="hud"><div id="comboTxt">x2 COMBO</div><div class="bar"><i id="comboBar"></i></div></div>
 <div id="hearts" class="hud"></div>
+<div id="pus" class="hud"></div>
 <div id="pops"></div>
+<div id="flash"></div>
+<div id="spinNum"></div>
+<div id="big"></div>
 <a id="back" href="../index.html" title="back to games">🠔</a>
 <div id="toast"></div>
 <div id="corner"><button id="musicBtn" title="next track (N)">🎵</button><button id="muteBtn" title="sound: all / sfx only / off (M)">🔊</button><button id="pauseBtn" title="pause (P)">⏸</button></div>
@@ -77,6 +90,9 @@ body.shot #toast, body.shot .hud, body.shot #corner, body.shot #back, body.shot 
     <div><b>Dive</b><span><kbd>↓</kbd> / <kbd>S</kbd> fall fast (swipe down)</span></div>
     <div><b>Fish 🐟</b><span>chain them for a combo multiplier (up to x10). gold fish = 50</span></div>
     <div><b>Ramps</b><span>launch you sky high. ride the fish arc!</span></div>
+    <div><b>MEGA ramps</b><span>purple ones fling you to the clouds. land on the green <b style="min-width:0;color:#1fae6a">⬇ down ramp</b> or it hurts!</span></div>
+    <div><b>Mystery ❓</b><span>rainbow cubes give a random powerup: magnet, shield, rocket, giant, tiny, moon jump, slow-mo, gold rush…</span></div>
+    <div><b>Birds 🐦</b><span>bonk them mid-air for bonus</span></div>
     <div><b>Dodge</b><span>trees 🌲, rocks 🪨, snowmen ⛄. hop over rocks, ramp over snowmen. close calls give bonus</span></div>
     <div><b>Hearts ❤</b><span>3 to start, grab more on the slope (max 5)</span></div>
   </div>
@@ -111,8 +127,8 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // ---------- tuning ----------
-const GRAV = 30, DIVE_GRAV = 75, JUMP_V = 10.5, RAMP_V = 15.5, SPIN_T = 0.42;
-const HALF_W = 9, RL = 4.5, RH = 1.3, RW = 3.2;
+const GRAV = 30, DIVE_GRAV = 75, JUMP_V = 10.5, RAMP_V = 15.5, MEGA_V = 21, SPIN_T = 0.42, START_SPEED = 14;
+const HALF_W = 9, RL = 4.5, RH = 1.3, RW = 3.2, ML = 6, MH = 2.6, MW = 3.6, DL = 11, DH = 3.2, DW = 5;
 
 // ---------- renderer / scene ----------
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: SHOT });
@@ -215,15 +231,29 @@ const fishGeo = build([
 ], 2);
 const heartShape = new THREE.Shape(); heartShape.moveTo(0, -.5); heartShape.bezierCurveTo(-.95, .1, -.5, .8, 0, .35); heartShape.bezierCurveTo(.5, .8, .95, .1, 0, -.5);
 const heartGeo = new THREE.ExtrudeGeometry(heartShape, { depth: .2, bevelEnabled: true, bevelSize: .07, bevelThickness: .07, bevelSegments: 3 }); heartGeo.center();
-const rampShape = new THREE.Shape(); rampShape.moveTo(0, 0); rampShape.lineTo(RL, 0); rampShape.lineTo(RL, RH); rampShape.lineTo(0, 0);
-const rampBody = new THREE.ExtrudeGeometry(rampShape, { depth: RW, bevelEnabled: false }); rampBody.rotateY(Math.PI / 2); rampBody.translate(-RW / 2, 0, RL / 2);
-const rampGeo = build([
-  [0, rampBody],
-  [1, tg(new THREE.BoxGeometry(1, 1, 1), 0, RH, -RL / 2, RW + .1, .12, .3)],
-  [2, tg(CYL, RW / 2, RH + .8, -RL / 2, .04, 1.6, .04)], [2, tg(CYL, -RW / 2, RH + .8, -RL / 2, .04, 1.6, .04)],
-  [1, tg(CONE, RW / 2 + .28, RH + 1.4, -RL / 2, .2, .55, .04, 0, 0, -Math.PI / 2)], [3, tg(CONE, -RW / 2 + .28, RH + 1.4, -RL / 2, .2, .55, .04, 0, 0, -Math.PI / 2)],
-], 4);
+function rampGeoOf(L, H, W, down) {
+  const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(L, 0); s.lineTo(down ? 0 : L, H); s.lineTo(0, 0);
+  const b = new THREE.ExtrudeGeometry(s, { depth: W, bevelEnabled: false }); b.rotateY(Math.PI / 2); b.translate(-W / 2, 0, L / 2);
+  const hz = down ? L / 2 : -L / 2;
+  return build([
+    [0, b],
+    [1, tg(new THREE.BoxGeometry(1, 1, 1), 0, H, hz, W + .1, .12, .3)],
+    [2, tg(CYL, W / 2, H + .8, hz, .04, 1.6, .04)], [2, tg(CYL, -W / 2, H + .8, hz, .04, 1.6, .04)],
+    [1, tg(CONE, W / 2 + .28, H + 1.4, hz, .2, .55, .04, 0, 0, -Math.PI / 2)], [3, tg(CONE, -W / 2 + .28, H + 1.4, hz, .2, .55, .04, 0, 0, -Math.PI / 2)],
+  ], 4);
+}
+const rampGeo = rampGeoOf(RL, RH, RW, false), megaGeo = rampGeoOf(ML, MH, MW, false), downGeo = rampGeoOf(DL, DH, DW, true);
 const rampMats = [mat.ice, mat.red, mat.pole, mat.blue];
+const megaMats = [M(0xc9a8ff, { emissive: 0x2a1050 }), M(0xff4fd8), mat.pole, M(0xffc933)];
+const downMats = [M(0xa8ffd6, { emissive: 0x0a3020 }), M(0x1fae6a), mat.pole, M(0xffd34d)];
+const arrowMat = M(0x2ee88a, { emissive: 0x0c5a30 });
+const qTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, 64, 64); g.strokeStyle = '#24305e'; g.lineWidth = 6; g.strokeRect(3, 3, 58, 58);
+  g.fillStyle = '#24305e'; g.font = 'bold 46px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', 32, 35);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+})();
+const boxMat = M(0xffffff, { map: qTex, emissive: 0x221133 }), boxGeo = new THREE.BoxGeometry(.95, .95, .95);
 const moundGeo = tg(SPH, 0, 0, 0, 1);
 const flagGeo = build([[0, tg(CYL, 0, .8, 0, .05, 1.6, .05)], [1, tg(CONE, .28, 1.4, 0, .2, .55, .04, 0, 0, -Math.PI / 2)]], 2);
 
@@ -286,9 +316,18 @@ function addObj(kind, m, x, y, z, o = {}) { m.position.set(x, y, z); scene.add(m
 const addTree = (x, z) => addObj('tree', mesh(treeGeo, treeMats), x, 0, z, { r: 1.0, h: 4.6 });
 const addRock = (x, z) => { const m = mesh(rockGeo, rockMats); m.rotation.y = rnd(0, 6); return addObj('rock', m, x, 0, z, { r: .85, h: 1.0 }); };
 const addSnowman = (x, z) => addObj('snowman', mesh(snowmanGeo, snowmanMats), x, 0, z, { r: .7, h: 2.7 });
-const addFish = (x, z, y = 1, gold = false) => { const m = mesh(fishGeo, [gold ? mat.gold : mat.fish, mat.coal]); if (gold) m.scale.setScalar(1.35); return addObj(gold ? 'gold' : 'fish', m, x, y, z, { r: .45, rz: .45, ph: rnd(0, 6) }); };
+const addFish = (x, z, y = 1, gold = false) => { gold = gold || puT.goldrush > 0; const m = mesh(fishGeo, [gold ? mat.gold : mat.fish, mat.coal]); if (gold) m.scale.setScalar(1.35); return addObj(gold ? 'gold' : 'fish', m, x, y, z, { r: .45, rz: .45, ph: rnd(0, 6) }); };
 const addHeart = (x, z) => addObj('heart', mesh(heartGeo, mat.heart), x, 1.2, z, { r: .5, ph: 0 });
-const addRamp = (x, z) => { const m = mesh(rampGeo, rampMats); m.receiveShadow = true; return addObj('ramp', m, x, 0, z, { r: RW / 2, rz: RL / 2 + 1.5 }); };
+const addRamp = (x, z, mega = false) => {
+  const L = mega ? ML : RL, H = mega ? MH : RH, W = mega ? MW : RW, m = mesh(mega ? megaGeo : rampGeo, mega ? megaMats : rampMats); m.receiveShadow = true;
+  return addObj('ramp', m, x, 0, z, { r: W / 2, rz: L / 2 + 1.5, L, H, W, mega });
+};
+const addDown = (x, z) => {
+  const m = mesh(downGeo, downMats); m.receiveShadow = true;
+  const a = new THREE.Mesh(CONE, arrowMat); a.scale.set(.7, 1.3, .7); a.rotation.x = Math.PI; a.position.y = DH + 3.5; m.add(a);
+  return addObj('down', m, x, 0, z, { r: DW / 2, rz: DL / 2 + 1, arrow: a });
+};
+const addBox = (x, z) => { const m = mesh(boxGeo, boxMat); return addObj('box', m, x, 1.2, z, { r: .6 }); };
 const OBST = { tree: 1, rock: 1, snowman: 1 };
 
 function free(x, z, r, rz = r) { for (const o of objs) if (Math.abs(o.z - z) < rz + o.rz && Math.abs(o.x - x) < r + o.r) return false; return true; }
@@ -305,7 +344,8 @@ function placeObstacle(z) {
 const SPAWN_Z = -160;
 function spawnRow(z, easy) {
   const d = Math.min(1, time / 110), r = Math.random();
-  if (!easy && r < .17) {
+  if (!easy && time > 12 && r < .08) spawnMega(z);
+  else if (!easy && r < .22) {
     const x = rnd(-HALF_W + 2.5, HALF_W - 2.5); addRamp(x, z);
     for (let i = 1; i <= 7; i++) { const t = i * .13; addFish(x, z - RL / 2 - speed * t, RH + RAMP_V * t - .5 * GRAV * t * t + .7, i === 4); }
     if (Math.random() < .5) addSnowman(x, z - RL / 2 - speed * .5);
@@ -324,7 +364,89 @@ function spawnRow(z, easy) {
     for (let i = 0; i < n; i++) placeObstacle(z - rnd(0, 6));
     if (Math.random() < .05) { const x = rnd(-7, 7); if (free(x, z - 9, 1)) addFish(x, z - 9, 1.1, true); }
     if (hearts < 5 && Math.random() < .03) { const x = rnd(-7, 7); if (free(x, z - 9, 1)) addHeart(x, z - 9); }
+    if (Math.random() < .11) { const x = rnd(-7, 7); if (free(x, z - 11, 1.2)) addBox(x, z - 11); }
   }
+}
+// mega ramp + fish arc + landing (down) ramp; positions get re-synced at launch
+const landT = (g, h0) => { const h = DH * .55; return (MEGA_V + Math.sqrt(MEGA_V * MEGA_V + 2 * g * (h0 - h))) / g; };
+function spawnMega(z) {
+  const x = rnd(-HALF_W + 3, HALF_W - 3), r = addRamp(x, z, true);
+  r.fish = [];
+  for (let i = 1; i <= 10; i++) { const t = i * .14; r.fish.push({ o: addFish(x, z - ML / 2 - speed * t, MH + MEGA_V * t - .5 * GRAV * t * t + .7, i === 5), t }); }
+  r.down = addDown(x, z - ML / 2 - speed * landT(GRAV, MH) - DL / 2 + .45 * DL);
+}
+function launchMega(r) {
+  const g = grav(), t = landT(g, r.H), d = r.down;
+  if (d && objs.includes(d)) {
+    d.z = -curSpd * t - DL / 2 + .45 * DL; d.x = r.x; d.m.position.set(d.x, 0, d.z);
+    for (let i = objs.length - 1; i >= 0; i--) { const o = objs[i]; if (OBST[o.kind] && o.z < 2 && o.z > d.z - DL / 2 - 4 && Math.abs(o.x - d.x) < DW / 2 + 2) { scene.remove(o.m); objs.splice(i, 1); } }
+  }
+  for (const f of r.fish || []) if (objs.includes(f.o)) { const o = f.o, tt = f.t; o.z = -curSpd * tt; o.x = r.x; o.y = r.H + MEGA_V * tt - .5 * g * tt * tt + .7; o.m.position.set(o.x, o.y, o.z); }
+}
+
+// ---------- birds ----------
+let birds = [], birdT = 3;
+const birdMats = [M(0xffffff), M(0xffd34d), M(0xff9bbb), M(0x7fd0ff), M(0xb48cff)], bOrange = M(0xff9a3c), bWhite = M(0xffffff), bBlack = M(0x14141c);
+function spawnBird(x, y, z, vx, vz) {
+  const g = new THREE.Group(), c = birdMats[Math.random() * birdMats.length | 0];
+  const add = (geo, m, px_, py_, pz, sx, sy = sx, sz = sx, p = g) => { const me = new THREE.Mesh(geo, m); me.position.set(px_, py_, pz); me.scale.set(sx, sy, sz); p.add(me); return me; };
+  add(SPH, c, 0, 0, 0, .55, .45, .7); add(SPH, c, 0, .35, -.55, .38);
+  const bk = add(CONE, bOrange, 0, .3, -1.0, .12, .35, .12); bk.rotation.x = -Math.PI / 2;
+  for (const s of [-1, 1]) { add(SPH, bWhite, s * .17, .52, -.82, .14); add(SPH, bBlack, s * .17 + rnd(-.05, .05), .5 + rnd(-.05, .05), -.94, .065); }
+  add(CONE, c, 0, .1, .75, .25, .5, .08).rotation.x = Math.PI / 2;
+  const wing = s => { const p = new THREE.Group(); p.position.set(s * .4, .1, 0); g.add(p); add(SPH, c, s * .5, 0, 0, .55, .07, .3, p); return p; };
+  const wl = wing(-1), wr = wing(1);
+  g.position.set(x, y, z); g.rotation.y = Math.atan2(-vx, -vz); scene.add(g);
+  birds.push({ g, wl, wr, x, y, z, vx, vz, vy: 0, ph: rnd(0, 6), hit: false });
+}
+function updateBirds(dt, move) {
+  birdT -= dt;
+  if (birdT <= 0 && state === 'play') {
+    birdT = rnd(2.5, 6);
+    const s = Math.random() < .5 ? -1 : 1, y = rnd(4.5, 13), z = -rnd(60, 110), vx = -s * rnd(3, 7), vz = rnd(-2, 2), n = Math.random() < .25 ? 3 : 1;
+    for (let k = 0; k < n; k++) spawnBird(s * rnd(14, 25) + s * k * 1.6, y + k * .4, z + k * 1.8, vx, vz);
+  }
+  for (let i = birds.length - 1; i >= 0; i--) {
+    const b = birds[i];
+    if (b.hit) { b.vy -= 25 * dt; b.y += b.vy * dt; b.g.rotation.x += dt * 12; b.g.rotation.z += dt * 9; }
+    else { b.x += b.vx * dt; b.y += Math.sin(time * 3 + b.ph) * dt * .6; }
+    b.z += b.vz * dt + move;
+    const f = Math.sin(time * 18 + b.ph) * .9; b.wl.rotation.z = f; b.wr.rotation.z = -f;
+    b.g.position.set(b.x, b.y, b.z);
+    const reach = puT.giant ? 2.4 : 1.5;
+    if (!b.hit && state === 'play' && Math.abs(b.z) < 1.4 && Math.abs(b.x - px) < reach && Math.abs(b.y - (py + 1)) < reach) {
+      b.hit = true; b.vy = 7; b.vx = 0;
+      const pts = 150 * mult(); addScore(pts, b.x, b.y + 1, 0, '#ff7a3c', ['SQUAWK!', 'HONK!', 'bird bonk!', 'bAwK!'][Math.random() * 4 | 0] + ' +' + pts);
+      sfx.squawk(); flash('#fff4b0', .25, 3); for (let k = 0; k < 18; k++) emit(b.x, b.y, b.z, rnd(-4, 4), rnd(0, 5), rnd(-4, 4), 0xffffff, rnd(.6, 1.1));
+    }
+    if (b.z > 25 || b.z < -200 || Math.abs(b.x) > 45 || b.y < -3) { scene.remove(b.g); birds.splice(i, 1); }
+  }
+}
+
+// ---------- powerups ----------
+let puT = {}, puHtml = '';
+const PU = {
+  magnet: ['🧲 MAGNET', 10], shield: ['🛡️ SHIELD', 0], rocket: ['🚀 ROCKET', 4], double: ['✖2 POINTS', 12], moon: ['🌙 MOON JUMP', 10],
+  giant: ['🦖 GIANT PENGU', 8], tiny: ['🐜 TINY PENGU', 10], slowmo: ['🐌 SLOW-MO', 5], spinny: ['🌀 TURBO SPIN', 12], goldrush: ['💰 GOLD RUSH', 10],
+  fishrain: ['🐟 FISH RAIN', 0], heart: ['❤️ +1 HEART', 0],
+};
+const grav = () => GRAV * (puT.moon > 0 ? .45 : 1);
+function givePU() {
+  const ks = Object.keys(PU).filter(k => !(k === 'heart' && hearts >= 5)), k = ks[Math.random() * ks.length | 0], [name, dur] = PU[k];
+  if (k === 'heart') { hearts = Math.min(5, hearts + 1); updateHearts(); }
+  else if (k === 'fishrain') { for (let i = 0; i < 36; i++) addFish(clamp(px + rnd(-6, 6), -HALF_W + .5, HALF_W - .5), -14 - i * 2.2, rnd(.9, 2.8), Math.random() < .1); }
+  else if (k === 'shield') puT.shield = 1;
+  else {
+    if (k === 'giant') delete puT.tiny; if (k === 'tiny') delete puT.giant;
+    puT[k] = dur;
+    if (k === 'goldrush') for (const o of objs) if (o.kind === 'fish') { o.kind = 'gold'; o.m.material = [mat.gold, mat.coal]; o.m.scale.setScalar(1.35); }
+  }
+  bigText(name + '!', '#ff7a3c', 64); sfx.power(); flash('#ffe27a', .4, 2.2);
+}
+function hurt(o) {
+  if (invuln > 0 || puT.rocket > 0 || puT.giant > 0) return false;
+  if (puT.shield) { delete puT.shield; invuln = 1.2; sfx.heart(); pop('🛡️ BLOCKED!', px, 2.6, 0, '#3b5bff', true); burst(px, 1.2, 0, 0x6ccfff, 30, 6); return false; }
+  hitObstacle(o); return true;
 }
 
 function spawnDecor(z) {
@@ -337,19 +459,21 @@ function spawnDecor(z) {
 let flagN = 0;
 
 // ---------- state ----------
-let state = 'menu', time = 0, score = 0, dist = 0, speed = 20, hearts = 3, combo = 0, comboT = 0, bestCombo = 0, fishN = 0, spinsTotal = 0;
+let state = 'menu', time = 0, score = 0, dist = 0, speed = START_SPEED, curSpd = START_SPEED, hearts = 3, combo = 0, comboT = 0, bestCombo = 0, fishN = 0, spinsTotal = 0;
 let px = 0, vx = 0, py = 0, vy = 0, grounded = true, onRamp = null, spinning = false, spinP = 0, spinQ = 0, airSpins = 0;
 let invuln = 0, tumble = 0, shake = 0, dieT = 0, spawnAcc = 0, nextGap = 10, decorAcc = 0, spinDir = 1;
+let onDown = null, bigAir = false, flashA = 0, flashRate = 2, fovKick = 0;
 let best = +localStorage.penguBest || 0;
 const keys = {};
 let touchSteer = 0;
 
-function clearWorld() { for (const o of objs) scene.remove(o.m); for (const d of decor) scene.remove(d); objs = []; decor = []; }
+function clearWorld() { for (const o of objs) scene.remove(o.m); for (const d of decor) scene.remove(d); for (const b of birds) scene.remove(b.g); objs = []; decor = []; birds = []; }
 function reset() {
   clearWorld();
-  time = 0; score = 0; dist = 0; speed = 20; hearts = 3; combo = 0; comboT = 0; bestCombo = 0; fishN = 0; spinsTotal = 0;
+  time = 0; score = 0; dist = 0; speed = curSpd = START_SPEED; hearts = 3; combo = 0; comboT = 0; bestCombo = 0; fishN = 0; spinsTotal = 0;
   px = 0; vx = 0; py = 0; vy = 0; grounded = true; onRamp = null; spinning = false; spinP = 0; spinQ = 0; airSpins = 0;
   invuln = 0; tumble = 0; shake = 0; dieT = 0; spawnAcc = 0; nextGap = 10; decorAcc = 0;
+  onDown = null; bigAir = false; flashA = 0; fovKick = 0; puT = {}; birdT = 3; pen.scale.setScalar(1); hideSpinNum();
   body.rotation.set(0, 0, 0); pen.visible = true;
   for (let z = 12; z > SPAWN_Z; z -= 3) spawnDecor(z);
   for (let z = -30; z > SPAWN_Z; z -= 14) spawnRow(z, z > -70);
@@ -365,7 +489,12 @@ function pop(text, x, y, z, color = '#24305e', big = false) {
   pops.appendChild(el); setTimeout(() => el.remove(), 950);
 }
 function updateHearts() { $('hearts').innerHTML = '❤'.repeat(hearts) + `<span class="empty">${'❤'.repeat(Math.max(0, 3 - hearts))}</span>`; }
-const mult = () => Math.min(10, 1 + Math.floor(combo / 4));
+const mult = () => Math.min(10, 1 + Math.floor(combo / 4)) * (puT.double > 0 ? 2 : 1);
+const replay = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
+function bigText(t, color, size) { const e = $('big'); e.textContent = t; e.style.color = color; e.style.fontSize = Math.min(size, innerWidth / Math.max(4, t.length * .62)) + 'px'; replay(e, 'go'); }
+function flash(color, a, rate = 2) { const e = $('flash'); e.style.background = `radial-gradient(circle at 50% 50%, rgba(255,255,255,.95), ${color} 65%)`; flashA = Math.max(flashA, a); flashRate = rate; }
+function showSpinNum(n) { const e = $('spinNum'); e.textContent = n + '×'; e.style.fontSize = Math.min(70 + n * 26, 260) + 'px'; e.style.color = `hsl(${(260 + n * 47) % 360},90%,58%)`; replay(e, 'go'); flash(`hsl(${(260 + n * 47) % 360},100%,75%)`, .1 + n * .05, 3); }
+function hideSpinNum() { const e = $('spinNum'); e.classList.remove('go'); e.style.opacity = 0; }
 const setTxt = (id, t) => { const e = $(id); if (e.textContent !== t) e.textContent = t; };
 function show(id) { for (const o of ['menu', 'pause', 'over']) $(o).classList.toggle('show', o === id); }
 $('bestMenu').textContent = best;
@@ -395,6 +524,9 @@ const sfx = {
   hit: () => { tone(140, .35, 'sawtooth', .16, .35); tone(90, .3, 'square', .1, .5); },
   heart: () => [0, 7, 12].forEach((s, i) => tone(660 * Math.pow(2, s / 12), .2, 'sine', .12, 0, i * .07)),
   close: () => tone(900, .08, 'sine', .06, 1.3),
+  mega: () => { tone(160, .6, 'square', .07, 5); tone(320, .5, 'sawtooth', .04, 3, .05); },
+  squawk: () => { tone(950, .14, 'sawtooth', .08, .55); tone(720, .16, 'square', .06, 1.5, .11); },
+  power: () => [0, 4, 7, 12, 16, 19].forEach((s, i) => tone(523 * Math.pow(2, s / 12), .16, 'square', .05, 0, i * .045)),
   over: () => [7, 4, 0, -5].forEach((s, i) => tone(440 * Math.pow(2, s / 12), .3, 'triangle', .1, 0, i * .16)),
 };
 
@@ -480,9 +612,9 @@ function setTrack(i, announce = true) { trackI = (i + TRACKS.length) % TRACKS.le
 // ---------- input ----------
 function jumpPress() {
   if (state !== 'play' || tumble > 0) return;
-  if (grounded) { vy = JUMP_V; grounded = false; onRamp = null; sfx.jump(); for (let i = 0; i < 10; i++) emit(px, .1, 0, rnd(-3, 3), rnd(1, 3), rnd(0, 3), 0xffffff); }
+  if (grounded) { vy = JUMP_V; grounded = false; onRamp = null; onDown = null; sfx.jump(); for (let i = 0; i < 10; i++) emit(px, .1, 0, rnd(-3, 3), rnd(1, 3), rnd(0, 3), 0xffffff); }
   else if (!spinning) { spinning = true; spinP = 0; spinDir = vx < -1 ? -1 : 1; sfx.spin(); }
-  else spinQ = Math.min(spinQ + 1, 4);
+  else spinQ = Math.min(spinQ + 1, 6);
 }
 function startGame() { reset(); initAudio(); if (state === 'over') setTrack(trackI + 1); else if (!muteMode) toast('♪ ' + TRACKS[trackI].name); state = 'play'; show(null); }
 function togglePause() { if (state === 'play') { state = 'pause'; show('pause'); } else if (state === 'pause') { state = 'play'; show(null); last = performance.now(); } }
@@ -520,27 +652,32 @@ const touchDive = () => { for (const t of touches.values()) if (t.dive) return t
 // ---------- gameplay ----------
 function addScore(n, x, y, z, color, label) { score += n; if (label !== false) pop(label || '+' + n, x, y, z, color); }
 function hitObstacle(o) {
-  hearts--; updateHearts(); sfx.hit(); shake = .5; invuln = 1.8; tumble = .7; speed = Math.max(18, speed * .65);
+  hearts--; updateHearts(); sfx.hit(); shake = .5; invuln = 1.8; tumble = .7; speed = Math.max(START_SPEED, speed * .65);
   combo = 0; comboT = 0; spinning = false; spinQ = 0; airSpins = 0;
   burst(px, 1, 0, 0xffffff, 30, 6); burst(px, 1.2, 0, 0xff6b8b, 10, 4);
   pop(['oof!', 'bonk!', 'ouch!', 'eep!'][Math.random() * 4 | 0], px, 2.6, 0, '#ff4f7b', true);
   if (hearts <= 0) { state = 'dying'; dieT = 1.4; sfx.over(); }
 }
-function land() {
-  py = 0; vy = 0; grounded = true;
-  if (spinning) {
-    if (spinP < .72) { body.rotation.y = 0; spinning = false; return hitObstacle(null); }
-    airSpins++; spinning = false;
-  }
-  body.rotation.y = 0; spinQ = 0;
-  for (let i = 0; i < 14; i++) emit(px + rnd(-.5, .5), .1, rnd(-.3, .3), rnd(-4, 4), rnd(1, 3), rnd(0, 4), 0xffffff);
+const SPIN_NAMES = ['', 'SPIN', 'DOUBLE SPIN', 'TRIPLE SPIN', 'QUAD SPIN', 'PENTA SPIN', 'HEXA SPIN', 'INSANE SPIN'];
+function land(down = null) {
+  vy = 0; grounded = true; if (down) onDown = down; else py = 0;
+  const big = bigAir && !(puT.moon > 0); bigAir = false;
+  let failed = false;
+  if (spinning) { spinning = false; if (spinP < .72) failed = true; else airSpins++; }
+  body.rotation.y = 0; spinQ = 0; hideSpinNum();
+  for (let i = 0; i < (big || down ? 40 : 14); i++) emit(px + rnd(-.5, .5), py + .1, rnd(-.3, .3), rnd(-4, 4), rnd(1, 3), rnd(0, 4), 0xffffff);
+  if (big && !down) { airSpins = 0; pop('TOO HIGH! 💥', px, 3, 0, '#ff4f7b', true); hurt(null); return; }
+  if (failed) { airSpins = 0; hurt(null); return; }
+  if (down) { const p = 100 * mult(); addScore(p, px, 3.4, 0, '#1fae6a', 'SICK LANDING! +' + p); sfx.heart(); }
   if (airSpins > 0) {
-    const pts = 60 * airSpins * airSpins * mult();
-    combo += airSpins * 2; comboT = 3; bestCombo = Math.max(bestCombo, combo); spinsTotal += airSpins;
-    addScore(pts, px, 2.4, 0, null, false);
-    pop((airSpins * 360) + '!'.repeat(airSpins) + '  +' + pts, px, 2.6, 0, null, true);
-    sfx.trick(airSpins);
-    burst(px, 1.2, 0, 0xb48cff, 20 + airSpins * 10, 6);
+    const n = airSpins, pts = 60 * n * n * mult(), hue = (260 + n * 47) % 360;
+    combo += n * 2; comboT = 3; bestCombo = Math.max(bestCombo, combo); spinsTotal += n;
+    addScore(pts, px, 2.6, 0, `hsl(${hue},90%,50%)`, '+' + pts.toLocaleString());
+    bigText(`${n}× ${n >= 8 ? 'GODLIKE' : SPIN_NAMES[n]}${'!'.repeat(Math.min(n, 5))}`, `hsl(${hue},90%,55%)`, 46 + Math.min(n, 9) * 14);
+    flash(`hsl(${hue},100%,70%)`, Math.min(.95, .2 + n * .14), Math.max(.8, 2.4 - n * .2));
+    shake = Math.max(shake, Math.min(.6, n * .09)); fovKick = Math.min(24, n * 4);
+    sfx.trick(n);
+    for (let k = 0; k < Math.min(n, 8); k++) burst(px, 1.2 + py, 0, new THREE.Color().setHSL((hue / 360 + k * .13) % 1, 1, .65), 14 + n * 3, 4 + k);
   }
   airSpins = 0;
 }
@@ -551,7 +688,9 @@ function update(dt) {
   const playing = state === 'play', dying = state === 'dying';
   if (dying) { dieT -= dt; speed *= Math.pow(.15, dt); if (dieT <= 0) gameOver(); }
   else speed = Math.min(52, speed + dt * (speed < 30 ? .45 : .22));
-  const move = speed * dt;
+  curSpd = speed * (puT.rocket > 0 ? 1.8 : 1);
+  const move = curSpd * dt;
+  for (const k in puT) if (k !== 'shield' && (puT[k] -= dt) <= 0) delete puT[k];
   dist += move;
   if (playing) score += move * .2;
 
@@ -565,17 +704,26 @@ function update(dt) {
 
   // vertical
   if (onRamp) {
-    const u = (onRamp.z + RL / 2) / RL;
-    if (u >= 1) { vy = RAMP_V; grounded = false; onRamp = null; sfx.ramp(); pop('BIG AIR!', px, 3, 0, '#3b5bff'); burst(px, RH, 0, 0x9fe6ff, 16, 4); }
-    else if (Math.abs(px - onRamp.x) > RW / 2 + .3) { onRamp = null; grounded = false; vy = 0; }
-    else py = Math.max(0, u * RH);
+    const R = onRamp, u = (R.z + R.L / 2) / R.L;
+    if (u >= 1) {
+      grounded = false; onRamp = null; burst(px, R.H, 0, R.mega ? 0xc9a8ff : 0x9fe6ff, R.mega ? 34 : 16, 4);
+      if (R.mega) { vy = MEGA_V; bigAir = true; launchMega(R); sfx.mega(); bigText('MEGA AIR!', '#8a4dff', 76); flash('#c9a8ff', .35, 2); pop('land on the ⬇ ramp!', px, 4, 0, '#1fae6a', true); }
+      else { vy = RAMP_V; sfx.ramp(); pop('BIG AIR!', px, 3, 0, '#3b5bff'); }
+    }
+    else if (Math.abs(px - R.x) > R.W / 2 + .3) { onRamp = null; grounded = false; vy = 0; }
+    else py = Math.max(0, u * R.H);
+  } else if (onDown) {
+    const u = (onDown.z + DL / 2) / DL;
+    if (u >= 1) { onDown = null; py = 0; }
+    else if (Math.abs(px - onDown.x) > DW / 2 + .3) { onDown = null; grounded = false; vy = 0; }
+    else py = (1 - u) * DH;
   } else if (!grounded) {
-    vy -= ((keys.ArrowDown || keys.KeyS || touchDive()) ? DIVE_GRAV : GRAV) * dt; py += vy * dt;
+    vy -= ((keys.ArrowDown || keys.KeyS || touchDive()) ? DIVE_GRAV : grav()) * dt; py += vy * dt;
     if (py <= 0) land();
   }
   if (spinning) {
-    spinP += dt / SPIN_T;
-    if (spinP >= 1) { airSpins++; spinP = 0; if (spinQ > 0) { spinQ--; sfx.spin(); } else spinning = false; }
+    spinP += dt / (SPIN_T * (puT.spinny > 0 ? .5 : 1));
+    if (spinP >= 1) { airSpins++; spinP = 0; showSpinNum(airSpins); if (spinQ > 0) { spinQ--; sfx.spin(); } else spinning = false; }
   }
 
   // timers
@@ -594,8 +742,10 @@ function update(dt) {
     o.z += move; o.m.position.z = o.z;
     const k = o.kind, dx = Math.abs(o.x - px);
     if (k === 'fish' || k === 'gold') {
+      if (puT.magnet > 0 && o.z > -16 && o.z < 1) { const a = Math.min(1, dt * 5); o.x += (px - o.x) * a; o.y += (py + .9 - o.y) * a; o.m.position.x = o.x; }
       o.m.rotation.y = t * 3 + o.ph; o.m.position.y = o.y + Math.sin(t * 4 + o.ph) * .12;
-      if (!o.got && Math.abs(o.z) < .9 && dx < .95 && Math.abs(py + .9 - o.y) < 1.25 && !dying) {
+      const reach = puT.giant > 0 ? 2 : puT.tiny > 0 ? .75 : .95;
+      if (!o.got && Math.abs(o.z) < .9 && Math.abs(o.x - px) < reach && Math.abs(py + .9 - o.y) < reach + .3 + (puT.giant > 0 ? 1 : 0) && !dying) {
         o.got = true; scene.remove(o.m); objs.splice(i, 1);
         combo++; comboT = 2.6; fishN++; bestCombo = Math.max(bestCombo, combo);
         const gold = k === 'gold', pts = (gold ? 50 : 10) * mult();
@@ -609,13 +759,30 @@ function update(dt) {
       if (Math.abs(o.z) < .9 && dx < 1 && py < 2.5 && !dying) {
         scene.remove(o.m); objs.splice(i, 1); hearts = Math.min(5, hearts + 1); updateHearts(); sfx.heart(); pop('+❤', o.x, 2.2, 0, '#ff4f7b'); burst(o.x, 1.2, 0, 0xff6b9b, 20, 4); continue;
       }
+    } else if (k === 'box') {
+      o.m.rotation.set(t * 1.3, t * 2, 0); o.m.position.y = 1.2 + Math.sin(t * 3 + o.x) * .2;
+      if (Math.abs(o.z) < 1 && dx < (puT.giant > 0 ? 2 : 1.1) && py < 2.6 && !dying) {
+        scene.remove(o.m); objs.splice(i, 1); burst(o.x, 1.2, 0, new THREE.Color().setHSL(t % 1, 1, .6), 30, 5); givePU(); continue;
+      }
     } else if (k === 'ramp') {
-      const u = (o.z + RL / 2) / RL;
-      if (!onRamp && u >= 0 && u < 1 && dx < RW / 2 && py <= u * RH + .35 && (grounded || vy <= 0) && !dying) { onRamp = o; grounded = true; spinning = false; spinQ = 0; body.rotation.y = 0; if (airSpins) land(); }
+      const u = (o.z + o.L / 2) / o.L;
+      if (!onRamp && !onDown && u >= 0 && u < 1 && dx < o.W / 2 && py <= u * o.H + .35 && (grounded || vy <= 0) && !dying) {
+        if (!grounded) { spinning = false; land(); }
+        onRamp = o; grounded = true; spinQ = 0; body.rotation.y = 0;
+      }
+    } else if (k === 'down') {
+      o.arrow.position.y = DH + 3.5 + Math.sin(t * 5) * .4; o.arrow.rotation.y = t * 2;
+      const u = (o.z + DL / 2) / DL, surf = (1 - u) * DH;
+      if (!onDown && !onRamp && !grounded && u >= 0 && u < 1 && dx < DW / 2 + .2 && vy <= 0 && py <= surf + .5 && py >= surf - 1.2 && !dying) { py = surf; land(o); }
+      else if (!onDown && (prevZ + DL / 2) / DL < 0 && u >= 0 && dx < DW / 2 && py < DH - .4 && state === 'play') hurt(o);
     } else if (OBST[k] && !o.done && !dying) {
-      if (Math.abs(o.z) < .8 && dx < o.r + .4 && py < o.h - .1) {
+      if (Math.abs(o.z) < .8 && dx < o.r + (puT.giant > 0 ? 1.3 : puT.tiny > 0 ? .1 : .4) && py < o.h - .1) {
         o.done = true;
-        if (invuln <= 0) hitObstacle(o);
+        if (puT.giant > 0 || puT.rocket > 0) {
+          scene.remove(o.m); objs.splice(i, 1); burst(o.x, 1, 0, 0xffffff, 30, 7); burst(o.x, 1, 0, k === 'tree' ? 0x2f9e6e : 0x8d93b8, 14, 5);
+          addScore(20 * mult(), o.x, 2, 0, '#8a4dff', 'SMASH! +' + 20 * mult()); shake = Math.max(shake, .2); sfx.close(); continue;
+        }
+        hurt(o);
       } else if (prevZ < .8 && o.z >= .8) {
         o.done = true;
         if (invuln <= 0 && state === 'play') {
@@ -628,6 +795,8 @@ function update(dt) {
   }
   for (let i = decor.length - 1; i >= 0; i--) { const d = decor[i]; d.position.z += move; if (d.position.z > 25) { scene.remove(d); decor.splice(i, 1); } }
   snowTex.offset.y += move / 10;
+  updateBirds(dt, move);
+  if (puT.rocket > 0) for (let k = 0; k < 4; k++) emit(px + rnd(-.25, .25), py + .9, .7, rnd(-1, 1), rnd(-.5, 1), rnd(4, 8), Math.random() < .5 ? 0xff7a3c : 0xffd34d, .35);
 
   // spray
   if (grounded && !dying && py < .05 && Math.random() < .9) {
@@ -643,10 +812,10 @@ function animate(dt) {
     pLife[i] -= dt;
     if (pLife[i] <= 0) { pPos[i * 3 + 1] = -999; continue; }
     pVel[i * 3 + 1] -= 9 * dt;
-    pPos[i * 3] += pVel[i * 3] * dt; pPos[i * 3 + 1] += pVel[i * 3 + 1] * dt; pPos[i * 3 + 2] += (pVel[i * 3 + 2] + (state === 'menu' ? 0 : speed)) * dt;
+    pPos[i * 3] += pVel[i * 3] * dt; pPos[i * 3 + 1] += pVel[i * 3 + 1] * dt; pPos[i * 3 + 2] += (pVel[i * 3 + 2] + (state === 'menu' ? 0 : curSpd)) * dt;
   }
   pGeo.attributes.position.needsUpdate = true; pGeo.attributes.color.needsUpdate = true;
-  const sm = state === 'menu' || state === 'over' ? 6 : speed * .9;
+  const sm = state === 'menu' || state === 'over' ? 6 : curSpd * .9;
   for (let i = 0; i < NS; i++) {
     let y = sPos[i * 3 + 1] - dt * 2.2, z = sPos[i * 3 + 2] + dt * sm;
     sPos[i * 3] += Math.sin(time * .7 + i) * dt * .4;
@@ -654,6 +823,13 @@ function animate(dt) {
     sPos[i * 3 + 1] = y; sPos[i * 3 + 2] = z;
   }
   sGeo.attributes.position.needsUpdate = true;
+
+  // flash / juice
+  const fe = $('flash'), cvs = renderer.domElement;
+  if (flashA > 0) { flashA = Math.max(0, flashA - dt * flashRate); fe.style.opacity = flashA; cvs.style.filter = flashA > 0 ? `saturate(${1 + flashA * 1.6}) brightness(${1 + flashA * .45})` : ''; }
+  fovKick = Math.max(0, fovKick - dt * 30);
+  boxMat.color.setHSL((time * .4) % 1, .85, .7);
+  const ts = puT.giant > 0 ? 2.2 : puT.tiny > 0 ? .55 : 1; pen.scale.setScalar(pen.scale.x + (ts - pen.scale.x) * Math.min(1, dt * 6));
 
   // penguin pose
   pen.position.set(px, py, 0);
@@ -675,13 +851,13 @@ function animate(dt) {
     camera.lookAt(0, 1.2, -1);
     camera.fov = 55;
   } else {
-    const tx = px * .55, ty = 4.4 + py * .45, tz = 8.8;
+    const tx = px * .55, ty = 4.4 + py * .8, tz = 8.8 + Math.max(0, py - 3) * .35;
     camera.position.x += (tx - camera.position.x) * Math.min(1, dt * 6);
     camera.position.y += (ty - camera.position.y) * Math.min(1, dt * 5);
     camera.position.z = tz;
     if (shake > 0) { camera.position.x += rnd(-1, 1) * shake * .6; camera.position.y += rnd(-1, 1) * shake * .6; }
-    camera.lookAt(px * .75, 1.2 + py * .55, -8);
-    camera.fov = 60 + (speed - 20) * .4;
+    camera.lookAt(px * .75, 1.2 + py * .35, -8);
+    camera.fov = Math.max(56, 60 + (curSpd - 20) * .4) + fovKick;
   }
   camera.updateProjectionMatrix();
   sky.position.copy(camera.position);
@@ -697,6 +873,8 @@ function animate(dt) {
     setTxt('comboTxt', `${combo} fish · x${m}`);
     $('comboBar').style.width = clamp(comboT / 2.6, 0, 1) * 100 + '%';
   }
+  const ph = state === 'play' ? Object.entries(puT).map(([k, v]) => `<div>${PU[k][0]}${k === 'shield' ? '' : ' ' + Math.ceil(v) + 's'}</div>`).join('') : '';
+  if (ph !== puHtml) { $('pus').innerHTML = ph; puHtml = ph; }
 }
 
 function gameOver() {
@@ -706,13 +884,13 @@ function gameOver() {
   $('oScore').textContent = s.toLocaleString(); $('oBest').textContent = best.toLocaleString();
   $('oDist').textContent = Math.floor(dist) + ' m'; $('oFish').textContent = fishN; $('oCombo').textContent = bestCombo; $('oSpins').textContent = spinsTotal;
   $('newBest').style.display = nb ? 'block' : 'none'; $('bestMenu').textContent = best;
-  $('combo').style.opacity = 0;
+  $('combo').style.opacity = 0; hideSpinNum();
   show('over');
 }
 
 function loop(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
-  if (state === 'play' || state === 'dying') update(dt);
+  if (state === 'play' || state === 'dying') update(dt * (puT.slowmo > 0 ? .5 : 1));
   else if (state === 'menu') time += dt;
   if (state !== 'pause') animate(dt);
   renderer.render(scene, camera);

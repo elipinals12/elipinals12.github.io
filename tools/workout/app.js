@@ -103,7 +103,7 @@ async function loadUser(name) {
   const r = await DB.get({action:'load', u:name});
   if (r.error) throw new Error(r.error);
   U = { user: name,
-    prefs: {stretch: true, sound: true, ...(r.prefs || {})},
+    prefs: {stretch: true, sound: true, name: 'Guy', ...(r.prefs || {})},
     state: {levels: {}, lvh: [], ...(r.state || {})},
     logs: dedupe((r.logs || []).map(numify)),
     sessions: dedupe(r.sessions || []).map(s => ({...s, n:+s.n, work:+s.work||0, str:+s.str||0})).sort((a,b)=>a.n-b.n) };
@@ -289,7 +289,7 @@ function burstFrom(el, n = 26) { const r = el?.getBoundingClientRect(); FX.burst
 function levelUpFx(lu) {
   SFX.level(); buzz([60, 40, 60, 40, 160]); flash('var(--acc)', true); FX.big();
   const d = document.createElement('div'); d.className = 'lvlup';
-  d.innerHTML = `<div class="lvlup-in"><div class="lu-k">LEVEL UP</div><div class="lu-n">lvl ${lu.l}</div><div class="lu-from">${esc(lu.from)}</div><div class="lu-arrow">↓</div><div class="lu-to">${esc(lu.to)}</div><div class="lu-sub">you\'re growing.</div></div>`;
+  d.innerHTML = `<div class="lvlup-in"><div class="lu-k">LEVEL UP</div><div class="lu-n">lvl ${lu.l}</div><div class="lu-from">${esc(lu.from)}</div><div class="lu-arrow">↓</div><div class="lu-to">${esc(lu.to)}</div><div class="lu-sub">${esc(P().name)}, you\'re growing.</div></div>`;
   d.onclick = () => d.remove(); document.body.appendChild(d); setTimeout(() => d.remove(), 3800);
 }
 
@@ -358,7 +358,7 @@ function renderToday() {
   advanceRest();
   const st = streakInfo(), A = U.state.active;
   const n = nextN(), key = slotAt(n), D = DAYS[key];
-  let head = `<div class="streakchip ${st.cur ? 'lit' : ''}">${flameSVG(18)}<b>${st.cur}</b> day streak</div>`;
+  let head = `<div class="hi">hey ${esc(P().name)}.</div><div class="streakchip ${st.cur ? 'lit' : ''}">${flameSVG(18)}<b>${st.cur}</b> day streak</div>`;
   let main = '';
 
   if (A) {
@@ -543,7 +543,7 @@ function flowSummary() {
   const reps = sum(rows.map(r => r.reps)), secs = sum(rows.map(r => r.secs)), mi = sum(rows.map(r => r.mi));
   const nxm = MILESTONES.find(x => x > st.cur);
   return `<div class="fsum" style="--dc:${D.c}">
-    <div class="fk">complete</div>
+    <div class="fk">complete · nice work, ${esc(P().name)}</div>
     <h2 class="sumname">${D.n}</h2>
     <div class="sumstreak">${flameSVG(54)}<div><b class="countup" data-to="${st.cur}">${st.cur}</b><span>day streak</span></div></div>
     ${nxm ? `<div class="mut small">${nxm - st.cur} to the ${nxm}-day milestone</div>` : ''}
@@ -866,7 +866,8 @@ function openStretch(id) {
 // ---------- settings ----------
 function openSettings() {
   modal(`<div class="settings"><h2>settings</h2>
-    <div class="srow"><span>user</span><b>${esc(U.user)}</b></div>
+    <div class="srow"><span>username</span><b>${esc(U.user)}</b></div>
+    <label class="srow"><span>name</span><input id="realname" class="sname" maxlength="30" value="${esc(P().name)}"></label>
     <label class="chk"><input type="checkbox" data-act="pref" data-k="stretch" ${P().stretch ? 'checked' : ''}><span></span>warmup + cooldown stretches in routine</label>
     <label class="chk"><input type="checkbox" data-act="pref" data-k="sound" ${P().sound ? 'checked' : ''}><span></span>sounds</label>
     <button class="btn ghost" data-act="logout">switch user</button>
@@ -885,7 +886,7 @@ function renderLogin(mode) {
     <img src="favicon.svg" class="lg-icon" alt="">
     <h1>workout</h1><p class="lg-sub">grow every day.</p>
     ${!mode ? `<button class="btn big go" data-act="lmode" data-m="new">new user</button><button class="btn big ghost" data-act="lmode" data-m="load">load existing user</button>`
-    : `<form id="lform"><input id="lname" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" placeholder="${mode === 'new' ? 'pick a username' : 'your username'}" autofocus>
+    : `<form id="lform"><input id="lname" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" placeholder="${mode === 'new' ? 'pick a username' : 'your username'}" autofocus>${mode === 'new' ? '<input id="lreal" class="lreal" autocomplete="given-name" maxlength="30" placeholder="your name (what should we call you?)">' : ''}
        <div id="lerr" class="err"></div>
        <button class="btn big go" type="submit">${mode === 'new' ? 'create' : 'load'} ▸</button></form>
        <button class="link" data-act="lmode" data-m="">← back</button>`}
@@ -902,8 +903,9 @@ function renderLogin(mode) {
       if (mode === 'new') { if (c.exists) throw new Error('taken, pick another'); const r = await DB.post({action: 'create', u: name}); if (r.error) throw new Error(r.error === 'taken' ? 'taken, pick another' : r.error); }
       else if (!c.exists) throw new Error('no user with that name');
       await loadUser(name);
+      if (mode === 'new') { U.prefs.name = ($('#lreal')?.value.trim() || 'Guy').slice(0, 30); saveState(); }
       enter();
-      if (mode === 'new') { FX.big(); SFX.done(); toast('<b>welcome.</b> let\'s grow.'); }
+      if (mode === 'new') { FX.big(); SFX.done(); toast(`<b>welcome, ${esc(U.prefs.name)}.</b> let's grow.`); }
     } catch (x) { err.textContent = x.message || 'network error'; btn.disabled = false; }
   };
 }
@@ -976,6 +978,7 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => {
   const t = e.target;
   if (t.dataset.act === 'pref') { U.prefs[t.dataset.k] = t.checked; saveState(); if (TAB === 'today' && !$('#modal')) render(); }
+  if (t.id === 'realname') { U.prefs.name = t.value.trim().slice(0, 30) || 'Guy'; t.value = U.prefs.name; saveState(); toast('name saved'); render(); }
   if (t.id === 'ffam') { FREE.f = t.value; FREE.l = null; openFree(); }
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && U && $('#flow').hidden && advanceRest()) render(); });

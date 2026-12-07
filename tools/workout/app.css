@@ -317,3 +317,8 @@ input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appear
 .lu-sub{color:var(--acc);margin-top:12px;font-weight:700}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 .stopwatch.done span{color:var(--acc)}
+.hi{font-size:22px;font-weight:800;letter-spacing:-.02em;margin-top:6px}
+.lreal{width:100%;padding:16px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:18px;text-align:center;outline:none;margin-top:8px}
+.lreal:focus{border-color:var(--acc)}
+.sname{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:6px 10px;text-align:right;outline:none;width:60%}
+.sname:focus{border-color:var(--acc)}

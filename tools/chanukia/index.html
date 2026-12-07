@@ -426,8 +426,8 @@ deco:{n:"Art Deco",cat:"Incredible",body:()=>{const K="#121212",G="url(#gold)";
   return s+slotsMap((x,y)=>`<path d="M${x-18} ${y}H${x+18}L${x+12} ${y+10}H${x+8}L${x+6} ${y+20}H${x-6}L${x-8} ${y+10}H${x-12}Z" fill="${G}"/>`)}},
 steam:{n:"Steampunk",cat:"Incredible",body:()=>{
   let s=`<rect x="400" y="660" width="200" height="30" rx="4" fill="#3b3b3b"/>`+gear(430,600,44,10,"url(#brass)")+gear(565,612,32,8,"url(#bronze)");
-  s+=`<path d="M500 ${SY+20}V664" stroke="url(#copper)" stroke-width="22"/><path d="M140 ${CY+70}H860" stroke="url(#copper)" stroke-width="18" stroke-linecap="round"/>`;
-  XS.forEach(x=>s+=`<path d="M${x} ${CY+20}V${CY+70}" stroke="url(#copper)" stroke-width="12"/><circle cx="${x}" cy="${CY+70}" r="13" fill="url(#brass)" stroke="#5a3a10" stroke-width="2"/><circle cx="${x}" cy="${CY+70}" r="3" fill="#5a3a10"/>`);
+  s+=`<rect x="489" y="${SY+20}" width="22" height="${644-SY}" fill="url(#copper)"/><rect x="131" y="${CY+61}" width="738" height="18" rx="9" fill="url(#copper)"/>`;
+  XS.forEach(x=>s+=`<rect x="${x-6}" y="${CY+20}" width="12" height="50" fill="url(#copper)"/><circle cx="${x}" cy="${CY+70}" r="13" fill="url(#brass)" stroke="#5a3a10" stroke-width="2"/><circle cx="${x}" cy="${CY+70}" r="3" fill="#5a3a10"/>`);
   s+=gear(500,CY+70,40,12,"url(#brass)")+`<path d="M500 ${CY+150}H640V${CY+180}" stroke="url(#copper)" stroke-width="10" fill="none"/><circle cx="640" cy="${CY+210}" r="32" fill="#f1e6cc" stroke="url(#brass)" stroke-width="7"/><path d="M640 ${CY+210}L657 ${CY+192}" stroke="#a11" stroke-width="3" stroke-linecap="round"/>`;
   [CY+120,CY+190,SY+60].forEach(y=>s+=`<rect x="486" y="${y}" width="28" height="10" rx="3" fill="url(#brass)"/>`);
   return s+slotsMap((x,y)=>cup(x,y,"brass"))}},
@@ -736,9 +736,8 @@ const BGS={
    return s+`<path d="M0 0V1000H200Q260 700 180 500T260 0Z" fill="#010508"/><path d="M1600 0V1000H1420Q1340 760 1430 520T1360 0Z" fill="#010508"/>`})},
  blackhole:{n:"Black Hole",cat:"Incredible",p:"stars",css:scene("#000",()=>`<defs><radialGradient id="bh"><stop offset=".3" stop-color="#000"/><stop offset=".42" stop-color="#ffcf6a"/><stop offset=".55" stop-color="#ff6a1a" stop-opacity=".7"/><stop offset="1" stop-color="#ff3a00" stop-opacity="0"/></radialGradient></defs>`+
    `<ellipse cx="1200" cy="260" rx="380" ry="80" fill="url(#bh)"/><circle cx="1200" cy="260" r="130" fill="url(#bh)"/><circle cx="1200" cy="260" r="74" fill="#000"/><path d="M1080 260A120 120 0 0 1 1320 260" fill="none" stroke="#ffd98a" stroke-width="5" opacity=".8"/>`)},
- neoncity:{n:"Neon City",cat:"Incredible",css:scene(lg("#0a0220","#2a0845 50%","#7a1060 64%","#0a0220 64%"),()=>{const r=seeded(321);let s=`<defs><linearGradient id="su" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe14a"/><stop offset="1" stop-color="#ff2fa8"/></linearGradient></defs><circle cx="800" cy="640" r="220" fill="url(#su)"/>`;
-   for(let k=0;k<7;k++)s+=`<rect x="560" y="${520+k*18}" width="480" height="${3+k*2}" fill="#2a0845"/>`;
-   s+=city(r,640,"#1a0430",0);for(let k=0;k<40;k++)s+=`<rect x="${r()*1600|0}" y="${380+r()*250|0}" width="6" height="10" fill="${r()<.5?"#36e7ff":"#ff3bd4"}"/>`;
+ neoncity:{n:"Neon City",cat:"Incredible",css:scene(lg("#0a0220","#2a0845 50%","#7a1060 64%","#0a0220 64%"),()=>{const r=seeded(321);let s=`<defs><linearGradient id="su" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe14a"/><stop offset="1" stop-color="#ff2fa8"/></linearGradient></defs>`;s+=city(r,640,"#1a0430",0)+`<circle cx="800" cy="640" r="220" fill="url(#su)"/>`;
+   for(let k=0;k<7;k++)s+=`<rect x="560" y="${520+k*18}" width="480" height="${3+k*2}" fill="#1a0430"/>`;for(let k=0;k<40;k++)s+=`<rect x="${r()*1600|0}" y="${380+r()*250|0}" width="6" height="10" fill="${r()<.5?"#36e7ff":"#ff3bd4"}"/>`;
    let g="";for(let k=0;k<9;k++){const y=640+k*k*5;g+=`M0 ${y}H1600`}for(let k=-16;k<=16;k++)g+=`M${800+k*30} 640L${800+k*160} 1000`;return s+`<path d="${g}" stroke="#ff3bd4" stroke-width="2" opacity=".7"/>`})},
  matrix:{n:"Code Rain",cat:"Edgy",p:"matrix",css:()=>"#000"},
  volcano:{n:"Volcano",cat:"Edgy",p:"embers",css:scene(lg("#1a0404","#5a0e0a 50%","#c2410c"),()=>

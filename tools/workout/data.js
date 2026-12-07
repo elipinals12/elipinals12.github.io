@@ -300,6 +300,58 @@ const FAMILIES = [
     L('10 hill sprints','x10','10 × ~15 s all-out up a hill, walk down to recover.','attack the hill'),
   ]},
 ];
+
+// ===== progression steps: each move climbs through rep/time/pace steps before the next move =====
+// '' drops a level (merged into the previous move's steps)
+const PROG = {
+  push:['3x10|3x15|3x20','3x10|3x15','3x8|3x12|3x15','3x5|3x8|3x12|3x15|3x20','3x8|3x12','3x4/s|3x6/s|3x8/s','3x5/s|3x8/s','3x1/s|3x3/s|3x5/s'],
+  upchest:['3x8|3x12','3x8|3x12','3x8|3x12','3x15|3x20','3x8|3x12','3x4/s|3x6/s'],
+  dips:['3x8|3x12','3x10|3x15','3x10|3x15','3x10|3x15','3x3|3x6|3x10|3x15'],
+  pike:['3x5|3x8','3x6|3x10|3x12','3x6|3x10','3x15s|3x30s|3x45s|3x60s','3x3|3x5','3x2|3x5|3x8'],
+  latraise:['3x8/s|3x12/s|3x15/s','3x10/s|3x12/s|3x15/s','3x12|3x15|3x20','3x8/s|3x12/s|3x15/s'],
+  tri:['3x8|3x12|3x15','3x8|3x12','3x5|3x8|3x12|3x15','3x6|3x10','3x6|3x10|3x12'],
+  serr:['3x10|3x15|3x20','3x10|3x15','3x10|3x15|3x20','3x8|3x12|3x15'],
+  wrist:['3x15','3x8|3x12|3x15','3x6|3x10','3x6|3x10|3x15','3x5|3x8|3x12'],
+  row:['3x10|3x15|3x20','3x8|3x12','3x6|3x10|3x12','3x6|3x12|3x15','3x6|3x12','3x3/s|3x6/s|3x8/s'],
+  lat:['3x8|3x12|3x15','3x5|3x8|3x12','3x8|3x12','3x6|3x12'],
+  bicep:['3x8/s|3x12/s|3x15/s','3x8|3x12|3x15','3x6|3x10|3x12','3x4|3x8|3x10','3x5|3x8'],
+  reardelt:['3x8|3x12|3x15','3x8|3x12','3x8|3x12|3x15','3x6|3x10|3x12'],
+  grip:['3x10|3x15','3x10s|3x20s|3x30s','3x15s|3x30s|3x45s','3x15s|3x30s|3x45s'],
+  ytw:['3x10|3x15','3x5|3x8|3x10','3x5|3x8','3x5|3x8'],
+  cuff:['3x10|3x15|3x20','3x10/s|3x15/s|3x20/s','3x6|3x10|3x12','3x8/s|3x12/s|3x15/s'],
+  back:['3x6/s|3x10/s','3x8|3x12|3x15','3x15s|3x30s|3x45s','3x8|3x12|3x15','3x10|3x15'],
+  neck:['3x10|3x15','3x6|3x10','3x10s|3x15s|3x20s','3x8|3x12|3x15'],
+  abs:['3x10|3x15|3x20','3x8|3x12|3x15','3x8|3x12|3x15','3x6|3x10|3x15','3x3|3x5|3x8'],
+  plank:['3x20s|3x30s|3x45s','3x30s|3x45s|3x60s','','3x15s|3x20s|3x30s','3x20s|3x30s|3x45s','3x6|3x10|3x15'],
+  side:['3x20s/s|3x30s/s','3x20s/s|3x30s/s|3x45s/s|3x60s/s','','3x8/s|3x12/s|3x15/s','3x15s/s|3x30s/s'],
+  rot:['3x14|3x20|3x30','3x14|3x20|3x30','3x6/s|3x10/s','3x5/s|3x8/s|3x12/s'],
+  hollow:['3x6/s|3x10/s','3x20s|3x30s|3x45s','3x20s|3x30s|3x45s','3x10|3x15|3x20','3x60s'],
+  hipflex:['3x8/s|3x12/s','3x10|3x15|3x20','3x8/s|3x12/s','3x10s|3x15s|3x20s','3x5s|3x10s|3x15s|3x20s'],
+  squat:['3x10|3x15','3x15|3x20|3x30','3x8/s|3x12/s|3x15/s','3x8/s|3x12/s|3x15/s','3x5/s|3x8/s','3x3/s|3x6/s','3x3/s|3x6/s|3x10/s'],
+  lunge:['3x6/s|3x10/s','3x8/s|3x12/s','3x8/s|3x12/s|3x15/s','3x6/s|3x10/s','3x8/s|3x12/s'],
+  hinge:['3x10|3x15|3x20','3x8/s|3x12/s|3x15/s','3x10|3x15|3x20','3x8/s|3x12/s|3x15/s','3x8/s|3x12/s'],
+  ham:['3x5|3x8|3x10','3x6|3x10|3x15','3x5/s|3x8/s|3x12/s','3x3|3x5|3x8','3x2|3x4|3x6|3x8'],
+  add:['3x8/s|3x12/s|3x15/s','3x10s/s|3x20s/s|3x30s/s','3x10s/s|3x20s/s|3x30s/s','3x6/s|3x10/s'],
+  abd:['3x10/s|3x15/s|3x20/s','3x10/s|3x15/s|3x20/s','3x8/s|3x12/s|3x15/s','3x10/s|3x15/s|3x20/s'],
+  calf:['3x15|3x20|3x25','3x15|3x20|3x25','3x8/s|3x12/s|3x15/s','3x10/s|3x15/s|3x20/s'],
+  soleus:['3x15|3x20|3x30','3x15|3x20|3x25','3x10/s|3x15/s|3x20/s'],
+  tib:['3x15|3x20|3x25','3x15|3x20|3x25','3x15|3x20|3x25','3x10/s|3x15/s|3x20/s'],
+  feet:['3x15|3x20|3x25','3x20s/s|3x30s/s|3x45s/s|3x60s/s','3x10s/s|3x20s/s|3x30s/s','3x6/s|3x10/s'],
+  power:['3x5|3x8|3x10','3x4|3x6','3x5|3x8|3x10','3x5/s|3x8/s'],
+  run_short:['mi1@15','mi1@12|mi1@10','mi1.5@16|mi1.5@14','mi2@20|mi2@18','mi2@17|mi2@16','mi3@25|mi3@23'],
+  run_long:['mi2@30','mi2.5@32','mi3@36|mi3@33','mi4@46|mi4@43','mi5@56|mi5@52','mi6@66|mi6@62','mi8@88|mi8@82'],
+  run_hill:['mi1@16','mi1.5@20','mi1.5@17','mi2@22|mi2@20','mi3@32|mi3@29'],
+  run_sprint:['x6','x8','x6','x8|x10','x6|x8','x10|x12'],
+};
+for (const f of FAMILIES) {
+  const pr = PROG[f.id];
+  f.lv = f.lv.flatMap((l, o) => {
+    const ts = pr ? pr[o] : l.t;
+    if (ts === '') return [];
+    const steps = ts.split('|');
+    return steps.map((t, k) => ({...l, t, o, ot: l.t, step: k, steps: steps.length}));
+  });
+}
 const FAM = Object.fromEntries(FAMILIES.map(f=>[f.id,f]));
 
 // ===== routine: 14-slot cycle (week A + week B) =====

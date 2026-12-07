@@ -328,3 +328,6 @@ input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appear
 .lvlive{font-size:12px;color:var(--mut);margin:-2px 0 6px}
 .lvhint{font-size:12.5px;color:var(--mut);margin:10px 0 0;padding:8px 10px;border-radius:10px;background:rgba(198,255,61,.06)}
 .fcard .lvrule{margin:8px 0 0;font-size:12px;padding:7px 10px}
+.rung em{font-style:normal;flex:1}
+.rung small{color:var(--mut);font-size:12px;white-space:nowrap}
+.rung.cur small,.rung.past small{color:inherit}

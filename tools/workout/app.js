@@ -115,9 +115,29 @@ async function loadUser(name) {
     if (op.action === 'state') { U.state = {levels: {}, lvh: [], ...op.state}; U.prefs = {...U.prefs, ...op.prefs}; }
   }
   U.sessions.sort((a,b) => a.n - b.n);
+  migrateLevels();
   localStorage[LS_USER] = name;
   DB.flush();
 }
+// v2 ladders added rep/time steps; old saved level indices point at the old (shorter) ladder
+const V2_CUTOFF = 1796684300000, DROPPED = {plank: '3x60s', side: '3x45s/s'};
+function newIdx(fid, i) {
+  const lv = FAM[fid]?.lv; if (!lv) return i;
+  let k = lv.findIndex(l => l.o === i && l.t === l.ot);
+  if (k < 0 && DROPPED[fid]) k = lv.findIndex(l => l.o === i - 1 && l.t === DROPPED[fid]);
+  if (k < 0) k = lv.findIndex(l => l.o === i);
+  return k < 0 ? lv.length - 1 : k;
+}
+function migrateLevels() {
+  for (const l of U.logs) if (l.ts < V2_CUTOFF && l.lvl != null) l.lvl = newIdx(l.fam, l.lvl);
+  if (U.state.v !== 2) {
+    for (const f in U.state.levels) U.state.levels[f] = newIdx(f, U.state.levels[f]);
+    U.state.lvh.forEach(h => h.l = newIdx(h.f, h.l));
+    if (U.state.active) U.state.active.items.forEach(it => it.l = newIdx(it.f, it.l));
+    U.state.v = 2; saveState();
+  }
+}
+const lvLabel = lv => `${lv.n} · ${tgtStr(tgt(lv))}`;
 function numify(l) { for (const k of ['lvl','set','reps','secs','mi','min','cnt','ts']) if (l[k] !== '' && l[k] != null) l[k] = +l[k]; else delete l[k]; return l; }
 
 // queued immediately (survives reload); the flusher collapses bursts into one write
@@ -182,6 +202,8 @@ function goalRule(t) {
 function lvlRule(fid, l = lvlOf(fid)) {
   const f = FAM[fid], t = tgt(f.lv[l]), nx = f.lv[l + 1];
   if (!nx) return `<div class="lvrule max">★ max level: just keep owning it</div>`;
+  if (nx.o === f.lv[l].o) { const nt = tgt(nx), why = nt.kind === 'hold' ? 'longer hold' : nt.kind === 'run' ? (nt.mi > t.mi ? 'longer run' : 'faster') : nt.kind === 'sprint' ? 'more sprints' : nt.sets > t.sets ? 'more sets' : 'more reps';
+    return `<div class="lvrule">⬆ <span>level up: ${goalRule(t)} → next: <b class="nx">${tgtStr(nt)}</b> <span class="mut">(${why})</span></span></div>`; }
   return `<div class="lvrule">⬆ <span>level up: ${goalRule(t)} → unlocks <b class="nx">${esc(nx.n)}</b></span></div>`;
 }
 function levelProgress(fid, l = lvlOf(fid)) {
@@ -207,7 +229,7 @@ function checkLevelUp(fid) {
   U.state.levels[fid] = l + 1;
   U.state.lvh.push({f: fid, l: l + 1, date: today()});
   saveState();
-  return {fid, from: f.lv[l].n, to: f.lv[l+1].n, l: l + 1};
+  return {fid, from: lvLabel(f.lv[l]), to: lvLabel(f.lv[l+1]), l: l + 1};
 }
 function lastVals(fid, l) {
   const rows = U.logs.filter(x => x.fam === fid && x.lvl === l);
@@ -334,7 +356,7 @@ function exDetail(fid, l = lvlOf(fid), opts = {}) {
     <p class="cue">“${esc(lv.cue)}”</p>
     ${musList(m)}
     <a class="yt" href="${ytLink(lv.n)}" target="_blank" rel="noopener">▶ watch demos on YouTube</a>
-    ${opts.noLadder ? '' : `<div class="ladder-h">ladder</div><div class="ladder">${f.lv.map((x, i) => `<button class="rung ${i === l ? 'sel' : ''} ${i < cur ? 'past' : ''} ${i === cur ? 'cur' : ''}" data-act="rung" data-f="${fid}" data-l="${i}"><span>${i}</span>${esc(x.n)}</button>`).join('')}</div>
+    ${opts.noLadder ? '' : `<div class="ladder-h">ladder</div><div class="ladder">${f.lv.map((x, i) => `<button class="rung ${i === l ? 'sel' : ''} ${i < cur ? 'past' : ''} ${i === cur ? 'cur' : ''}" data-act="rung" data-f="${fid}" data-l="${i}"><span>${i}</span><em>${x.step ? '' : esc(x.n)}</em><small>${tgtStr(tgt(x))}</small></button>`).join('')}</div>
     ${l !== cur ? `<button class="btn ghost" data-act="setlvl" data-f="${fid}" data-l="${l}">make this my level</button>` : ''}`}
   </div>`;
 }

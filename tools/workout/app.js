@@ -220,17 +220,18 @@ function setsByDate(fid, l) {
   for (const x of U.logs) if (x.fam === fid && x.lvl === l) (by[x.date] ||= []).push(x);
   return by;
 }
-function sessionMeets(t, rows) {
-  if (t.kind === 'run') return rows.some(r => r.mi >= t.mi && r.min > 0 && r.min <= t.min);
-  if (t.kind === 'sprint') return rows.some(r => r.cnt >= t.cnt);
-  const k = t.kind === 'hold' ? 'secs' : 'reps';
-  return rows.filter(r => r[k] >= t.val).length >= t.sets;
+// one set (or one run) at the goal = level passed
+function rowMeets(t, r) {
+  if (t.kind === 'run') return r.mi >= t.mi && r.min > 0 && r.min <= t.min;
+  if (t.kind === 'sprint') return r.cnt >= t.cnt;
+  return (t.kind === 'hold' ? r.secs : r.reps) >= t.val;
 }
-const QUAL_NEEDED = 1; // hit the goal in one workout → level up
+const sessionMeets = (t, rows) => rows.some(r => rowMeets(t, r));
+const QUAL_NEEDED = 1;
 function goalRule(t) {
-  if (t.kind === 'run') return `run <b>${t.mi} mi</b> in <b>${t.min} min</b> or less`;
+  if (t.kind === 'run') return `one run of <b>${t.mi} mi</b> in <b>${t.min} min</b> or less`;
   if (t.kind === 'sprint') return `finish <b>${t.cnt} sprints</b>`;
-  return `<b>${t.sets} sets</b> of <b>${t.val}${t.kind === 'hold' ? 's' : ' reps'}</b>${t.side ? ' each side' : ''} in one workout`;
+  return `<b>one set</b> of <b>${t.val}${t.kind === 'hold' ? 's' : ' reps'}</b>${t.side ? ' each side' : ''}`;
 }
 function lvlRule(fid, l = lvlOf(fid)) {
   const f = FAM[fid], t = tgt(f.lv[l]), nx = f.lv[l + 1];
@@ -249,20 +250,25 @@ function levelProgress(fid, l = lvlOf(fid)) {
     if (t.kind === 'run') { const r = rows.reduce((a, b) => (b.mi/t.mi) > (a?.mi/t.mi||0) ? b : a, null);
       sc = r ? Math.min(1, r.mi/t.mi) * Math.min(1, t.min/Math.max(r.min, .1)) : 0; vals = r ? [`${r.mi} mi / ${r1(r.min)} min`] : []; }
     else if (t.kind === 'sprint') { const c = Math.max(...rows.map(r => r.cnt||0)); sc = Math.min(1, c/t.cnt); vals = [c + ' sprints']; }
-    else { const k = t.kind === 'hold' ? 'secs' : 'reps'; const v = rows.map(r => r[k]||0).sort((a,b)=>b-a).slice(0, t.sets);
-      sc = sum(v.map(x => Math.min(x, t.val))) / (t.sets * t.val); vals = v; }
+    else { const k = t.kind === 'hold' ? 'secs' : 'reps'; const v = Math.max(...rows.map(r => r[k]||0));
+      sc = Math.min(1, v / t.val); vals = [v + (t.kind === 'hold' ? 's' : ' reps')]; }
     if (sc >= best) { best = sc; bestVals = vals; }
   }
   return {t, qual, best, bestVals, sessions: dates.length, max: l >= FAM[fid].lv.length - 1};
 }
-function checkLevelUp(fid) {
-  const l = lvlOf(fid), f = FAM[fid];
-  if (l >= f.lv.length - 1) return null;
-  if (levelProgress(fid, l).qual < QUAL_NEEDED) return null;
-  U.state.levels[fid] = l + 1;
-  U.state.lvh.push({f: fid, l: l + 1, date: today()});
+// row = the set just logged: passes the current level, and keeps climbing steps of the same move it also beats
+function checkLevelUp(fid, row) {
+  const f = FAM[fid], start = lvlOf(fid), max = f.lv.length - 1;
+  if (start >= max) return null;
+  // a set of the same move counts even if today's workout started a step lower
+  const sameMove = row && f.lv[row.lvl] && f.lv[row.lvl].o === f.lv[start].o && row.lvl <= start;
+  if (row ? !sameMove || !rowMeets(tgt(f.lv[start]), row) : levelProgress(fid, start).qual < QUAL_NEEDED) return null;
+  let l = start + 1;
+  while (row && l < max && f.lv[l].o === f.lv[start].o && rowMeets(tgt(f.lv[l]), row)) l++;
+  U.state.levels[fid] = l;
+  U.state.lvh.push({f: fid, l, date: today()});
   saveState();
-  return {fid, from: lvLabel(f.lv[l]), to: lvLabel(f.lv[l+1]), l: l + 1};
+  return {fid, from: lvLabel(f.lv[start]), to: lvLabel(f.lv[l]), l, jump: l - start, newMove: f.lv[l].o !== f.lv[start].o};
 }
 function lastVals(fid, l) {
   const rows = U.logs.filter(x => x.fam === fid && x.lvl === l);
@@ -360,7 +366,7 @@ function halfwayFx() {
 function levelUpFx(lu) {
   SFX.level(); buzz([60, 40, 60, 40, 160]); flash('var(--acc)', true); FX.big();
   const d = document.createElement('div'); d.className = 'lvlup';
-  d.innerHTML = `<div class="lvlup-in"><div class="lu-k">LEVEL UP</div><div class="lu-n">lvl ${lu.l}</div><div class="lu-from">${esc(lu.from)}</div><div class="lu-arrow">↓</div><div class="lu-to">${esc(lu.to)}</div><div class="lu-sub">${esc(P().name)}, you\'re growing.</div></div>`;
+  d.innerHTML = `<div class="lvlup-in"><div class="lu-badge">🏆 achievement unlocked</div><div class="lu-k">${lu.newMove ? 'NEW MOVE' : 'LEVEL UP'}</div><div class="lu-n">lvl ${lu.l}${lu.jump > 1 ? ` · +${lu.jump} levels at once!` : ''}</div><div class="lu-from">${esc(lu.from)}</div><div class="lu-arrow">↓</div><div class="lu-to">${esc(lu.to)}</div><div class="lu-sub">${esc(P().name)}, you\'re growing.</div></div>`;
   d.onclick = () => d.remove(); document.body.appendChild(d); setTimeout(() => d.remove(), 3800);
 }
 
@@ -591,7 +597,7 @@ function flowSet() {
     <div class="fk">${catTag(f.cat)} exercise ${a.i + 1}/${a.items.length}</div>
     <h2 class="fname">${esc(lv.n)}</h2>
     <div class="fsub">${t.kind === 'run' || t.kind === 'sprint' ? tgtStr(t) : `set <b>${si + 1}</b> of ${it.sets} · ${tgtStr(t)}`} · lvl ${it.l}</div>
-    ${lvlRule(it.f, it.l)}${(t.kind === 'reps' || t.kind === 'hold') && it.l < f.lv.length - 1 ? `<div class="lvlive">${dn.filter(x => (t.kind === 'hold' ? x.secs : x.reps) >= t.val).length}/${t.sets} sets at goal today</div>` : ''}
+    ${it.l === lvlOf(it.f) ? lvlRule(it.f, it.l) : `<div class="lvrule max">🏆 level passed today: next workout steps up</div>`}
     <div class="dots">${Array.from({length: it.sets}, (_, k) => `<i class="${k < si ? 'on' : k === si ? 'now' : ''}">${dn[k] ? (dn[k].reps ?? dn[k].secs ?? '✓') : ''}</i>`).join('')}</div>
     <div class="fmid"><div class="fbody-fig" data-act="how">${bodySVG({p: m.p, s: m.s})}</div>
       <button class="howbtn" data-act="how">how? ▾</button></div>
@@ -654,11 +660,9 @@ function afterSetLogged(btn) {
   SFX.set(); buzz(30); burstFrom(btn); flash(CATS[FAM[it.f].cat].c);
   toast(`<b>${pick(HYPE)}</b>`);
   ST = null;
-  if (dn.length >= it.sets) {
-    const lu = checkLevelUp(it.f);
-    if (lu) { a.lvups.push(lu); setTimeout(() => levelUpFx(lu), 400); }
-    a.i++;
-  }
+  const lu = checkLevelUp(it.f, U.logs[U.logs.length - 1]);
+  if (lu) { a.lvups.push(lu); setTimeout(() => levelUpFx(lu), 400); }
+  if (dn.length >= it.sets) a.i++;
   const pr = flowProgress();
   if (!a.half && pr.tot && pr.d / pr.tot >= .5 && pr.d < pr.tot) { a.half = 1; setTimeout(halfwayFx, 500); }
   saveState();
@@ -793,7 +797,7 @@ function freeLog(btn) {
     Object.assign(row, {mi, min, secs: Math.round(min * 60)}); if (t.kind === 'sprint') row.cnt = +$('#fcnt').value || 0; }
   else { const v = Math.max(0, Math.round(+$('#fval').value || 0)); row[t.kind === 'hold' ? 'secs' : 'reps'] = v; }
   addLogs([row]); SFX.set(); buzz(30); burstFrom(btn); toast(`<b>logged</b> ${esc(f.lv[l].n)}`);
-  if (FREE.l == null || FREE.l === lvlOf(f.id)) { const lu = checkLevelUp(f.id); if (lu) { FREE.l = null; setTimeout(() => levelUpFx(lu), 300); } }
+  if (FREE.l == null || FREE.l === lvlOf(f.id)) { const lu = checkLevelUp(f.id, row); if (lu) { FREE.l = null; setTimeout(() => levelUpFx(lu), 300); } }
   openFree(); if (TAB === 'grow') render();
 }
 

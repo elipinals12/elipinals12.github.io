@@ -339,3 +339,4 @@ input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appear
 .frest .howbox{margin-bottom:12px}
 .lvlup.half{background:radial-gradient(circle,rgba(74,168,255,.3),rgba(0,0,0,.75) 70%)}
 .lvlup.half .lu-k{color:#4aa8ff;text-shadow:0 0 40px rgba(74,168,255,.8)}
+.lu-badge{display:inline-block;background:linear-gradient(90deg,#ffd23d,#ff7a2f);color:#0b0b0c;font-weight:900;letter-spacing:.08em;text-transform:uppercase;font-size:13px;padding:6px 14px;border-radius:99px;margin-bottom:10px;box-shadow:0 0 30px rgba(255,170,50,.6);animation:pop .5s .1s both}

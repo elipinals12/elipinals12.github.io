@@ -173,7 +173,17 @@ function sessionMeets(t, rows) {
   const k = t.kind === 'hold' ? 'secs' : 'reps';
   return rows.filter(r => r[k] >= t.val).length >= t.sets;
 }
-const QUAL_NEEDED = 2;
+const QUAL_NEEDED = 1; // hit the goal in one workout → level up
+function goalRule(t) {
+  if (t.kind === 'run') return `run <b>${t.mi} mi</b> in <b>${t.min} min</b> or less`;
+  if (t.kind === 'sprint') return `finish <b>${t.cnt} sprints</b>`;
+  return `<b>${t.sets} sets</b> of <b>${t.val}${t.kind === 'hold' ? 's' : ' reps'}</b>${t.side ? ' each side' : ''} in one workout`;
+}
+function lvlRule(fid, l = lvlOf(fid)) {
+  const f = FAM[fid], t = tgt(f.lv[l]), nx = f.lv[l + 1];
+  if (!nx) return `<div class="lvrule max">★ max level: just keep owning it</div>`;
+  return `<div class="lvrule">⬆ <span>level up: ${goalRule(t)} → unlocks <b class="nx">${esc(nx.n)}</b></span></div>`;
+}
 function levelProgress(fid, l = lvlOf(fid)) {
   const t = tgt(exOf(fid, l)), by = setsByDate(fid, l), dates = Object.keys(by).sort();
   const qual = dates.filter(d => sessionMeets(t, by[d])).length;
@@ -318,7 +328,7 @@ function exDetail(fid, l = lvlOf(fid), opts = {}) {
   return `<div class="exd">
     <div class="exd-top">${catTag(f.cat)}<span class="mut">${esc(f.n)} · lvl ${l}${l === cur ? ' · current' : ''}</span></div>
     <h2>${esc(lv.n)}</h2>
-    <div class="exd-tgt">goal <b>${tgtStr(t)}</b> → ${QUAL_NEEDED} sessions to level up</div>
+    ${l === cur ? lvlRule(fid, l) : `<div class="exd-tgt">goal <b>${tgtStr(t)}</b></div>`}
     <div class="exd-media">${flip(lv.img) || `<div class="noimg">no photo yet<br><a href="${ytLink(lv.n)}" target="_blank" rel="noopener">▶ watch a demo</a></div>`}<div class="exd-body">${bodySVG({p: m.p, s: m.s})}</div></div>
     <p class="how">${esc(lv.how)}</p>
     <p class="cue">“${esc(lv.cue)}”</p>
@@ -326,7 +336,6 @@ function exDetail(fid, l = lvlOf(fid), opts = {}) {
     <a class="yt" href="${ytLink(lv.n)}" target="_blank" rel="noopener">▶ watch demos on YouTube</a>
     ${opts.noLadder ? '' : `<div class="ladder-h">ladder</div><div class="ladder">${f.lv.map((x, i) => `<button class="rung ${i === l ? 'sel' : ''} ${i < cur ? 'past' : ''} ${i === cur ? 'cur' : ''}" data-act="rung" data-f="${fid}" data-l="${i}"><span>${i}</span>${esc(x.n)}</button>`).join('')}</div>
     ${l !== cur ? `<button class="btn ghost" data-act="setlvl" data-f="${fid}" data-l="${l}">make this my level</button>` : ''}`}
-    ${!pr.max && pr.sessions ? `<div class="mut small">progress at this level: ${pr.qual}/${QUAL_NEEDED} qualifying sessions</div>` : ''}
   </div>`;
 }
 function openEx(fid, l) { modal(exDetail(fid, l)); }
@@ -388,6 +397,7 @@ function renderToday() {
       <div class="dc-grid"><div class="dc-body">${bodySVG({heat, color: D.c})}</div>
       <ol class="dc-list">${items.map(it => { const f = FAM[it.f], lv = f.lv[it.l];
         return `<li data-act="ex" data-f="${it.f}"><i style="background:${CATS[f.cat].c}"></i><span>${esc(lv.n)}</span><em>${tgtStr(tgt(lv))}</em></li>`; }).join('')}</ol></div>
+      <div class="lvhint">⬆ hit an exercise's goal once → it levels up. tap any exercise to see what's next.</div>
       <label class="chk"><input type="checkbox" data-act="pref" data-k="stretch" ${P().stretch ? 'checked' : ''}><span></span>add stretches <em>(warmup ${pickStretches(items, true, 5).length} + cooldown ${pickStretches(items, false, 6).length})</em></label>
       <button class="btn big go" data-act="start">start ${D.n.toLowerCase()} ▸</button>
     </div>`;
@@ -504,6 +514,7 @@ function flowSet() {
     <div class="fk">${catTag(f.cat)} exercise ${a.i + 1}/${a.items.length}</div>
     <h2 class="fname">${esc(lv.n)}</h2>
     <div class="fsub">${t.kind === 'run' || t.kind === 'sprint' ? tgtStr(t) : `set <b>${si + 1}</b> of ${it.sets} · ${tgtStr(t)}`} · lvl ${it.l}</div>
+    ${lvlRule(it.f, it.l)}${(t.kind === 'reps' || t.kind === 'hold') && it.l < f.lv.length - 1 ? `<div class="lvlive">${dn.filter(x => (t.kind === 'hold' ? x.secs : x.reps) >= t.val).length}/${t.sets} sets at goal today</div>` : ''}
     <div class="dots">${Array.from({length: it.sets}, (_, k) => `<i class="${k < si ? 'on' : k === si ? 'now' : ''}">${dn[k] ? (dn[k].reps ?? dn[k].secs ?? '✓') : ''}</i>`).join('')}</div>
     <div class="fmid"><div class="fbody-fig" data-act="how">${bodySVG({p: m.p, s: m.s})}</div>
       <button class="howbtn" data-act="how">how? ▾</button></div>
@@ -778,14 +789,15 @@ function renderGrow() {
   const fams = FAMILIES.filter(f => GF === 'all' || f.cat === GF);
   const cards = fams.map(f => {
     const l = lvlOf(f.id), pr = levelProgress(f.id, l), ser = famSeries(f.id), lv = f.lv[l];
-    const pct = pr.max ? 1 : Math.min(1, (pr.best * .7) + (pr.qual / QUAL_NEEDED) * .3);
-    const need = pr.max ? 'max level. legend.' : pr.qual ? `${QUAL_NEEDED - pr.qual} more goal session to level up` : pr.sessions ? `best: ${pr.bestVals.join(', ')}${pr.t.kind === 'reps' || pr.t.kind === 'hold' ? ' (' + Math.round(pr.best * 100) + '%)' : ''}` : 'not started yet';
+    const pct = pr.max ? 1 : pr.best;
+    const need = pr.max ? 'max level. legend.' : pr.sessions ? `best so far: ${pr.bestVals.join(', ')} (${Math.round(pr.best * 100)}%)` : 'not started yet';
     const open = GOPEN === f.id;
     return `<div class="fcard ${open ? 'open' : ''}" style="--c:${CATS[f.cat].c}" data-act="gopen" data-f="${f.id}">
       <div class="fc-h"><div><div class="fc-n">${esc(lv.n)}</div><div class="mut small">${esc(f.n)} · lvl ${l}/${f.lv.length - 1}</div></div>
         <div class="spark">${ser.length > 1 ? lineChart(ser.slice(-12), {w: 90, h: 34, color: CATS[f.cat].c}).replace('class="chart"', 'class="chart mini"') : ''}</div></div>
       <div class="ladderdots">${f.lv.map((_, i) => `<i class="${i < l ? 'on' : i === l ? 'now' : ''}"></i>`).join('')}</div>
       <div class="thr"><div class="thr-bar"><i style="width:${pct * 100}%"></i></div><div class="thr-t"><span>${need}</span><b>${pr.max ? '★' : tgtStr(pr.t)}</b></div></div>
+      ${lvlRule(f.id, l)}
       ${open ? `<div class="fc-more" onclick="event.stopPropagation()">
         <div class="h3">best set per day <span class="mut">(orange = level up)</span></div>${lineChart(ser, {unit: pr.t.kind === 'hold' ? 's' : '', color: CATS[f.cat].c})}
         <div class="h3">volume per day</div>${barChart(ser.map(s => ({y: s.vol, label: s.label})), {color: CATS[f.cat].c})}

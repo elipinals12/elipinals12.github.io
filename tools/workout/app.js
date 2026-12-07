@@ -351,6 +351,12 @@ function toast(html, cls = '') {
 const HYPE = ['nice!', 'clean set', 'strong', 'let\'s go', 'beast', 'smooth', 'yes!', 'growing', 'locked in', 'that\'s it'];
 function burstFrom(el, n = 26) { const r = el?.getBoundingClientRect(); FX.burst(r ? r.left + r.width/2 : innerWidth/2, r ? r.top + r.height/2 : innerHeight/2, n, 6); }
 
+function halfwayFx() {
+  SFX.level(); buzz([50, 40, 50, 40, 120]); flash('#4aa8ff', true); FX.big();
+  const d = document.createElement('div'); d.className = 'lvlup half';
+  d.innerHTML = `<div class="lvlup-in"><div class="lu-k">HALFWAY!</div><div class="lu-to">${pick(['over the hump', 'downhill from here', 'the hard half is done', 'you\'re cooking'])}</div><div class="lu-sub">keep going, ${esc(P().name)}.</div></div>`;
+  d.onclick = () => d.remove(); document.body.appendChild(d); setTimeout(() => d.remove(), 3200);
+}
 function levelUpFx(lu) {
   SFX.level(); buzz([60, 40, 60, 40, 160]); flash('var(--acc)', true); FX.big();
   const d = document.createElement('div'); d.className = 'lvlup';
@@ -602,7 +608,8 @@ function flowRest() {
     <div class="fk">rest</div>
     <div class="ring rest" data-ring="${REST.total}"><span data-cd></span><small>breathe</small></div>
     <div class="hype">${pick(HYPE)}</div>
-    ${nx ? `<div class="mut">up next</div><div class="nxt">${esc(nx.n)}${tgt(nx).kind === 'reps' || tgt(nx).kind === 'hold' ? ` · set ${dn + 1}` : ''}</div>` : ''}
+    ${nx ? `<div class="mut">up next</div><div class="nxt">${esc(nx.n)}${tgt(nx).kind === 'reps' || tgt(nx).kind === 'hold' ? ` · set ${dn + 1}` : ''}</div>
+      <button class="howbtn inline" data-act="how">how? ▾</button><div class="howbox" hidden>${exDetail(it.f, it.l, {noLadder: true})}</div>` : ''}
     <button class="btn big" data-act="restskip">skip rest ▸</button>
     <div class="row small"><button class="link" data-act="rest+">+15s</button></div>
   </div>`;
@@ -652,6 +659,8 @@ function afterSetLogged(btn) {
     if (lu) { a.lvups.push(lu); setTimeout(() => levelUpFx(lu), 400); }
     a.i++;
   }
+  const pr = flowProgress();
+  if (!a.half && pr.tot && pr.d / pr.tot >= .5 && pr.d < pr.tot) { a.half = 1; setTimeout(halfwayFx, 500); }
   saveState();
   if (a.i >= a.items.length) { a.phase = 'end'; SFX.done(); flash('var(--acc)', true); FX.burst(innerWidth / 2, innerHeight / 2, 60, 10); return renderFlow(); }
   const f = FAM[(curItem()).f], restS = FAM[it.f].rest;

@@ -335,3 +335,7 @@ input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appear
 .fbtn.on{background:var(--acc);color:#0b0b0c}
 .fpause{padding-top:30px}
 .pz{font-size:64px;color:var(--acc);letter-spacing:-8px;margin:10px 0;animation:blink 1.6s infinite}
+.howbtn.inline{position:static;margin:4px auto 12px;display:inline-block}
+.frest .howbox{margin-bottom:12px}
+.lvlup.half{background:radial-gradient(circle,rgba(74,168,255,.3),rgba(0,0,0,.75) 70%)}
+.lvlup.half .lu-k{color:#4aa8ff;text-shadow:0 0 40px rgba(74,168,255,.8)}

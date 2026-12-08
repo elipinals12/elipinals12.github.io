@@ -109,6 +109,7 @@ async function loadUser(name) {
     state: loadState(r.state || {}),
     logs: dedupe((r.logs || []).map(numify)),
     sessions: dedupe(r.sessions || []).map(s => ({...s, n:+s.n, work:+s.work||0, str:+s.str||0})).sort((a,b)=>a.n-b.n) };
+  U.sessions.forEach(s => s.work = trimWork(s));
   DB.qLoad();
   // merge unsent writes so nothing disappears while offline
   for (const op of DB.q) {
@@ -492,6 +493,21 @@ function startWorkout() {
   openFlow();
 }
 function openFlow() { document.body.classList.add('flowing'); $('#flow').hidden = false; ST = A().ST || null; REST = A().REST || null; renderFlow(); }
+// ---- idle: a gap with no activity longer than IDLE is a break, not workout time ----
+const IDLE = 20 * 60e3;
+// old sessions: drop long gaps between start, logged sets, end (e.g. fell asleep mid-workout)
+function trimWork(s) {
+  const ts = [+s.start, +s.end, ...U.logs.filter(l => l.sid === s.id).map(l => +l.ts)].filter(x => x > 0).sort((a, b) => a - b);
+  if (ts.length < 2) return s.work;
+  let span = ts.at(-1) - ts[0];
+  for (let i = 1; i < ts.length; i++) if (ts[i] - ts[i - 1] > IDLE) span -= ts[i] - ts[i - 1];
+  return Math.min(s.work, Math.round(span / 1000));
+}
+// last moment we know the user was doing something: a tap/save, a logged set, or a timer they started
+function lastAlive(a) {
+  return Math.max(a.lastAct || 0, ...U.logs.filter(l => l.sid === a.id).map(l => l.ts || 0),
+    REST?.until || 0, ST?.cd ? ST.t0 + ST.cd * 1000 : 0, a.st0 || 0) || Date.now();
+}
 // ---- pause: freeze every clock by shifting their start times on resume ----
 function pauseW(at = Date.now()) { const a = A(); if (!a || a.pausedAt || a.phase === 'summary') return; a.pausedAt = at; saveState(); }
 function resumeW() {
@@ -742,7 +758,12 @@ function timerDone() {
   else if (d === 'stretch') { toast('<b>next ▸</b>'); setTimeout(() => A() && stretchNext(), 900); }
 }
 function tick() {
-  const a = U?.state.active, now = a?.pausedAt || Date.now();
+  let a = U?.state.active;
+  if (a && !a.pausedAt && a.phase !== 'summary' && !(ST?.run && ST.long)) {
+    const la = lastAlive(a);
+    if (Date.now() - la > IDLE) { pauseW(la); if (!$('#flow').hidden) renderFlow(); }
+  }
+  const now = a?.pausedAt || Date.now();
   if (a && !a.pausedAt && !$('#flow').hidden) localStorage.wk_beat = Date.now();
   $$('[data-clock="work"]').forEach(e => e.textContent = a?.t0 ? fmtT(((a.work != null && a.phase !== 'work' && a.phase !== 'end') ? a.work * 1000 : now - a.t0) / 1000) : '0:00');
   $$('[data-clock="stretch"]').forEach(e => e.textContent = a ? fmtT(a.ss + (a.st0 ? (now - a.st0) / 1000 : 0)) : '');
@@ -1025,7 +1046,7 @@ function enter() {
   advanceRest();
   // app was closed/crashed mid-workout: pause at the last moment we know it was alive
   const a = U.state.active;
-  if (a && !a.pausedAt && a.phase !== 'summary') pauseW(Math.min(Date.now(), Math.max(+localStorage.wk_beat || 0, a.lastAct || 0, ...U.logs.filter(l => l.sid === a.id).map(l => l.ts || 0))) || Date.now());
+  if (a && !a.pausedAt && a.phase !== 'summary') { const la = lastAlive(a), beat = Math.max(+localStorage.wk_beat || 0, la); pauseW(Math.min(Date.now(), beat - la > IDLE ? la : beat)); }
   go(TAB);
   syncDot();
 }
@@ -1063,7 +1084,7 @@ document.addEventListener('click', e => {
     case 'holdgo': { const it = curItem(), t = tgt(FAM[it.f].lv[it.l]); ST = {t0: Date.now(), el: 0, run: true, cd: t.val * (t.side ? 2 : 1), side: t.side, done: 'hold', val: t.val}; SFX.go(); buzz(40); saveState(); renderFlow(); break; }
     case 'holdstop': { const s = ST.el / (ST.side ? 2 : 1); ST.run = false; doLogHold(s, b); break; }
     case 'manual': ST = {manual: true}; saveState(); renderFlow(); break;
-    case 'rungo': ST = {t0: Date.now(), el: 0, run: true}; SFX.go(); buzz(40); saveState(); renderFlow(); break;
+    case 'rungo': ST = {t0: Date.now(), el: 0, run: true, long: 1}; SFX.go(); buzz(40); saveState(); renderFlow(); break;
     case 'pause': pauseW(); renderFlow(); break;
     case 'unpause': resumeW(); renderFlow(); break;
     case 'runstop': ST.run = false; ST.stopped = true; SFX.beep(); saveState(); renderFlow(); break;

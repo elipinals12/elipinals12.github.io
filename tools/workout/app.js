@@ -463,7 +463,8 @@ function renderToday() {
          <p class="mut">rest days keep the streak alive. muscles grow now, not during the workout.</p><div class="mut">tomorrow → <b style="color:${DAYS[nx].c}">${DAYS[nx].n}</b></div></div>`
       : `<div class="daycard done" style="--dc:${LD.c}"><div class="dc-k">today ✓ complete</div><div class="dc-n">${LD.n}</div>
          <div class="donestats">${fmtDur(last.work)} · ${U.logs.filter(l => l.sid === last.id).length} sets</div>
-         <p class="mut">done for today. that's how you grow.</p><div class="mut">tomorrow → <b style="color:${DAYS[nx].c}">${DAYS[nx].n}</b></div></div>`;
+         <p class="mut">done for today. that's how you grow.</p><div class="mut">tomorrow → <b style="color:${DAYS[nx].c}">${DAYS[nx].n}</b></div>
+         ${DAYS[nx].rest ? '' : `<button class="btn ghost small" data-act="start">or start ${DAYS[nx].n} now ▸</button>`}</div>`;
   } else {
     const items = dayItems(key);
     const mus = dayMuscles(items), maxw = Math.max(...Object.values(mus));

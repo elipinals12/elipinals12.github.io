@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0c0c1d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="chess">
+<title>chess</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+  <div id="main">
+    <div class="bar" id="barTop"></div>
+    <div id="stage">
+      <div id="board"><div id="squares"></div><div id="pieces"></div></div>
+    </div>
+    <div id="review" hidden></div>
+    <div class="bar" id="barBot"></div>
+  </div>
+  <aside id="side">
+    <div id="sideHead"><b>moves</b><span id="sideStatus"></span></div>
+    <div id="moves"></div>
+    <div id="sideNav"></div>
+    <div id="sideGraph"></div>
+  </aside>
+</div>
+<div id="alerts"></div>
+<div id="modal" hidden><div id="modalBox"></div></div>
+
+<script src="chess.js"></script>
+<script src="pieces.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

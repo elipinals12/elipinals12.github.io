@@ -455,6 +455,7 @@ function render() {
 }
 
 // ---------- TODAY ----------
+const GREET = GREETINGS[Math.floor(Math.random() * GREETINGS.length)]; // new one each visit
 // time estimates: per exercise = sets × your usual gap between its sets (else rest + ~35s/set); day = avg of the last 3 of that day
 function estFam(fid, sets) {
   const f = FAM[fid], t = tgt(f.lv[lvlOf(fid)]);
@@ -479,7 +480,7 @@ function renderToday() {
   advanceRest();
   const st = streakInfo(), A = U.state.active;
   const n = nextN(), key = slotAt(n), D = DAYS[key];
-  let head = `<div class="hi">hey ${esc(P().name)}.</div><div class="streakchip ${st.cur ? 'lit' : ''}">${flameSVG(18)}<b>${st.cur}</b> day streak</div>`;
+  let head = `<div class="hi">${esc(GREET.replace('{n}', P().name))}</div><div class="streakchip ${st.cur ? 'lit' : ''}">${flameSVG(18)}<b>${st.cur}</b> day streak</div>`;
   let main = '';
 
   if (A) {

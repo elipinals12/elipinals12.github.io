@@ -1,0 +1,23 @@
+// greeting wordlist for the today tab. {n} = the user's name. one is picked at random per visit.
+const GREETINGS = [
+  'hey {n}!', 'yo {n}!', 'welcome back, {n}!', 'there you are, {n}!', 'look who showed up: {n}!',
+  'ready to grow, {n}?', "let's get it, {n}!", 'good to see you, {n}!', 'rise and grind, {n}!', 'beast mode: {n}.',
+  'the iron missed you, {n}.', 'gravity fears you, {n}.', 'sup {n}!', 'howdy, {n}!', 'ahoy, {n}!',
+  'what up, {n}!', 'hi hi, {n}!', 'oh hey, {n}!', 'well well well, {n}!', 'greetings, {n}!',
+  "today's a good day to get strong, {n}.", 'your muscles called, {n}. they want work.', '{n} has entered the gym.', 'a wild {n} appeared!', '{n}, the legend returns.',
+  'one more rep, {n}.', 'stronger than yesterday, {n}?', 'small steps, big gains, {n}.', 'consistency > intensity, {n}.', 'show up, {n}. that\'s the whole trick.',
+  'future {n} says thanks.', 'hey {n}, your streak is watching.', 'the floor is ready for push-ups, {n}.', 'chalk up, {n}!', 'time to move, {n}!',
+  'go time, {n}!', 'game face on, {n}.', 'the pull-up bar whispers your name, {n}.', 'gainz await, {n}.', 'sweat is just fat crying, {n}.',
+  'no excuses today, {n}.', 'you vs you, {n}.', '{n}! let\'s build something.', 'built different, {n}.', 'locked in, {n}?',
+  'bring the energy, {n}!', 'hydrated? good. hey {n}!', 'stretch those wings, {n}.', 'hey {n}, planche when?', 'one-arm push-up loading, {n}…',
+  'handstand o\'clock, {n}.', 'muscle-up dreams, {n}.', 'the legend arc continues, {n}.', 'welcome to the grind, {n}.', 'it\'s leg day somewhere, {n}.',
+  'deep breath, {n}. let\'s go.', 'you came back. respect, {n}.', 'champ! hey {n}.', 'captain {n}, reporting for duty?', 'oi {n}!',
+  'bonjour, {n}!', 'hola, {n}!', 'ciao, {n}!', 'konnichiwa, {n}!', 'g\'day, {n}!',
+  'salutations, {n}.', 'top of the morning, {n}!', 'evening warrior, {n}.', 'hey {n}, feeling springy?', 'hey {n}, let\'s make today count.',
+  'the bar is high. so are you, {n}.', 'progress, not perfection, {n}.', 'just one set to start, {n}.', 'tiny wins, {n}.', 'your body is your gym, {n}.',
+  'no gym? no problem, {n}.', 'gravity is just resistance, {n}.', 'make the reps pretty, {n}.', 'form first, {n}.', 'slow down, flex up, {n}.',
+  'hey {n}, core tight!', 'shoulders down, chest proud, {n}.', 'breathe and brace, {n}.', 'hey {n}, glutes on!', 'squeeze everything, {n}.',
+  'the couch can wait, {n}.', 'hey {n}, snack after. reps now.', 'warm up, then wreck it, {n}.', 'unstoppable {n}.', 'hey {n}, you\'re doing great.',
+  'proud of you, {n}.', 'keep the fire lit, {n}.', 'the flame grows, {n}.', 'streak keeper {n}!', 'another day, another level, {n}.',
+  'strong mind, strong {n}.', 'hey {n}, let\'s level up.', 'back for more, {n}?', 'hey {n}, legends train today.', 'let\'s grow, {n}!',
+];

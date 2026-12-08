@@ -12,6 +12,7 @@ Exercise content (moves, steps, cues, targets) lives in `data.js` and is not rep
 | `app.js` | all app logic: data layer, state, levels, today/grow/stretch tabs, workout flow, timers, fx, events, boot |
 | `data.js` | all content: muscles, categories, exercise families + ladders, progression steps, routine (days + cycle), stretches, demo image/gif maps |
 | `body.js` | front/back SVG body figure with highlightable muscle regions (used for heat maps and per-move muscle views) |
+| `greetings.js` | 100 random greetings for the today tab (`{n}` = name) |
 | `legacy.js` | frozen snapshots of old ladders, used only to translate very old saved level numbers into level keys |
 | `app.css` | all styles; dark, mobile-first |
 | `backend.gs` | Google Apps Script web app (paste into a Sheet, deploy, put the URL in `API_URL` at the top of `app.js`) |

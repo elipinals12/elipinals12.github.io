@@ -28,7 +28,7 @@ const lb = Leaderboard({
     cols: [{ label: "time", value: r => Leaderboard.time(r[1], 3) }],
 });
 
-const MSG_START = "Move onto the green line (top left) to start. Touch a wall = restart.";
+const MSG_START = "Go! Drag from green start (top left) to green exit (bottom right), don't touch walls";
 
 function setup() {
     timerEl = document.getElementById('timer');
@@ -187,7 +187,7 @@ function resetMarker() {
     timerElapsed = 0;
     timerEl.classList.remove('flash');
     timerEl.classList.add('idle');
-    setStatus(mazeGenerated ? MSG_START : 'building maze\u2026');
+    setStatus(mazeGenerated ? MSG_START : 'wait for the maze to build, then guide your cursor from green start to green exit');
 }
 
 // called by maker.js when the maze finishes generating

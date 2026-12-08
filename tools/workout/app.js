@@ -1061,7 +1061,8 @@ function enter() {
   advanceRest();
   // app was closed/crashed mid-workout: pause at the last moment we know it was alive
   const a = U.state.active;
-  if (a && !a.pausedAt && a.phase !== 'summary') { trimActive(a); const la = lastAlive(a), beat = Math.max(+localStorage.wk_beat || 0, la); pauseW(Math.min(Date.now(), beat - la > IDLE ? la : beat)); }
+  trimActive(a);
+  if (a && !a.pausedAt && a.phase !== 'summary') { const la = lastAlive(a), beat = Math.max(+localStorage.wk_beat || 0, la); pauseW(Math.min(Date.now(), beat - la > IDLE ? la : beat)); }
   go(TAB);
   syncDot();
 }

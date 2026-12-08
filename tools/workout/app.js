@@ -554,7 +554,7 @@ function renderFlow() {
   let body = '';
   if (a.pausedAt) body = flowPaused();
   else if (a.phase === 'warm' || a.phase === 'cool') body = flowStretch();
-  else if (a.phase === 'end') body = flowEnd();
+  else if (a.phase === 'end') return endWork(); // old saved state
   else if (a.phase === 'summary') body = flowSummary();
   else if (REST) body = flowRest();
   else body = flowSet();
@@ -653,17 +653,6 @@ function flowRest() {
   </div>`;
 }
 
-function flowEnd() {
-  const a = A(), {tot, d} = flowProgress();
-  return `<div class="fend">
-    <div class="fk">all sets done</div>
-    <h2>you did it.</h2>
-    <div class="bigclock" data-clock="work"></div>
-    <div class="mut">${d}/${tot} sets</div>
-    <button class="btn big go pulse" data-act="endwork">■ end workout</button>
-  </div>`;
-}
-
 function flowSummary() {
   const a = A(), s = U.sessions.find(x => x.id === a.id), D = DAYS[a.day];
   const rows = U.logs.filter(l => l.sid === a.id), st = streakInfo();
@@ -698,7 +687,7 @@ function afterSetLogged(btn) {
   const pr = flowProgress();
   if (!a.half && pr.tot && pr.d / pr.tot >= .5 && pr.d < pr.tot) { a.half = 1; setTimeout(halfwayFx, 500); }
   saveState();
-  if (a.i >= a.items.length) { a.phase = 'end'; SFX.done(); flash('var(--acc)', true); FX.burst(innerWidth / 2, innerHeight / 2, 60, 10); return renderFlow(); }
+  if (a.i >= a.items.length) { flash('var(--acc)', true); FX.burst(innerWidth / 2, innerHeight / 2, 60, 10); return endWork(); }
   const f = FAM[(curItem()).f], restS = FAM[it.f].rest;
   if (restS && !f.run) { REST = {total: restS, until: Date.now() + restS * 1000}; saveState(); }
   renderFlow();
@@ -729,7 +718,7 @@ function skipEx() {
   const a = A(), it = curItem();
   if (!confirm(`skip ${FAM[it.f].lv[it.l].n}?`)) return;
   a.skip.push(it.f); a.i++; ST = null; REST = null;
-  if (a.i >= a.items.length) a.phase = 'end';
+  if (a.i >= a.items.length) return endWork();
   saveState(); renderFlow();
 }
 function endWork() {

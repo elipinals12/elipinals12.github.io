@@ -476,7 +476,7 @@ function renderToday() {
         return `<li data-act="ex" data-f="${it.f}"><i style="background:${CATS[f.cat].c}"></i><span>${esc(lv.n)}</span><em>${tgtStr(tgt(lv))}</em></li>`; }).join('')}</ol></div>
       <div class="lvhint">⬆ hit an exercise's goal once → it levels up. tap any exercise to see what's next.</div>
       <label class="chk"><input type="checkbox" data-act="pref" data-k="stretch" ${P().stretch ? 'checked' : ''}><span></span>add stretches <em>(warmup ${pickStretches(items, true, 5).length} + cooldown ${pickStretches(items, false, 6).length})</em></label>
-      <button class="btn big go" data-act="start">start ${D.n.toLowerCase()} ▸</button>
+      <button class="btn big go" data-act="start">start ${D.n} ▸</button>
     </div>`;
   }
   const nx = upNext(n + (A || canTrainToday() ? 1 : 0), 4);

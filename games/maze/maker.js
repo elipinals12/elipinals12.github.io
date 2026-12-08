@@ -122,7 +122,6 @@ function wikiSteps() {
     } else if (!mazeGenerated) {
         // Maze is done generating
         mazeGenerated = true;
-        document.getElementById('timer').style.display = 'block';
-        document.getElementById('status').style.display = 'block';
+        onMazeReady();
     }
 }

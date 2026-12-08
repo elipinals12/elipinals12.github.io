@@ -47,6 +47,7 @@
     <div id="reset-counter"></div>
   </div>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pixi.js/7.3.2/pixi.min.js"></script>
+  <script src="../leaderboard.js"></script>
   <script>
 const COLS = 4, ROWS = 5;
 let CELL, BOARD_W, BOARD_H, PAD;
@@ -531,7 +532,19 @@ function updateTimer() {
     `${String(Math.floor(el / 60000)).padStart(2,'0')}:${String(Math.floor((el % 60000) / 1000)).padStart(2,'0')}.${String(el % 1000).padStart(3,'0')}`;
 }
 
+// sheet row: name, moves, seconds -> fewest moves wins, time breaks ties
+const lb = Leaderboard({
+  sheet: 'klotskiin', title: 'Klotski', order: 'asc',
+  rank: r => r[1] * 1e6 + (+r[2] || 0),
+  cols: [{ label: 'moves', value: r => r[1] }, { label: 'time', value: r => Leaderboard.time(r[2]) }],
+});
+
 function winGame(mp) {
+  if (!gameWon) {
+    const secs = Math.floor(Date.now() - timerStart) / 1000;
+    const m = moves;
+    setTimeout(() => { if (gameWon) lb.submit(m, secs); }, 1800);
+  }
   gameWon = true; clearInterval(timerInterval);
   document.getElementById('timer').classList.add('flashing');
   const exitY = ROWS * CELL + 20;

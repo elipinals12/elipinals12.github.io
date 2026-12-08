@@ -12,8 +12,9 @@ style.css                       shared styles for every other page
 ref/                            thumbnails + icons used by the section grids
 CNAME                           custom domain (atlib.boo)
 
-games/      eatdots · snowman · 15numpuz (online leaderboards via Google Sheets)
-            18puz · clicker · imgpuz · isolation · klotski · maze · PONG · Whack-o-mole Thing
+games/      leaderboard.js = shared Google Sheets leaderboard (L key / trophy button), each game writes to its own "<game>in" sheet tab, backend in leaderboard-backend.gs
+            w/ leaderboard: eatdots · snowman · 15numpuz · maze · klotski · imgpuz · penguglide · Whack-o-mole Thing
+            no leaderboard: 18puz · chess · clicker · isolation · PONG
 tools/      clock · coinflip · coin flipper · counter · imgen · piano · qr · randimg
             splitsmart · tth (countdown) · tts · workout
 arts/       claudecode01122026 (WebGL feedback kaleidoscope) · 10print · ai_tests · banana · bars

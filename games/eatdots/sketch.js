@@ -12,7 +12,6 @@ var fastspeed = 4;
 var slowspeed = 1;
 var brokevalue = 2.5;
 
-var liveresultstimer = 0;
 
 var farout = 400;
 var out = 100;
@@ -34,37 +33,15 @@ var cheat = false;
 var colorcheat = false;
 
 let theyCheated;
-let scores;
-let names;
-let levels;
-let takingInput = false;
-let input, button;
 var lead = true;
-var playername = "anonymous";
-var pad = 20;
-var widthExtraPad = 100;
-let showLeads = false;
+// sheet row: name, score, level -> ranked by score x level
+const lb = Leaderboard({
+    sheet: "eatdotsin", title: "Eat Dots",
+    rank: r => r[1] * r[2],
+    cols: [{ label: "full score", value: r => r[1] + "\u00d7" + r[2] + "=" + r[1] * r[2] }],
+});
 
 var cnv, cnvx, cnvy;
-
-// it begins
-function preload() {
-    preloadIsRunning = true;
-    rankData = [];
-    const apiKey = "AIzaSyDiEtTNaLP4xCi30j1xYQS5bNYBwlXwJbA";
-    const spreadSheetId = "1SnjG8pGZHTnr_9wv0wJ9IR71MAfAwbNzm7ywd5CO6aM";
-    fetch(
-        `https://sheets.googleapis.com/v4/spreadsheets/${spreadSheetId}/values/eatdots!a2:c?key=${apiKey}`,
-        {
-            method: "GET",
-        }
-    )
-        .then((r) => r.json())
-        .then((data) => {
-            rankData = data.values.map((item) => item);
-        });
-    preloadIsRunning = false;
-}
 
 function setup() {
     // windowResized(); THIS IS CHEATING BRUV BSMAN
@@ -89,26 +66,10 @@ function setup() {
         newDot();
     }
 
-    input = createInput();
-    input.size(100);
-    button = createButton('submit');
-    placeNameInput();
-    input.hide();
-    button.hide();
-
     noCursor();
 }
 
 function draw() {
-    if (liveresultstimer > 180) {
-        loadLeads();
-        liveresultstimer = 0;
-    }
-    liveresultstimer++;
-    // nice, now leads need to not flash
-    // needs to store and display stored num
-    // update num dont preload each time
-
 
     background(8, 0, 28);
     densitydivider = map(density, 1, 10, 100, 8);
@@ -151,10 +112,8 @@ function draw() {
 
             // ask for name
             if (lead) {
-                takeName();
-
-                input.show();
-                button.show();
+                lead = false;
+                if (!theyCheated) lb.submit(score, frozedensity);
             }
         } else {
             if (paused) {
@@ -262,8 +221,6 @@ function draw() {
         theyCheated = true;
     }
 
-    if (showLeads) { showLeaderboard(); }
-
     if (lost) {
         // fill(0);
         // stroke(255);
@@ -277,7 +234,7 @@ function draw() {
     fill(255);
     stroke(0);
     strokeWeight(1);
-    if (!paused && !takingInput) circle(mouseX, mouseY, score + playersize);
+    if (!paused && !lb.busy) circle(mouseX, mouseY, score + playersize);
     strokeWeight(2);
 
     // was gonna be for the 3d coin
@@ -365,8 +322,8 @@ function reset() {
     noCursor();
 
     lead = true;
-    theyCheated = false;
-    showLeads = false;
+    theyCheated = cheat || colorcheat;
+    lb.hide();
     dots = [];
     score = 0;
     began = true;
@@ -387,18 +344,10 @@ function mousePressed() {
 }
 
 function keyPressed() {
-    if (takingInput) {
-        if (keyCode == ENTER) {
-            myInputEvent();
-        } else if (keyCode == 32) {
-            myInputEvent();
-            reset();
-        }
+    if (lb.busy) {
+        return;
     } else {
-        if (keyCode == 76) {
-            loadLeads();
-            showLeads = !showLeads;
-        } else if (keyCode == 77) {
+        if (keyCode == 77) {
             toggleMute();
         }
 
@@ -435,166 +384,12 @@ function windowResized() {
     fastspeed = width / 300;
     slowspeed = fastspeed / 4;
 
-    placeNameInput();
-    if (takingInput) {
-        input.show();
-        button.show();
-    } else {
-        input.hide();
-        button.hide();
-    }
     // var cnv = createCanvas(windowWidth, windowHeight - 2);
     // var cnvx = (windowWidth - width) / 2;
     // var cnvy = (windowHeight - height) / 2;
     // cnv.position(cnvx, cnvy);
 }
 
-
-//API append and board STUFF
-function showLeaderboard() {
-    sortLeads();
-    fill(0, 0, 255, 160);
-    if (preloadIsRunning) { fill(255); }
-    noStroke();
-    rectMode(CORNERS);
-    let leadsLeftX = pad + widthExtraPad;
-    rect(leadsLeftX, pad, width - pad - widthExtraPad, height - pad);
-
-    fill(255, 0, 0);
-    noStroke();
-    textSize(15);
-    textAlign(RIGHT, TOP)
-    text("live results", width - pad - widthExtraPad - 5, pad + 5);
-
-    stroke(0);
-    strokeWeight(3);
-    fill(255);
-    textSize(width / 23);
-
-    hadjust = 12;
-    let innerRectWid = (width - pad - widthExtraPad) - (20 + leadsLeftX);
-    let nameX = leadsLeftX + innerRectWid / 3;
-    let timeX = nameX * 2;
-
-    //col titles
-    textAlign(CENTER, CENTER);
-    text("name", nameX, 3 * pad + 2);
-    text("full score", timeX, 3 * pad + 2);
-
-    for (let i = 0; i < 10; i++) {
-        // numbers
-        textAlign(LEFT, CENTER);
-        text(i + 1 + ".", 10 + leadsLeftX, rowHeight(i));
-    }
-
-    // names
-    textAlign(CENTER, CENTER);
-    names.forEach((s, i) => {
-        text(s, nameX, rowHeight(i));
-    });
-
-    // times
-    scores.forEach((s, i) => {
-        text(s, timeX, rowHeight(i));
-    });
-
-    rectMode(CORNER);
-}
-
-function rowHeight(i) {
-    return 4 * pad + ((height - 4 * pad) / 11) * (i + 1);
-}
-
-function boardAppend() {
-    print(playername, score, density);
-    const id = "eatdotsin";
-    var url =
-        "https://script.google.com/macros/s/AKfycbz9qCkxXs1JQz-hy2mFBxBmsMyNQDzGC8ufKpFSxB93NBaBTTs-uX26HCb0nQKGORNa/exec" +
-        "?" +
-        id +
-        "&" +
-        playername +
-        "&" +
-        score +
-        "&" +
-        density;
-
-    // try {
-    httpDo(url);
-    // } catch {
-
-    // }
-
-}
-
-function sortLeads() {
-    scores = [];
-    names = [];
-    levels = [];
-    for (var row = 0; row < rankData.length; row++) {
-        for (var col = 0; col < rankData[0].length; col++) {
-            if (col == 1) {
-                const tempscore = rankData[row][col];
-                append(scores, tempscore);
-            } else if (col == 0) {
-                const tempname = rankData[row][col];
-                append(names, tempname);
-            } else {
-                const templevel = rankData[row][col];
-                append(levels, templevel);
-            }
-        }
-    }
-}
-
-function myInputEvent() {
-    playername = input.value();
-    if (playername.length > 20) {
-        // bad long playername bad, so far no problem
-    } else if (playername == "") {
-        playername = "anonymous";
-    }
-
-    if (!theyCheated) { boardAppend(); }
-
-    input.hide();
-    button.hide();
-    // }
-    //if (a instanceof String && !(a.equals(""))) {
-    //    playername = a;
-    //}
-
-    takingInput = false;
-    lead = false;
-}
-
-function takeName() {
-    takingInput = true;
-
-    fill(255, 255, 255, 240);
-    let nameWO2 = 100;
-    let nameHO2 = 50;
-    let woffset = 7;
-    let hoffset = -8;
-    rectMode(CORNERS);
-    rect(width / 2 - nameWO2 + woffset, height / 2 - nameHO2 + hoffset, width / 2 + nameWO2 + woffset, height / 2 + nameHO2 + hoffset);
-    // old way
-    // rect(5 * width / 12, 5 * height / 12, 7.21 * width / 12, 6.5 * height / 12);
-
-    textAlign(CENTER, CENTER);
-    textSize(30);
-    noStroke();
-    fill(0);
-    text("name?", width / 2, height / 2 - 25);
-
-    // TODO may need an option for not asking for a name every time
-    // must have record time button
-
-    // mouse press or enter -> myInputEvent()
-    button.mousePressed(myInputEvent);
-
-    rectMode(CORNER);
-}
 
 function toggleMute() {
     // todo if you want, fader m toggle situation
@@ -611,29 +406,13 @@ function toggleMute() {
     }
 }
 
-// this exists for a very important reason
-function loadLeads() {
-    preload();
-}
-
 // the throne
 function setDopeCanvas() {
     // resize instead of re-creating: createCanvas() again re-appends the canvas to <body>,
-    // which stacks it ON TOP of the name input → "name?" box with no textbox
+    // which stacks it ON TOP of the name input -> "name?" box with no textbox
     if (cnv) resizeCanvas(windowWidth - 2, windowHeight - 2);
     else cnv = createCanvas(windowWidth - 2, windowHeight - 2);
     cnvx = (windowWidth - width) / 2;
     cnvy = (windowHeight - height) / 2;
     cnv.position(cnvx, cnvy);
-}
-
-// keep name input centered on the canvas + always above it
-function placeNameInput() {
-    if (!input) return;
-    input.style('z-index', '10');
-    button.style('z-index', '10');
-    var x = cnvx + width / 2 - 60;
-    var y = cnvy + height / 2;
-    input.position(x, y);
-    button.position(x + input.width, y);
 }

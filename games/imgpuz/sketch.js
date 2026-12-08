@@ -15,6 +15,13 @@
   let solved = false, running = false, t0 = 0, elapsed = 0;
   const failed = new Set();
 
+  // sheet row: name, seconds, grid size. board shows the current grid size only
+  const lb = Leaderboard({
+    sheet: "imgpuzin", title: "Image Puzzle", order: "asc",
+    filter: r => +r[2] === N,
+    cols: [{ label: "size", value: r => r[2] + "\u00d7" + r[2] }, { label: "time", value: r => Leaderboard.time(r[1]) }],
+  });
+
   // ---------- images ----------
   function loadImg(url) {
     return new Promise((res, rej) => {
@@ -132,6 +139,7 @@
       solved = true;
       running = false;
       elapsed = performance.now() - t0;
+      setTimeout(() => lb.submit(Math.floor(elapsed) / 1000, N), 600);
     }
     updateStatus();
     draw();
@@ -205,7 +213,7 @@
   });
 
   document.addEventListener("keydown", ev => {
-    if ($("game").hidden || ev.target === gridInput || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+    if ($("game").hidden || lb.busy || ev.target === gridInput || ev.metaKey || ev.ctrlKey || ev.altKey) return;
     const r = (blank / N) | 0, q = blank % N;
     const k = ev.key.toLowerCase();
     let c = -1;

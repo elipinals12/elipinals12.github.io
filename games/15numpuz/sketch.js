@@ -16,39 +16,14 @@ var moveTimer = true;
 let timedecimal = 0;
 
 var lead = true;
-var playername = "anonymous";
-let rankData;
-let scores;
-let names;
-let takingInput = false;
-let input, button;
-let showLeads = false;
-let preloadIsRunning = false;
-let hadjust;
 let theyCheated;
-var pad = 20;
-var widthExtraPad = 100;
+const lb = Leaderboard({
+    sheet: "numberpuzzlein", title: "15 Puzzle", order: "asc",
+    cols: [{ label: "time", value: r => Leaderboard.time(r[1]) }],
+});
 
 var keydowntimer = 0;
 
-
-function preload() {
-    preloadIsRunning = true;
-    rankData = [];
-    const apiKey = "AIzaSyDiEtTNaLP4xCi30j1xYQS5bNYBwlXwJbA";
-    const spreadSheetId = "1SnjG8pGZHTnr_9wv0wJ9IR71MAfAwbNzm7ywd5CO6aM";
-    fetch(
-        `https://sheets.googleapis.com/v4/spreadsheets/${spreadSheetId}/values/numberpuzzle!a2:b?key=${apiKey}`,
-        {
-            method: "GET",
-        }
-    )
-        .then((r) => r.json())
-        .then((data) => {
-            rankData = data.values.map((item) => item);
-        });
-    preloadIsRunning = false;
-}
 
 function setup() {
     var cnv = createCanvas((window.innerHeight - 22) / 8 * 12, window.innerHeight - 22);
@@ -66,20 +41,11 @@ function setup() {
     append(pos, 0);
 
     mixit();
-
-    input = createInput();
-    input.size(100);
-    input.center();
-    input.position(input.x - 10, height / 2);
-    button = createButton('submit');
-    button.position(input.x + input.width, height / 2);
-    input.hide();
-    button.hide();
 }
 
 function draw() {
     if (/*keyIsDown(UP_ARROW) || keyIsDown(LEFT_ARROW) || keyIsDown(DOWN_ARROW) || keyIsDown(RIGHT_ARROW) || */
-    keyIsDown(32) && !takingInput) {
+    keyIsDown(32) && !lb.busy) {
         keydowntimer ++;
     } else {
         keydowntimer = 0;
@@ -170,7 +136,8 @@ function draw() {
 
         // ask for name
         if (lead) {
-            takeName();
+            lead = false;
+            if (!theyCheated) lb.submit(time);
         }
     } else if (posstring == reversewinstring && false) {
         // rotation not working :( ig todo
@@ -193,47 +160,11 @@ function draw() {
             winfadeint = 5;
         }
 
-        // ask for name
-        if (lead) {
-            takeName();
-        }
     } else {
         fader = 255;
         timefader = 255;
     }
 
-    if (showLeads) { showLeaderboard(); }
-}
-
-function takeName() {
-    takingInput = true;
-
-    fill(255, 255, 255, 240);
-    let nameWO2 = 100;
-    let nameHO2 = 50;
-    let woffset = 7;
-    let hoffset = -8;
-    rectMode(CORNERS);
-    rect(width / 2 - nameWO2 + woffset, height / 2 - nameHO2 + hoffset, width / 2 + nameWO2 + woffset, height / 2 + nameHO2 + hoffset);
-    // old way
-    // rect(5 * width / 12, 5 * height / 12, 7.21 * width / 12, 6.5 * height / 12);
-
-    textAlign(CENTER, CENTER);
-    textSize(30);
-    noStroke();
-    fill(0);
-    text("name?", width / 2, height / 2 - 25);
-
-    input.show();
-    button.show();
-
-    // TODO may need an option for not asking for a name every time
-    // must have record time button
-
-    // mouse press or enter -> myInputEvent()
-    button.mousePressed(myInputEvent);
-
-    rectMode(CORNER);
 }
 
 function swap(arr, a, b) {
@@ -304,7 +235,7 @@ function timer() {
 
     if (posstring != winstring && posstring != reversewinstring) {
         if (moveTimer) {
-            time = time + (1 / 60);
+            time = time + deltaTime / 1000;
             timedecimal = round(time * 100) - 100 * floor(round(time * 100) / 100);
         }
     } else {
@@ -316,16 +247,12 @@ function timer() {
 }
 
 function keyPressed() {
-    if (keyIsDown(17) && keyIsDown(67) && !takingInput) {
+    if (lb.busy) return;
+    if (keyIsDown(17) && keyIsDown(67)) {
         print("cheater! no lead");
         //moveTimer = !moveTimer;
         pos = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 0, 15];
         theyCheated = true;
-    } else if (keyCode == ENTER && takingInput) {
-        myInputEvent();
-    } else if (!takingInput && keyCode == 76) {
-        preload();
-        showLeads = !showLeads;
     } else {
         moveFromInput();
     }
@@ -335,7 +262,7 @@ function moveFromInput() {
     blank = pos.indexOf(0);
     var b;
 
-    if (keyIsPressed && !takingInput) {
+    if (keyIsPressed && !lb.busy) {
         if (keyCode == UP_ARROW) {
             b = blank + 4;
         } else if (keyCode == DOWN_ARROW) {
@@ -348,7 +275,7 @@ function moveFromInput() {
             time = 0;
             timefader = 255;
             lead = true;
-            showLeads = false;
+            theyCheated = false;
             mixit();
         }
 
@@ -359,113 +286,6 @@ function moveFromInput() {
 }
 
 function keyReleased() {
-}
-
-function showLeaderboard() {
-    sortLeads();
-    fill(0, 0, 255, 160);
-    if (preloadIsRunning) { fill(255); }
-    noStroke();
-    rectMode(CORNERS);
-    let leadsLeftX = pad + widthExtraPad;
-    rect(leadsLeftX, pad, width - pad - widthExtraPad, height - pad);
-
-    fill(255, 0, 0, timefader);
-    noStroke();
-    textSize(15);
-    textAlign(RIGHT, TOP)
-    text("live results", width - pad - widthExtraPad - 5, pad + 5);
-
-    stroke(0);
-    strokeWeight(3);
-    fill(255);
-    textSize(width / 23);
-
-    hadjust = 12;
-    let innerRectWid = (width - pad - widthExtraPad) - (20 + leadsLeftX);
-    let nameX = leadsLeftX + innerRectWid / 3;
-    let timeX = nameX * 2;
-
-    //col titles
-    textAlign(CENTER, CENTER);
-    text("name", nameX, 3 * pad);
-    text("time", timeX, 3 * pad);
-
-    for (let i = 0; i < 10; i++) {
-        // numbers
-        textAlign(LEFT, CENTER);
-        text(i + 1 + ".", 10 + leadsLeftX, rowHeight(i));
-    }
-
-    // names
-    textAlign(CENTER, CENTER);
-    names.forEach((s, i) => {
-        text(s, nameX, rowHeight(i));
-    });
-
-    // times
-    scores.forEach((s, i) => {
-        text(s, timeX, rowHeight(i));
-    });
-
-    rectMode(CORNER);
-}
-
-function rowHeight(i) {
-    return 4 * pad + ((height - 4 * pad) / 11) * (i + 1);
-}
-
-//API append STUFF
-
-function boardAppend() {
-    print(playername, time);
-    const id = "numberpuzzlein";
-    var url =
-        "https://script.google.com/macros/s/AKfycbz9qCkxXs1JQz-hy2mFBxBmsMyNQDzGC8ufKpFSxB93NBaBTTs-uX26HCb0nQKGORNa/exec" +
-        "?" +
-        id +
-        "&" +
-        playername +
-        "&" +
-        time;
-    httpDo(url);
-}
-
-function sortLeads() {
-    scores = [];
-    names = [];
-    for (var row = 0; row < rankData.length; row++) {
-        for (var col = 0; col < rankData[0].length; col++) {
-            if (col % 2 != 0) {
-                const tempscore = rankData[row][col];
-                append(scores, tempscore);
-            } else {
-                const tempname = rankData[row][col];
-                append(names, tempname);
-            }
-        }
-    }
-}
-
-function myInputEvent() {
-    playername = input.value();
-    if (playername.length > 20) {
-        // bad long playername bad, so far no problem
-    } else if (playername == "") {
-        playername = "anonymous";
-    }
-
-    if (!theyCheated) { boardAppend(); }
-
-    input.hide();
-    button.hide();
-    // }
-    //if (a instanceof String && !(a.equals(""))) {
-    //    playername = a;
-    //}
-
-    takingInput = false;
-    lead = false;
 }
 
 function windowResized() {

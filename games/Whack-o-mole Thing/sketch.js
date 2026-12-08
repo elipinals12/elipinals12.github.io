@@ -13,6 +13,8 @@ var level = {
 var times = [85, 70, 65, 55, 45, 40, 35, 30, 25, 22, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
 var score = 0;
 var cheat = false;
+var lead = true;
+const lb = Leaderboard({ sheet: "whackin", title: "Whack-o-mole" });
 //TODO: Dim each square slowly like every click
 
 function setup() {
@@ -93,11 +95,17 @@ function draw() {
 
         textSize(25);
         text("Press any key to reset", width / 2, (height / 2) + 140)
+
+        if (lead) {
+            lead = false;
+            if (!cheat) lb.submit(points);
+        }
     }
 }
 
 // On click
 function mousePressed() {
+    if (lb.busy || miss >= 10) return;
     if ((mouseX >= posx) && (mouseX < (posx + 100)) && (mouseY >= posy) && (mouseY < (posy + 100))) {
         xposs.push(posx);
         yposs.push(posy);
@@ -114,6 +122,7 @@ function mousePressed() {
 
 // On key press
 function keyPressed() {
+    if (lb.busy) return;
     if (miss >= 10) {
         reset();
     }
@@ -134,5 +143,6 @@ function reset() {
     score = 0;
     miss = 0;
     points = 0;
+    lead = true;
     backFill.clear();
 }

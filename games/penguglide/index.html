@@ -60,6 +60,7 @@ button.go:active { transform: translateY(3px); box-shadow: 0 2px 0 #2438b8; }
 #pus div { background: rgba(255,255,255,.75); border-radius: 10px; padding: 3px 10px; font-weight: 700; font-size: 16px; text-shadow: none; }
 body.shot #toast, body.shot #big, body.shot #spinNum, body.shot #flash, body.shot .hud, body.shot #corner, body.shot #back, body.shot .overlay { display: none !important; }
 </style>
+<script src="../leaderboard.js"></script>
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -78,7 +79,7 @@ body.shot #toast, body.shot #big, body.shot #spinNum, body.shot #flash, body.sho
 <div id="big"></div>
 <a id="back" href="../index.html" title="back to games">🠔</a>
 <div id="toast"></div>
-<div id="corner"><button id="musicBtn" title="next track (N)">🎵</button><button id="muteBtn" title="sound: all / sfx only / off (M)">🔊</button><button id="pauseBtn" title="pause (P)">⏸</button></div>
+<div id="corner"><button id="lbBtn" title="leaderboard (L)">🏆</button><button id="musicBtn" title="next track (N)">🎵</button><button id="muteBtn" title="sound: all / sfx only / off (M)">🔊</button><button id="pauseBtn" title="pause (P)">⏸</button></div>
 
 <div id="menu" class="overlay show"><div class="card">
   <h1>Pengu <span>Glide</span></h1>
@@ -877,6 +878,13 @@ function animate(dt) {
   if (ph !== puHtml) { $('pus').innerHTML = ph; puHtml = ph; }
 }
 
+const lb = Leaderboard({
+  sheet: 'penguglidein', title: 'Pengu Glide', button: false,
+  cols: [{ label: 'score', value: r => (+r[1]).toLocaleString() }, { label: 'dist', value: r => r[2] == null || r[2] === '' ? '' : r[2] + ' m' }],
+  onShow: () => { for (const k in keys) keys[k] = false; if (state === 'play') togglePause(); },
+});
+$('lbBtn').addEventListener('click', e => { e.currentTarget.blur(); lb.toggle(); });
+
 function gameOver() {
   state = 'over';
   const s = Math.floor(score), nb = s > best;
@@ -886,6 +894,7 @@ function gameOver() {
   $('newBest').style.display = nb ? 'block' : 'none'; $('bestMenu').textContent = best;
   $('combo').style.opacity = 0; hideSpinNum();
   show('over');
+  if (!SHOT && s > 0) lb.submit(s, Math.floor(dist));
 }
 
 function loop(now) {

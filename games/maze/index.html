@@ -1,31 +1,50 @@
 <!DOCTYPE html>
 <html oncontextmenu="return false;">
   <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Maze Maker</title>
     <link rel="icon" href="../../ref/Disc_Plain_blue_dark.png">
-    <link rel="stylesheet" type="text/css" href="../style.css">
     <style>
+      *, *::before, *::after { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; background: #262626; color: #ddd;
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+      body { overflow: hidden; overscroll-behavior: none; display: flex; flex-direction: column;
+        align-items: center; height: 100vh; height: 100dvh;
+        padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom)); gap: 8px; }
+      #hud { flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; }
       #timer {
-        position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
-        font-family: 'Courier New', monospace; font-size: 28px; color: #0f0;
-        background: rgba(0,0,0,0.7); padding: 10px 25px; border-radius: 8px;
-        border: 2px solid #0f0; display: none; z-index: 100;
+        font-family: ui-monospace, "SF Mono", Menlo, Consolas, "Courier New", monospace;
+        font-variant-numeric: tabular-nums; font-size: clamp(20px, 5vw, 28px); line-height: 1.2;
+        color: #0f0; background: rgba(0,0,0,0.7); padding: 6px 20px; border-radius: 8px;
+        border: 2px solid #0f0; white-space: nowrap;
       }
+      #timer.idle { color: #6a6; border-color: #3a3; }
       #timer.flash { animation: flash 0.5s ease-in-out infinite; }
       @keyframes flash { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
-      #status { 
-        position: fixed; top: 70px; left: 50%; transform: translateX(-50%);
-        font-family: sans-serif; font-size: 14px; color: #aaa; display: none; 
-      }
+      #status { font-size: clamp(13px, 3.5vw, 15px); color: #aaa; text-align: center; min-height: 1.3em; line-height: 1.3; }
+      #btns { display: flex; gap: 8px; }
+      #btns button { font: inherit; font-size: 14px; padding: 5px 14px; border-radius: 6px; border: 1px solid #555;
+        background: #333; color: #fff; cursor: pointer; }
+      #btns button:hover { background: #444; }
+      #wrap { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; }
+      #wrap canvas { display: block; touch-action: none; -webkit-user-select: none; user-select: none; }
     </style>
     <script src="p5.js"></script>
-    <script src="p5.dom.js"></script>
-    <script src="p5.sound.js"></script>
+    <script src="../leaderboard.js"></script>
     <script src="maker.js"></script>
     <script src="sketch.js"></script>
   </head>
-  <body bgcolor=#262626>
-    <div id="timer">00:00.000</div>
-    <div id="status">Cross the green line to start!</div>
+  <body>
+    <div id="hud">
+      <div id="timer" class="idle">00:00.000</div>
+      <div id="status">building maze…</div>
+      <div id="btns">
+        <button id="restartBtn">restart (R)</button>
+        <button id="newBtn">new maze</button>
+      </div>
+    </div>
+    <div id="wrap"></div>
   </body>
 </html>

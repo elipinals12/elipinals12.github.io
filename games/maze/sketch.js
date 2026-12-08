@@ -18,12 +18,28 @@ var timerRunning = false;
 var mazeGenerated = false;
 var solved = false;
 var timerStarted = false;
+var lead = true;
+
+var timerEl, statusEl, wrapEl, cnv;
+var lastShown = "";
+
+const lb = Leaderboard({
+    sheet: "mazein", title: "Maze", order: "asc",
+    cols: [{ label: "time", value: r => Leaderboard.time(r[1], 3) }],
+});
+
+const MSG_START = "Move onto the green line (top left) to start. Touch a wall = restart.";
 
 function setup() {
-    var cnv = createCanvas(600, 600);
-    var x = (windowWidth - width) / 2;
-    var y = ((windowHeight - height) / 2);
-    cnv.position(x, y);
+    timerEl = document.getElementById('timer');
+    statusEl = document.getElementById('status');
+    wrapEl = document.getElementById('wrap');
+
+    pixelDensity(1);
+    // canvas stays 600x600 inside, css scales it to fit (p5 maps mouse/touch coords back)
+    cnv = createCanvas(600, 600);
+    cnv.parent(wrapEl);
+    fitCanvas();
 
     tcols = floor(width / wid);
     trows = floor(height / wid);
@@ -37,47 +53,64 @@ function setup() {
 
     current = grid[0];
     background(35, 5, 255);
-    pixelDensity(1);
+
+    document.getElementById('restartBtn').onclick = function () { resetMarker(); this.blur(); };
+    document.getElementById('newBtn').onclick = function () { location.reload(); };
+}
+
+function fitCanvas() {
+    var s = Math.max(100, Math.min(wrapEl.clientWidth, wrapEl.clientHeight, 600));
+    cnv.elt.style.width = s + 'px';
+    cnv.elt.style.height = s + 'px';
+}
+
+function windowResized() {
+    fitCanvas();
 }
 
 function formatTime(ms) {
+    ms = Math.max(0, Math.floor(ms));
     var mins = Math.floor(ms / 60000);
     var secs = Math.floor((ms % 60000) / 1000);
     var millis = ms % 1000;
-    return String(mins).padStart(2, '0') + ':' + 
-           String(secs).padStart(2, '0') + '.' + 
-           String(millis).padStart(3, '0');
+    return String(mins).padStart(2, '0') + ':' +
+        String(secs).padStart(2, '0') + '.' +
+        String(millis).padStart(3, '0');
 }
 
 function updateTimer() {
-    var timerEl = document.getElementById('timer');
     if (timerRunning) {
-        timerElapsed = millis() - timerStart;
+        timerElapsed = performance.now() - timerStart;
     }
-    timerEl.textContent = formatTime(timerElapsed);
+    var t = formatTime(timerElapsed);
+    if (t !== lastShown) {
+        timerEl.textContent = t;
+        lastShown = t;
+    }
+}
+
+function setStatus(s) {
+    if (statusEl.textContent !== s) statusEl.textContent = s;
 }
 
 function isOnStartGreen() {
     // Start line: top-left green line from (0,0) to (wid,0)
-    return mouseY >= 0 && mouseY <= 8 && mouseX >= 0 && mouseX <= wid;
+    return mouseY >= 0 && mouseY <= 10 && mouseX >= 0 && mouseX <= wid;
 }
 
 function isOnEndGreen() {
     // End line: bottom-right green line from (width-wid, height) to (width, height)
-    return mouseY >= height - 8 && mouseX >= width - wid && mouseX <= width;
+    return mouseY >= height - 10 && mouseX >= width - wid && mouseX <= width;
 }
 
 function draw() {
-    loadPixels();
-    updatePixels();
-
     strokeCap(SQUARE);
     strokeWeight(1);
 
     wikiSteps();
 
     // Clear with R key
-    if (keyIsPressed && keyCode == 82) {
+    if (keyIsPressed && (key == 'r' || key == 'R') && !lb.busy) {
         resetMarker();
     }
 
@@ -96,26 +129,32 @@ function draw() {
     line(0, 0, 0, height);
 
     // Timer and game logic (only after maze is generated)
-    if (mazeGenerated && !solved) {
+    if (mazeGenerated && !solved && !lb.busy) {
         // Check for start
         if (!timerStarted && isOnStartGreen()) {
             timerStarted = true;
             timerRunning = true;
-            timerStart = millis();
+            timerStart = performance.now();
             timerElapsed = 0;
-            document.getElementById('status').textContent = 'Go! Reach the green exit!';
+            timerEl.classList.remove('idle');
+            setStatus('Go! Reach the green exit (bottom right)!');
         }
 
         // Check for finish
         if (timerStarted && isOnEndGreen()) {
             solved = true;
             timerRunning = false;
-            document.getElementById('timer').classList.add('flash');
-            document.getElementById('status').textContent = '🎉 SOLVED! Press R to restart';
+            timerElapsed = performance.now() - timerStart;
+            timerEl.classList.add('flash');
+            setStatus('\ud83c\udf89 SOLVED! R to restart');
+            if (lead) {
+                lead = false;
+                lb.submit(Math.floor(timerElapsed) / 1000);
+            }
         }
 
         // Check for wall hit (black pixels)
-        if (timerStarted) {
+        if (timerStarted && !solved) {
             let colAr = get(mouseX, mouseY);
             if (colAr[1] < 30 && colAr[2] < 215) {
                 resetMarker();
@@ -124,7 +163,7 @@ function draw() {
     }
 
     // Draw path (only after timer started)
-    if (timerStarted) {
+    if (timerStarted && !solved) {
         append(mx, mouseX);
         append(my, mouseY);
     }
@@ -141,22 +180,17 @@ function draw() {
 function resetMarker() {
     mx = [];
     my = [];
-    
-    if (!solved) {
-        timerRunning = false;
-        timerStarted = false;
-        timerElapsed = 0;
-        document.getElementById('timer').classList.remove('flash');
-        if (mazeGenerated) {
-            document.getElementById('status').textContent = 'Cross the green line to start!';
-        }
-    } else {
-        // Full reset after solving
-        solved = false;
-        timerRunning = false;
-        timerStarted = false;
-        timerElapsed = 0;
-        document.getElementById('timer').classList.remove('flash');
-        document.getElementById('status').textContent = 'Cross the green line to start!';
-    }
+    solved = false;
+    lead = true;
+    timerRunning = false;
+    timerStarted = false;
+    timerElapsed = 0;
+    timerEl.classList.remove('flash');
+    timerEl.classList.add('idle');
+    setStatus(mazeGenerated ? MSG_START : 'building maze\u2026');
+}
+
+// called by maker.js when the maze finishes generating
+function onMazeReady() {
+    setStatus(MSG_START);
 }

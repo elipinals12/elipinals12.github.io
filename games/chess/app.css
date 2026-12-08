@@ -268,3 +268,8 @@ h4 { margin: 16px 0 8px; font-size: 12px; text-transform: uppercase; letter-spac
 }
 .seg button .sub { display: block; font-size: 12px; font-weight: 500; opacity: .75; margin-top: 2px; }
 .tabs button { font-size: 14px; }
+.ib.arm { width: auto; padding: 0 9px; font-size: 13px; font-weight: 800; background: var(--chk) !important; color: #fff; }
+.bar { gap: 6px; }
+.bar .who { margin-right: 4px; }
+#modalBox.menu h4:first-of-type { margin-top: 6px; }
+@media (max-width: 380px) { .bar .ib { width: 34px; } .nm { max-width: 6em; } }

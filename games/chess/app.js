@@ -217,6 +217,8 @@ function playerTotal(c) {
   return s;
 }
 const ICON = {
+  undo: '<svg viewBox="0 0 24 24" fill="none"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14"/></svg>',
   menu: '<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
   first: '<svg viewBox="0 0 24 24"><path d="M6 5v14M18 5l-9 7 9 7z"/></svg>',
   prev: '<svg viewBox="0 0 24 24"><path d="M16 5l-9 7 9 7z"/></svg>',
@@ -235,6 +237,8 @@ function renderBars() {
     el.innerHTML = `<div class="who"><i class="dot ${c}"></i><span class="nm">${esc(nameOf(c))}</span></div>
       <div class="caps">${capsHTML(c, m.cnt, m.score)}</div>
       ${S.timers ? `<div class="clock"><b class="turnT">${active ? fmtClock(turnMs) : ''}</b><small>${fmtClock(playerTotal(c) + turnMs)}</small></div>` : ''}
+      ${!result && nPly() ? `<button class="ib" data-act="undo" aria-label="take back">${ICON.undo}</button>` : ''}
+      <button class="ib" data-act="new" aria-label="new game" ${nPly() && !result ? 'data-confirm="new?"' : ''}>${ICON.plus}</button>
       <button class="ib" data-act="menu" data-side="${isTop ? 'top' : 'bot'}" aria-label="menu">${ICON.menu}</button>`;
     el._c = c;
   }
@@ -497,19 +501,10 @@ function showMenu(fromTop) {
   const flip = fromTop && S.layout === 'face';
   const n = nPly(), L = live();
   const b = (act, label, extra = '') => `<button class="mi" data-act="${act}" ${extra}>${label}</button>`;
-  let h = `<div class="mhead"><b>chess</b><button class="x" data-act="close">✕</button></div><div class="mgrid">`;
-  h += b('new', 'New game', n && !result ? 'data-confirm="Tap again: new game"' : '');
-  if (L && n) h += b('undo', 'Take back');
-  if (n) h += b('review', result ? 'Review' : 'Move list');
-  if (n) h += b('stats', 'Move times');
-  if (n) h += b('export', 'Export PGN');
-  h += b('custom', 'Customize');
-  h += b('view', 'View: ' + LAYOUTS[S.layout]);
-  h += b('flip', 'Flip board');
-  h += b('past', 'Past games');
-  h += b('help', 'How to play');
-  if (document.fullscreenEnabled) h += b('fs', document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen');
-  h += '</div>';
+  let h = `<div class="mhead"><b>chess</b><button class="x" data-act="close">✕</button></div>`;
+  if (n) { h += '<h4>Game</h4><div class="mgrid">' + b('review', result ? 'Review' : 'Move list') + b('stats', 'Move times') + b('export', 'Export PGN') + b('past', 'Past games') + '</div>'; }
+  h += '<h4>App</h4><div class="mgrid">' + b('custom', 'Customize') + b('help', 'How to play') + (n ? '' : b('past', 'Past games'))
+    + (document.fullscreenEnabled ? b('fs', document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen') : '') + '</div>';
   if (L && n) {
     h += `<div class="mgrid danger">${b('draw', 'Agree draw', 'data-confirm="Tap again: draw"')}${b('resignW', esc(nameOf('w')) + ' resigns', 'data-confirm="Tap again to resign"')}${b('resignB', esc(nameOf('b')) + ' resigns', 'data-confirm="Tap again to resign"')}</div>`;
   }
@@ -636,6 +631,7 @@ function showCustom(flip) {
     h += tog('shadow', 'Piece shadow');
   } else if (cTab === 'view') {
     h += '<h4>View</h4><div class="seg col">' + Object.entries(LAYOUTS).map(([k, n]) => `<button data-act="set" data-k="layout" data-v="${k}" class="${S.layout === k ? 'on' : ''}">${n}<small class="sub">${LAYOUT_HINT[k]}</small></button>`).join('') + '</div>';
+    h += `<button class="mi" data-act="flip">Flip board</button>`;
   } else if (cTab === 'bg') {
     h += '<div class="swgrid">' + Object.entries(BGS).map(([k, [n, css]]) => sw('bg', k, `<i class="bgs" style="background:${css}"></i>`, n)).join('') + '</div>';
   } else {
@@ -692,7 +688,7 @@ const actions = {
   export: () => showExport(),
   custom: () => showCustom(modalFlip),
   view: el => { const ks = Object.keys(LAYOUTS); S.layout = ks[(ks.indexOf(S.layout) + 1) % ks.length]; saveS(); render(); el.textContent = 'View: ' + LAYOUTS[S.layout]; },
-  flip: () => { manualFlip = !manualFlip; closeModal(); render(); },
+  flip: () => { manualFlip = !manualFlip; render(); },
   past: showPast,
   help: showHelp,
   fs: () => { closeModal(); document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); },
@@ -735,8 +731,8 @@ document.addEventListener('click', e => {
   const act = el.dataset.act;
   if (act === 'toggle' || act === 'pgnTimes') return; // handled on change
   if (el.dataset.confirm && !el.classList.contains('arm')) {
-    el.classList.add('arm'); el._lbl = el.textContent; el.textContent = el.dataset.confirm;
-    setTimeout(() => { if (el.isConnected) { el.classList.remove('arm'); el.textContent = el._lbl; } }, 2500);
+    el.classList.add('arm'); el._lbl = el.innerHTML; el.textContent = el.dataset.confirm;
+    setTimeout(() => { if (el.isConnected) { el.classList.remove('arm'); el.innerHTML = el._lbl; } }, 2500);
     return;
   }
   if (actions[act]) actions[act](el, e);

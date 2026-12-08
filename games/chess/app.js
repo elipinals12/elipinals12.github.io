@@ -29,7 +29,8 @@ const BGS = {
   mist: ['Mist', 'linear-gradient(160deg,#c9d1ea,#e7dff3)'], cream: ['Cream', '#e9e3d6'],
 };
 const FINISHES = { flat: 'Flat', glossy: 'Glossy', grain: 'Grain', inset: 'Inset' };
-const LAYOUTS = { face: 'Face to face', white: 'White at bottom', rotate: 'Rotate each turn' };
+const LAYOUTS = { face: 'Face to face', white: 'All facing down', rotate: 'Flip each turn' };
+const LAYOUT_HINT = { face: 'phone flat between you; each side\'s pieces face its player', white: 'one viewpoint, White at the bottom', rotate: 'board turns to whoever is moving' };
 const coarse = matchMedia('(pointer:coarse)').matches;
 const DEFAULTS = {
   board: 'midnight', pieces: 'classic', palette: 'crisp', bg: 'nebula', finish: 'flat', rounded: true, coords: true,
@@ -503,6 +504,7 @@ function showMenu(fromTop) {
   if (n) h += b('stats', 'Move times');
   if (n) h += b('export', 'Export PGN');
   h += b('custom', 'Customize');
+  h += b('view', 'View: ' + LAYOUTS[S.layout]);
   h += b('flip', 'Flip board');
   h += b('past', 'Past games');
   h += b('help', 'How to play');
@@ -605,7 +607,7 @@ function loadPast(i) {
 }
 
 // ---------- customize ----------
-let cTab = 'board';
+let cTab = 'view';
 const SAMPLE = (() => { const c = new Chess('r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R w KQkq - 0 1'); return c.board; })();
 function miniBoard(board, extraCls = '') {
   let h = `<div class="mini ${extraCls}">`;
@@ -617,7 +619,7 @@ function miniBoard(board, extraCls = '') {
 }
 function showCustom(flip) {
   if (flip !== undefined) showCustom.flip = flip;
-  const tabs = { board: 'Board', pieces: 'Pieces', bg: 'Background', play: 'Play' };
+  const tabs = { view: 'View', board: 'Board', pieces: 'Pieces', bg: 'Background', play: 'Play' };
   let h = `<div class="mhead"><b>Customize</b><button class="x" data-act="close">✕</button></div>
     <div class="cprev">${miniBoard(SAMPLE, 'fin-' + S.finish + (S.rounded ? ' rounded' : '') + (S.shadow ? ' shadow' : ''))}</div>
     <div class="tabs">${Object.entries(tabs).map(([k, v]) => `<button data-act="ctab" data-t="${k}" class="${cTab === k ? 'on' : ''}">${v}</button>`).join('')}</div><div class="cbody">`;
@@ -632,11 +634,11 @@ function showCustom(flip) {
     h += '<h4>Colors</h4><div class="swgrid">' + Object.entries(PALETTES).map(([k, p]) => sw('palette', k, `<i class="pp" style="--l:${b[1]};--d:${b[2]}"><i>${pieceSVG(S.pieces, k, 'K')}</i><i>${pieceSVG(S.pieces, k, 'k')}</i></i>`, p.name)).join('') + '</div>';
     h += `<h4>Size</h4><div class="seg">${[80, 86, 92, 98].map(v => `<button data-act="set" data-k="pscale" data-v="${v}" class="${+S.pscale === v ? 'on' : ''}">${{ 80: 'S', 86: 'M', 92: 'L', 98: 'XL' }[v]}</button>`).join('')}</div>`;
     h += tog('shadow', 'Piece shadow');
+  } else if (cTab === 'view') {
+    h += '<h4>View</h4><div class="seg col">' + Object.entries(LAYOUTS).map(([k, n]) => `<button data-act="set" data-k="layout" data-v="${k}" class="${S.layout === k ? 'on' : ''}">${n}<small class="sub">${LAYOUT_HINT[k]}</small></button>`).join('') + '</div>';
   } else if (cTab === 'bg') {
     h += '<div class="swgrid">' + Object.entries(BGS).map(([k, [n, css]]) => sw('bg', k, `<i class="bgs" style="background:${css}"></i>`, n)).join('') + '</div>';
   } else {
-    h += '<h4>Seating</h4><div class="seg col">' + Object.entries(LAYOUTS).map(([k, n]) => `<button data-act="set" data-k="layout" data-v="${k}" class="${S.layout === k ? 'on' : ''}">${n}</button>`).join('') + '</div>';
-    h += '<p class="hint">face to face: phone flat between you, each side\'s pieces face its player</p>';
     h += tog('sound', 'Sounds') + tog('anim', 'Animations') + tog('timers', 'Move timers');
     h += `<h4>Players</h4><div class="names"><label><i class="dot w"></i><input data-name="wName" value="${esc(S.wName)}" maxlength="24"></label><label><i class="dot b"></i><input data-name="bName" value="${esc(S.bName)}" maxlength="24"></label></div>`;
     h += `<button class="mi" data-act="resetTheme" data-confirm="Tap again to reset">Reset all to default</button>`;
@@ -689,6 +691,7 @@ const actions = {
   stats: showStats,
   export: () => showExport(),
   custom: () => showCustom(modalFlip),
+  view: el => { const ks = Object.keys(LAYOUTS); S.layout = ks[(ks.indexOf(S.layout) + 1) % ks.length]; saveS(); render(); el.textContent = 'View: ' + LAYOUTS[S.layout]; },
   flip: () => { manualFlip = !manualFlip; closeModal(); render(); },
   past: showPast,
   help: showHelp,

@@ -266,3 +266,5 @@ h4 { margin: 16px 0 8px; font-size: 12px; text-transform: uppercase; letter-spac
   .clock b { font-size: 15px; }
   .ib { width: 34px; height: 34px; }
 }
+.seg button .sub { display: block; font-size: 12px; font-weight: 500; opacity: .75; margin-top: 2px; }
+.tabs button { font-size: 14px; }

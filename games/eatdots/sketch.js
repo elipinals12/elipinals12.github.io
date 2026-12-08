@@ -37,6 +37,7 @@ var lead = true;
 // sheet row: name, score, level -> ranked by score x level
 const lb = Leaderboard({
     sheet: "eatdotsin", title: "Eat Dots",
+    buttonCss: "top:12px;bottom:auto",
     rank: r => r[1] * r[2],
     cols: [{ label: "full score", value: r => r[1] + "\u00d7" + r[2] + "=" + r[1] * r[2] }],
 });
@@ -179,6 +180,9 @@ function draw() {
         textAlign(CENTER, CENTER);
         text("Eat to grow", width / 2, (height / 2) - height / 12);
         text("Space to start", width / 2, (height / 2) + height / 12);
+        textSize(min(28, width / 30));
+        fill(200);
+        text("move the mouse to eat smaller dots, don't touch bigger ones \u00b7 L: leaderboard", width / 2, (height / 2) + height / 4);
         //textSize(150);
         // pause is cheating!
         // text("Click to pause", width / 2, (height / 2));

@@ -73,6 +73,11 @@ function draw() {
     textAlign(RIGHT);
     text("Misses: " + miss + "/10", width - 50, 75)
 
+    fill(160);
+    textAlign(LEFT, BOTTOM);
+    textSize(18);
+    text("click the orange squares \u00b7 10 misses = game over \u00b7 L: leaderboard", 20, height - 15);
+
     // Game over
     if (miss >= 10) {
         background(0);

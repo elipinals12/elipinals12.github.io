@@ -28,7 +28,7 @@ const lb = Leaderboard({
     cols: [{ label: "time", value: r => Leaderboard.time(r[1], 3) }],
 });
 
-const MSG_START = "Go! Drag from green start (top left) to green exit (bottom right), don't touch walls";
+const MSG_START = "Go! Drag from green start (top left) to green exit (bottom right), don't touch walls \u00b7 L: leaderboard";
 
 function setup() {
     timerEl = document.getElementById('timer');

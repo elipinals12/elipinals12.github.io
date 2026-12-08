@@ -57,6 +57,9 @@ function draw() {
         fill(200, 60, 200);
         if (redFont) { fill(255, 0, 0); }
         text("Click to Go", width / 2, 3 * height / 4);
+        textSize(min(26, width / 32));
+        fill(180);
+        text("move the mouse, dodge the squares (touching shrinks you), survive as long as you can \u00b7 L: leaderboard", width / 2, 7 * height / 8);
     } else {
         if (int(moused) > 0) {
             for (let i = 0; i < grounds.length; i++) {

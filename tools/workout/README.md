@@ -18,7 +18,7 @@ Exercise content (moves, steps, cues, targets) lives in `data.js` and is not rep
 | `img/` | 2-frame demo photos (`Name_0.jpg`, `Name_1.jpg`), credits in `img/CREDITS.md` |
 | `legacy/` | the old regimen page and p5 timer, kept for reference |
 
-Script order matters: `body.js` → `legacy.js` → `data.js` → `app.js`, all plain globals.
+Script order: `data.js` → `body.js` → `legacy.js` → `app.js`, all plain globals (`app.js` last).
 
 ## Data model
 

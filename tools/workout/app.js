@@ -7,7 +7,9 @@ const $ = (s, r=document) => r.querySelector(s);
 const $$ = (s, r=document) => [...r.querySelectorAll(s)];
 const esc = s => String(s??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ymd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-const today = () => ymd(new Date());
+// a day ends at 4am, not midnight: late-night sessions count for the night they belong to
+const DAY_CUT_H = 4;
+const today = () => ymd(new Date(Date.now() - DAY_CUT_H * 36e5));
 const pdate = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
 const addDays = (s, n) => { const d = pdate(s); d.setDate(d.getDate()+n); return ymd(d); };
 const dayDiff = (a, b) => Math.round((pdate(b) - pdate(a)) / 864e5);

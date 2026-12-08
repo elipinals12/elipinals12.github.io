@@ -553,4 +553,38 @@ const STRETCHES = [
 const STR = Object.fromEntries(STRETCHES.map(s=>[s.id,s]));
 STR.pigeon.img = 'wg_pigeon-stretch';
 
-const GIFS = {}; // move/stretch name → ExerciseDB gif id
+// move/stretch name → ExerciseDB gif id (hotlinked from static.exercisedb.dev; photo shows if it fails)
+const GIFS = {
+  "wall push-ups":'LEH9jxP', "incline push-ups (table)":'B1EVP9F', "knee push-ups":'ZOuKWir', "push-ups":'I4hDWkc',
+  "archer push-ups":'A9qxk2F', "one-arm push-ups":'MUic5zN', "reverse-grip incline push-ups":'XaaRnRn', "low decline push-ups":'i5cEhka',
+  "decline push-ups (chair)":'i5cEhka', "decline push-ups":'i5cEhka', "high decline push-ups":'i5cEhka', "bench dips, knees bent":'RrLske5',
+  "bench dips, legs straight":'9RT8oQW', "feet-up bench dips":'9ZGnq1w', "slow feet-up bench dips":'9ZGnq1w', "chair parallel dips":'9WTm7dq',
+  "wall handstand push-ups":'rQxwMxO', "deficit wall handstand push-ups":'rQxwMxO', "freestanding handstand push-up negatives":'rQxwMxO', "freestanding handstand push-ups":'rQxwMxO',
+  "water-bottle lateral raises":'DsgkuIt', "lean-away bottle lateral raise":'n5cWCsI', "close-grip incline push-ups":'1YB40kg', "knee diamond push-ups":'v3vLFW0',
+  "diamond push-ups":'soIB2rj', "table skull crushers":'s0HKO2I', "wall scapular push-ups":'GdMa1ET', "knee scapular push-ups":'gMyx3Qn',
+  "scapular push-ups":'gMyx3Qn', "push-up plus":'pvBMLHA', "wrist circles & rocks":'2zNKRUB', "crow pose":'rQhGcin',
+  "freestanding handstand":'XooAdhl', "planche lean":'LYJodFS', "straddle planche":'BL3GHeY', "full planche":'YZ4961r',
+  "planche push-ups":'gw9PqGk', "door frame rows":'wd4ds3s', "towel door rows":'uTv34oq', "table rows, knees bent":'VPPtusI',
+  "table rows":'1YUWDNZ', "feet-up table rows":'Mxa7Cr8', "wide table rows to sternum":'1YUWDNZ', "feet-up wide table rows":'Mxa7Cr8',
+  "scapular pulls":'uTBt1HV', "feet-assisted pull-ups":'f4xtKBj', "pull-ups":'lBDjFxJ', "pull-up negatives":'lBDjFxJ',
+  "archer pull-ups":'72BC5Za', "one-arm negatives":'HjdqmZa', "one-arm pull-ups":'HjdqmZa', "straight bar dips":'LQFOrMn',
+  "muscle-ups":'yJUHKTn', "strict muscle-ups":'yJUHKTn', "muscle-up negatives":'yJUHKTn', "jumping muscle-ups":'yJUHKTn',
+  "full front lever":'PkCN2lv', "straddle front lever":'PkCN2lv', "skin the cat":'MSfvriJ', "full back lever":'GaSzzuh',
+  "straddle back lever":'GaSzzuh', "hanging knee raises":'03lzqwk', "hanging tuck raises":'03lzqwk', "hanging leg raises":'I3tsCnC',
+  "toes-to-bar":'gdPIyyO', "human flag":'pQ0Mx1Z', "straddle human flag":'pQ0Mx1Z', "bed-edge back extensions":'zhMwOwE',
+  "back extensions, 3s hold":'zhMwOwE', "crunches":'TFqbd8t', "reverse crunches":'nCU1Ekp', "lying leg raises":'WhuFnR7',
+  "V-ups":'mbkgB44', "towel body saws":'XeMvLgE', "side plank":'RKjH6Lt', "star side plank":'VO2qeJg',
+  "bicycle crunches":'1ZFqTDN', "Russian twists":'XVDdcoj', "bent-knee windshield wipers":'6sYyrRX', "windshield wipers":'UGhRD1A',
+  "dead bugs":'iny3m5y', "seated knee tucks":'OyoZ3Pu', "seated straight-leg lifts":'Hgs6Nl1', "L-sit":'UpWmA5E',
+  "V-sit":'ZuXu4Eq', "bodyweight squats":'6YUfHPL', "split squats":'9E25EOx', "pistol squats":'nqs5HGV',
+  "walking lunges":'IZVHb27', "jumping lunges":'PM1PZjg', "glute bridges":'u0cNiij', "single-leg glute bridges":'rmEukuS',
+  "Nordic curl negatives":'ZSY3MsL', "Nordic curls":'ZSY3MsL', "side-lying adductor raises":'c8f5cSY', "side-lying leg raises":'7WaDzyL',
+  "side plank leg raises":'VO2qeJg', "floor calf raises":'bJYHBIN', "stair calf raises":'6HmFgmx', "single-leg stair calf raises":'0jp9Rlz',
+  "slow single-leg calf raises":'0jp9Rlz', "squat jumps":'LIlE5Tn', "broad jumps":'uZKq7lo', "wrist circles":'2zNKRUB',
+  "world's greatest stretch":'DFGXwZr', "inchworms":'TV87DNB', "ankle circles":'uL9CsKm', "jumping jacks":'1g5bPpA',
+  "dynamic chest openers":'3uj0Ozg', "side neck stretch":'x2chWLO', "overhead triceps":'Z5YStHW', "middle back stretch":'GSDioYu',
+  "knees to chest":'znP9SIh', "cobra":'01qpYSe', "standing side bend":'1jXLYEw', "side-lying quad stretch":'BWnJR72',
+  "seated hamstring":'99rWm7w', "standing toe touch":'BbfB8Gb', "butterfly":'bWlZvXh', "frog stretch":'2Dk4xQV',
+  "wall calf stretch":'m0tCHqc', "kneeling hip flexor":'tFGKm99', "deep squat hold":'75Bgtjy', "straddle stretch":'HIgYKAB',
+  "doorway chest stretch":'iDGtjyi', "cross-body shoulder":'xifhB5W', "side-lying groin stretch":'hC6oYY5', "wrist extensor stretch":'UtmIqcI',
+};

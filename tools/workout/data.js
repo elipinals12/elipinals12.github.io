@@ -460,3 +460,5 @@ const STRETCHES = [
 ];
 const STR = Object.fromEntries(STRETCHES.map(s=>[s.id,s]));
 STR.pigeon.img = 'wg_pigeon-stretch';
+
+const GIFS = {}; // move/stretch name → ExerciseDB gif id

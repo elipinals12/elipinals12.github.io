@@ -386,6 +386,13 @@ function closeModal() { $('#modal')?.remove(); }
 
 // ---------- shared bits ----------
 const catTag = c => `<span class="tag" style="--c:${CATS[c].c}">${CATS[c].n}</span>`;
+// animated demo (ExerciseDB gif, hotlinked) over the 2-frame photo; photo shows if the gif fails
+const GIF_URL = id => `https://static.exercisedb.dev/media/${id}.gif`;
+function media(name, img) {
+  const g = GIFS[name];
+  if (!g) return flip(img);
+  return `<div class="flip gif">${img ? `<img src="img/${img}_0.jpg" alt="" loading="lazy">` : ''}<img class="g" src="${GIF_URL(g)}" alt="${name} demo" onerror="this.remove()"></div>`;
+}
 function flip(img, cls = '') {
   return img ? `<div class="flip ${cls}"><img src="img/${img}_0.jpg" alt="" loading="lazy"><img src="img/${img}_1.jpg" alt="" loading="lazy"></div>` : '';
 }
@@ -399,7 +406,7 @@ function exDetail(fid, l = lvlOf(fid), opts = {}) {
     <div class="exd-top">${catTag(f.cat)}<span class="mut">${esc(f.n)} · lvl ${l}${l === cur ? ' · current' : ''}</span></div>
     <h2>${esc(lv.n)}</h2>
     ${l === cur ? lvlRule(fid, l) : `<div class="exd-tgt">goal <b>${tgtStr(t)}</b></div>`}
-    <div class="exd-media">${flip(lv.img) || `<div class="noimg">no photo yet<br><a href="${ytLink(lv.n)}" target="_blank" rel="noopener">▶ watch a demo</a></div>`}<div class="exd-body">${bodySVG({p: m.p, s: m.s})}</div></div>
+    <div class="exd-media">${media(lv.n, lv.img) || `<div class="noimg">no photo yet<br><a href="${ytLink(lv.n)}" target="_blank" rel="noopener">▶ watch a demo</a></div>`}<div class="exd-body">${bodySVG({p: m.p, s: m.s})}</div></div>
     <p class="how">${esc(lv.how)}</p>
     <p class="cue">“${esc(lv.cue)}”</p>
     ${musList(m)}
@@ -503,6 +510,13 @@ function trimWork(s) {
   for (let i = 1; i < ts.length; i++) if (ts[i] - ts[i - 1] > IDLE) span -= ts[i] - ts[i - 1];
   return Math.min(s.work, Math.round(span / 1000));
 }
+// running workout: cut long gaps already inside it (shift t0 forward)
+function trimActive(a) {
+  if (!a?.t0 || a.phase === 'summary') return;
+  const end = a.pausedAt || Date.now(), w = trimWork({id: a.id, start: a.t0, end, work: (end - a.t0) / 1000});
+  a.t0 = end - w * 1000;
+  if (a.work != null) a.work = Math.min(a.work, w);
+}
 // last moment we know the user was doing something: a tap/save, a logged set, or a timer they started
 function lastAlive(a) {
   return Math.max(a.lastAct || 0, ...U.logs.filter(l => l.sid === a.id).map(l => l.ts || 0),
@@ -555,7 +569,7 @@ function flowStretch() {
   return `<div class="fstretch">
     <div class="fk">${a.phase === 'warm' ? 'warmup' : 'cooldown'} ${a.si + 1}/${list.length}${s.dyn ? ' · dynamic' : ''}</div>
     <h2>${esc(s.n)}</h2>
-    <div class="exd-media">${flip(s.img)}<div class="exd-body">${bodySVG({p: s.mus})}</div></div>
+    <div class="exd-media">${media(s.n, s.img)}<div class="exd-body">${bodySVG({p: s.mus})}</div></div>
     <p class="how">${esc(s.how)}</p>
     <div class="ring" data-ring="${secs}" data-side="${s.side ? 1 : 0}"><span data-cd>${secs}</span><small>${s.side ? s.secs + 's each side' : 'seconds'}</small></div>
     <div class="row">
@@ -727,6 +741,7 @@ function endWork() {
 function finishSession() {
   const a = A();
   if (a.work == null) a.work = a.t0 ? Math.round((Date.now() - a.t0) / 1000) : 0;
+  if (a.t0) a.work = trimWork({id: a.id, start: a.t0, end: Date.now(), work: a.work});
   addSession({id: a.id, date: a.date, n: a.n, day: a.day, kind: 'w', start: a.t0 || '', end: Date.now(), work: a.work, str: Math.round(a.ss)});
   a.phase = 'summary'; saveState();
   SFX.done(); buzz([80, 50, 80, 50, 250]); flash('var(--acc)', true); FX.big(); setTimeout(() => FX.big(), 900);
@@ -990,7 +1005,7 @@ function openStretch(id) {
   const s = STR[id];
   modal(`<div class="exd"><div class="exd-top"><span class="tag" style="--c:#a98bff">${s.area}</span><span class="mut"><i class="lv${s.lvl}">●</i> ${['', 'easy', 'medium', 'deep'][s.lvl]}${s.dyn ? ' · dynamic (warmup)' : ' · static (cooldown)'}</span></div>
     <h2>${esc(s.n)}</h2><div class="exd-tgt">hold <b>${s.secs}s${s.side ? ' each side' : ''}</b></div>
-    <div class="exd-media">${flip(s.img) || `<div class="noimg"><a href="${ytLink(s.n + ' stretch')}" target="_blank" rel="noopener">▶ watch a demo</a></div>`}<div class="exd-body">${bodySVG({p: s.mus, color: '#a98bff'})}</div></div>
+    <div class="exd-media">${media(s.n, s.img) || `<div class="noimg"><a href="${ytLink(s.n + ' stretch')}" target="_blank" rel="noopener">▶ watch a demo</a></div>`}<div class="exd-body">${bodySVG({p: s.mus, color: '#a98bff'})}</div></div>
     <p class="how">${esc(s.how)}</p>${musList({p: s.mus, s: []})}
     <a class="yt" href="${ytLink(s.n + ' stretch')}" target="_blank" rel="noopener">▶ watch demos on YouTube</a></div>`);
 }
@@ -1006,7 +1021,7 @@ function openSettings() {
     <div class="h3">legacy</div>
     <a class="btn ghost" href="legacy/regimen/">bodyweight regimen v1 (printable)</a>
     <a class="btn ghost" href="legacy/timer/">interval timer</a>
-    <p class="mut tiny">${DB.local ? 'local mode: data lives on this device only.' : 'data is stored publicly by username: no passwords, anyone with your name can see/log.'} demo images: free-exercise-db (public domain), Everkinetic + wger.de contributors (CC BY-SA), see <a href="img/CREDITS.md">credits</a>.</p>
+    <p class="mut tiny">${DB.local ? 'local mode: data lives on this device only.' : 'data is stored publicly by username: no passwords, anyone with your name can see/log.'} demo gifs: ExerciseDB (exercisedb.dev). demo images: free-exercise-db (public domain), Everkinetic + wger.de contributors (CC BY-SA), see <a href="img/CREDITS.md">credits</a>.</p>
   </div>`);
 }
 
@@ -1046,7 +1061,7 @@ function enter() {
   advanceRest();
   // app was closed/crashed mid-workout: pause at the last moment we know it was alive
   const a = U.state.active;
-  if (a && !a.pausedAt && a.phase !== 'summary') { const la = lastAlive(a), beat = Math.max(+localStorage.wk_beat || 0, la); pauseW(Math.min(Date.now(), beat - la > IDLE ? la : beat)); }
+  if (a && !a.pausedAt && a.phase !== 'summary') { trimActive(a); const la = lastAlive(a), beat = Math.max(+localStorage.wk_beat || 0, la); pauseW(Math.min(Date.now(), beat - la > IDLE ? la : beat)); }
   go(TAB);
   syncDot();
 }

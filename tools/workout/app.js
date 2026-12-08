@@ -422,6 +422,7 @@ function exDetail(fid, l = lvlOf(fid), opts = {}) {
   const pr = levelProgress(fid, l);
   return `<div class="exd">
     <div class="exd-top">${catTag(f.cat)}<span class="mut">${esc(f.n)} · lvl ${l}${l === cur ? ' · current' : ''}</span></div>
+    <div class="lvnav"><button data-act="rung" data-f="${fid}" data-l="${l - 1}" ${l ? '' : 'disabled'}>‹ prev</button><span>level <b>${l}</b>/${f.lv.length - 1} · ${l < cur ? '✓ done' : l === cur ? '● current' : '🔒 locked'}</span><button data-act="rung" data-f="${fid}" data-l="${l + 1}" ${l < f.lv.length - 1 ? '' : 'disabled'}>next ›</button></div>
     <h2>${esc(lv.n)}</h2>
     ${l === cur ? lvlRule(fid, l) : `<div class="exd-tgt">goal <b>${tgtStr(t)}</b></div>`}
     <div class="exd-media">${media(lv.n, lv.img) || `<div class="noimg">no photo yet<br><a href="${ytLink(lv.n)}" target="_blank" rel="noopener">▶ watch a demo</a></div>`}<div class="exd-body">${bodySVG({p: m.p, s: m.s})}</div></div>
@@ -449,10 +450,26 @@ function render() {
   if (TAB === 'today') v.innerHTML = renderToday();
   if (TAB === 'grow') v.innerHTML = renderGrow();
   if (TAB === 'stretch') v.innerHTML = renderStretch();
+  if (TAB === 'lib') v.innerHTML = renderLib();
   if (TAB === 'grow') growAfter();
 }
 
 // ---------- TODAY ----------
+// time estimates: per exercise = sets × your usual gap between its sets (else rest + ~35s/set); day = avg of the last 3 of that day
+function estFam(fid, sets) {
+  const f = FAM[fid], t = tgt(f.lv[lvlOf(fid)]);
+  if (t.kind === 'run') return t.min * 60;
+  const gaps = [], by = {};
+  for (const l of U.logs) if (l.fam === fid && l.mode === 'r' && l.ts) (by[l.sid] ||= []).push(l.ts);
+  for (const ts of Object.values(by)) { ts.sort((a, b) => a - b); for (let i = 1; i < ts.length; i++) { const g = (ts[i] - ts[i - 1]) / 1000; if (g > 5 && g < 600) gaps.push(g); } }
+  const per = gaps.length >= 2 ? avg(gaps.slice(-9)) : (f.rest || 45) + (t.kind === 'hold' ? t.val * (t.side ? 2 : 1) : 35);
+  return per * (t.kind === 'sprint' ? 1 : sets);
+}
+function estDay(key, items) {
+  const past = workouts().filter(s => s.day === key && s.work > 0).slice(-3);
+  if (past.length) return {s: avg(past.map(s => s.work)), how: `avg of last ${past.length}`};
+  return {s: sum(items.map(it => estFam(it.f, tgt(FAM[it.f].lv[it.l]).sets))), how: 'rough guess'};
+}
 function upNext(n0, count) {
   const out = []; let n = n0;
   for (let i = 0; i < count; i++, n++) out.push(slotAt(n));
@@ -490,9 +507,10 @@ function renderToday() {
     main = `<div class="daycard" style="--dc:${D.c}">
       <div class="dc-k">day ${n + 1} · week ${weekAB(n)} · ${(n % 7) + 1}/7</div>
       <div class="dc-n">${D.n}</div><div class="dc-b">${D.blurb}</div>
+      ${(() => { const e = estDay(key, items); return `<div class="est">⏱ ~${fmtDur(e.s)} <span>est · ${e.how}</span></div>`; })()}
       <div class="dc-grid"><div class="dc-body">${bodySVG({heat, color: D.c})}</div>
       <ol class="dc-list">${items.map(it => { const f = FAM[it.f], lv = f.lv[it.l];
-        return `<li data-act="ex" data-f="${it.f}"><i style="background:${CATS[f.cat].c}"></i><span>${esc(lv.n)}</span><em>${tgtStr(tgt(lv))}</em></li>`; }).join('')}</ol></div>
+        return `<li data-act="ex" data-f="${it.f}"><i style="background:${CATS[f.cat].c}"></i><span>${esc(lv.n)}</span><em>${tgtStr(tgt(lv))}<small>~${fmtDur(estFam(it.f, tgt(lv).sets))}</small></em></li>`; }).join('')}</ol></div>
       <div class="lvhint">⬆ hit an exercise's goal once → it levels up. tap any exercise to see what's next.</div>
       <label class="chk"><input type="checkbox" data-act="pref" data-k="stretch" ${P().stretch ? 'checked' : ''}><span></span>add stretches <em>(warmup ${pickStretches(items, true, 5).length} + cooldown ${pickStretches(items, false, 6).length})</em></label>
       <button class="btn big go" data-act="start">start ${D.n} ▸</button>
@@ -654,7 +672,7 @@ function flowSet() {
       <button class="howbtn" data-act="how">how? ▾</button></div>
     <div class="howbox" hidden>${exDetail(it.f, it.l, {noLadder: true})}</div>
     ${input}
-    <div class="frow"><button class="link" data-act="skipex">skip exercise</button>${nextIt ? `<span class="mut small">next: ${esc(FAM[nextIt.f].lv[nextIt.l].n)}</span>` : ''}</div>
+    <div class="xrow"><button class="link" data-act="skipex">skip exercise</button>${nextIt ? `<span class="mut small">next: ${esc(FAM[nextIt.f].lv[nextIt.l].n)}</span>` : ''}</div>
   </div>`;
 }
 
@@ -901,92 +919,220 @@ function famSeries(fid) {
   });
 }
 
+// ---- stats helpers ----
+const workouts = () => U.sessions.filter(s => s.kind === 'w');
+function sessStats(s) {
+  const L = U.logs.filter(l => l.sid === s.id);
+  return {s, date: s.date, day: s.day, time: s.work || 0, sets: L.length, reps: sum(L.map(l => l.reps || 0)),
+    hold: sum(L.filter(l => l.reps == null && !l.mi).map(l => l.secs || 0)), mi: sum(L.map(l => l.mi || 0))};
+}
+const avg = a => a.length ? sum(a) / a.length : 0;
+// recent half vs earlier half (max 5 each) → % change chip
+function trendChip(vals) {
+  if (vals.length < 4) return '';
+  const h = Math.min(5, Math.floor(vals.length / 2)), now = avg(vals.slice(-h)), was = avg(vals.slice(-2 * h, -h));
+  if (!was) return '';
+  const p = Math.round((now - was) / was * 100);
+  return `<i class="tr ${p > 0 ? 'up' : p < 0 ? 'dn' : ''}">${p > 0 ? '▲' : p < 0 ? '▼' : '•'} ${Math.abs(p)}%</i>`;
+}
+const legendFrac = fid => { const f = FAM[fid], l = lvlOf(fid), n = f.lv.length - 1, pr = levelProgress(fid, l); return pr.max || !n ? 1 : Math.min(1, (l + (pr.best || 0)) / n); };
+const dayLabel = k => k === 'SUMA' ? 'SUMMIT A' : k === 'SUMB' ? 'SUMMIT B' : DAYS[k].n;
+const METRICS = {time: {n: 'time', u: 'min', f: x => x.time / 60, fmt: v => Math.round(v) + 'm'}, sets: {n: 'sets', f: x => x.sets}, reps: {n: 'reps', f: x => x.reps}, hold: {n: 'hold', u: 's', f: x => x.hold, fmt: v => fmtDur(v)}};
+// weighted sets per muscle (primary 1, secondary .5) for logs passing a filter
+function muscleLoad(filter = () => true) {
+  const h = {};
+  for (const l of U.logs) { if (!filter(l)) continue; const f = FAM[l.fam]; if (!f) continue; const m = famMus(f, f.lv[l.lvl]);
+    m.p.forEach(x => h[x] = (h[x] || 0) + 1); m.s.forEach(x => h[x] = (h[x] || 0) + .5); }
+  return h;
+}
+const bar = (frac, c) => `<div class="mbar" style="--c:${c}"><i style="width:${Math.round(frac * 100)}%"></i></div>`;
+
+// ---------- GROW ----------
+let GLENS = 'days', GMET = 'time', GLEG = false, GSORT = 'progress', GM = null;
 function renderGrow() {
-  const st = streakInfo(), W = U.sessions.filter(s => s.kind === 'w');
-  const totWork = sum(W.map(s => s.work)), avgWork = W.length ? totWork / W.length : 0;
-  const reps = sum(U.logs.map(l => l.reps)), mi = sum(U.logs.map(l => l.mi)), held = sum(U.logs.filter(l => l.reps == null && !l.mi).map(l => l.secs));
+  const st = streakInfo(), W = workouts(), S = W.map(sessStats);
   const nxm = MILESTONES.find(x => x > st.cur) || st.cur + 100, pm = [...MILESTONES].reverse().find(x => x <= st.cur) || 0;
   const t = today();
-  // 14-day strip
-  const strip = Array.from({length: 14}, (_, i) => { const d = addDays(t, i - 13), s = U.sessions.find(x => x.date === d);
-    return `<i class="${s ? (s.kind === 'r' ? 'rest' : 'on') : ''} ${d === t ? 'now' : ''}" style="${s && s.kind === 'w' ? `--dc:${DAYS[s.day].c}` : ''}" title="${d}"></i>`; }).join('');
+  const tot = {time: sum(S.map(x => x.time)), sets: sum(S.map(x => x.sets)), reps: sum(U.logs.map(l => l.reps || 0)),
+    hold: sum(U.logs.filter(l => l.reps == null && !l.mi).map(l => l.secs || 0)), mi: sum(U.logs.map(l => l.mi || 0))};
+  const lvUps = U.state.lvh.length, legendAll = avg(FAMILIES.map(f => legendFrac(f.id)));
   // calendar 18 weeks
   const weeks = 18, start = addDays(t, -(weeks * 7 - 1) - pdate(t).getDay());
   let cal = '';
   for (let w = 0; w < weeks + 1; w++) { cal += '<div>'; for (let k = 0; k < 7; k++) { const d = addDays(start, w * 7 + k); if (d > t) { cal += '<i class="fut"></i>'; continue; }
     const s = U.sessions.find(x => x.date === d), fr = U.logs.some(l => l.date === d && l.mode === 'f');
     cal += `<i class="${s ? s.kind === 'w' ? 'w' : 'r' : fr ? 'f' : ''}" style="${s?.kind === 'w' ? `--dc:${DAYS[s.day].c}` : ''}" title="${d}${s ? ' · ' + DAYS[s.day].n : ''}"></i>`; } cal += '</div>'; }
-  // workout time bars
-  const wbars = W.slice(-24).map(s => ({y: s.work / 60, label: shortD(s.date), c: DAYS[s.day].c}));
-  // body heat last 14 days
-  const heat = {}, cut = addDays(t, -13);
-  for (const l of U.logs) if (l.date >= cut) { const f = FAM[l.fam]; if (!f) continue; const m = famMus(f, f.lv[l.lvl]); m.p.forEach(x => heat[x] = (heat[x] || 0) + 1); m.s.forEach(x => heat[x] = (heat[x] || 0) + .5); }
-  const hmax = Math.max(1, ...Object.values(heat)); for (const k in heat) heat[k] /= hmax;
-  const cold = Object.keys(MUSCLES).filter(m => !heat[m]);
-  // runs
-  const runs = U.logs.filter(l => FAM[l.fam]?.run && l.mi);
-  const wk = {}; runs.forEach(r => { const d = pdate(r.date); d.setDate(d.getDate() - d.getDay()); const k = ymd(d); wk[k] = (wk[k] || 0) + r.mi; });
-  const runBars = Array.from({length: 12}, (_, i) => { const d = pdate(t); d.setDate(d.getDate() - d.getDay() - (11 - i) * 7); const k = ymd(d); return {y: wk[k] || 0, label: shortD(k)}; });
-  const paces = runs.filter(r => r.min && r.mi && !FAM[r.fam].sprint).map(r => ({y: r.min / r.mi, label: shortD(r.date)}));
-
-  const fams = FAMILIES.filter(f => GF === 'all' || f.cat === GF);
-  const cards = fams.map(f => {
-    const l = lvlOf(f.id), pr = levelProgress(f.id, l), ser = famSeries(f.id), lv = f.lv[l];
-    const pct = pr.max ? 1 : pr.best;
-    const need = pr.max ? 'max level. legend.' : pr.sessions ? `best so far: ${pr.bestVals.join(', ')} (${Math.round(pr.best * 100)}%)` : 'not started yet';
-    const open = GOPEN === f.id;
-    return `<div class="fcard ${open ? 'open' : ''}" style="--c:${CATS[f.cat].c}" data-act="gopen" data-f="${f.id}">
-      <div class="fc-h"><div><div class="fc-n">${esc(lv.n)}</div><div class="mut small">${esc(f.n)} · lvl ${l}/${f.lv.length - 1}</div></div>
-        <div class="spark">${ser.length > 1 ? lineChart(ser.slice(-12), {w: 90, h: 34, color: CATS[f.cat].c}).replace('class="chart"', 'class="chart mini"') : ''}</div></div>
-      <div class="ladderdots">${f.lv.map((_, i) => `<i class="${i < l ? 'on' : i === l ? 'now' : ''}"></i>`).join('')}</div>
-      <div class="thr"><div class="thr-bar"><i style="width:${pct * 100}%"></i></div><div class="thr-t"><span>${need}</span><b>${pr.max ? '★' : tgtStr(pr.t)}</b></div></div>
-      ${lvlRule(f.id, l)}
-      ${open ? `<div class="fc-more" onclick="event.stopPropagation()">
-        <div class="h3">best set per day <span class="mut">(orange = level up)</span></div>${lineChart(ser, {unit: pr.t.kind === 'hold' ? 's' : '', color: CATS[f.cat].c})}
-        <div class="h3">volume per day</div>${barChart(ser.map(s => ({y: s.vol, label: s.label})), {color: CATS[f.cat].c})}
-        <div class="row"><button class="btn ghost small" data-act="ex" data-f="${f.id}">how to</button><button class="btn ghost small" data-act="free" data-f="${f.id}">+ log extra</button></div>
-      </div>` : ''}
-    </div>`;
-  }).join('');
-
-  // road to legend: every family's top move, filled by how far up its ladder you are
-  const legends = FAMILIES.map(f => { const l = lvlOf(f.id), pr = levelProgress(f.id, l), n = f.lv.length - 1;
-    return {f, top: f.lv[n].n, frac: pr.max || !n ? 1 : Math.min(1, (l + (pr.best || 0)) / n)}; });
-  const mastered = legends.filter(x => x.frac >= 1).length;
-  const legendRows = legends.map(x => `<div class="lg-r" style="--c:${CATS[x.f.cat].c}" data-act="gopen" data-f="${x.f.id}"><span>${esc(x.top)}</span><div class="lg-b"><i style="width:${x.frac * 100}%"></i></div><b>${x.frac >= 1 ? '★' : Math.round(x.frac * 100) + '%'}</b></div>`).join('');
-  const lvUps = U.state.lvh.length;
+  // per-workout trend chart (switchable metric)
+  const M = METRICS[GMET], last = S.slice(-30);
+  const mbars = last.map(x => ({y: M.f(x), label: shortD(x.date), c: DAYS[x.day].c}));
+  const per = k => avg(S.map(METRICS[k].f)), perTr = k => trendChip(S.map(METRICS[k].f));
+  // road to legend: closest first
+  const legs = FAMILIES.map(f => ({f, frac: legendFrac(f.id)})).sort((a, b) => b.frac - a.frac);
+  const legRows = (GLEG ? legs : legs.slice(0, 5)).map(x => `<div class="lg-r" style="--c:${CATS[x.f.cat].c}" data-act="gstat" data-f="${x.f.id}"><span>${esc(x.f.lv[x.f.lv.length - 1].n)}</span><div class="lg-b"><i style="width:${x.frac * 100}%"></i></div><b>${x.frac >= 1 ? '★' : Math.round(x.frac * 100) + '%'}</b></div>`).join('');
+  const hasRuns = U.logs.some(l => FAM[l.fam]?.run && l.mi);
+  const lenses = ['days', 'muscles', 'moves', ...(hasRuns ? ['runs'] : [])];
   return `<section class="grow">
     <div class="hero ${st.cur ? 'lit' : ''}">
-      <div class="hero-flame">${flameSVG(96)}</div>
-      <div class="hero-num countup" data-to="${st.cur}">${st.cur}</div>
-      <div class="hero-lab">day streak</div>
+      <div class="hero-row"><div class="hero-flame">${flameSVG(54)}</div><div><div class="hero-num countup" data-to="${st.cur}">${st.cur}</div><div class="hero-lab">day streak</div></div></div>
       <div class="hero-sub">${st.cur ? (st.todayDone ? 'today locked in ✓' : 'train today to keep it alive') : 'start your routine to light the fire'} · best ${st.best}</div>
       <div class="ms"><div class="ms-bar"><i style="width:${(st.cur - pm) / (nxm - pm) * 100}%"></i></div><div class="ms-t"><span>${pm || 0}</span><span>next: ${nxm} days</span></div></div>
-      <div class="strip">${strip}</div>
     </div>
-    <div class="tiles">
+    <div class="kpis">
       <div><b class="countup" data-to="${W.length}">${W.length}</b><span>workouts</span></div>
-      <div><b>${fmtDur(totWork)}</b><span>total time</span></div>
-      <div><b>${fmtDur(avgWork)}</b><span>avg workout</span></div>
-      <div><b class="countup" data-to="${reps}">${reps}</b><span>reps</span></div>
-      <div><b>${fmtDur(held)}</b><span>held</span></div>
-      <div><b>${r1(mi)}</b><span>miles</span></div>
+      <div><b>${fmtDur(tot.time)}</b><span>trained</span></div>
+      <div><b class="countup" data-to="${tot.sets}">${tot.sets}</b><span>sets</span></div>
+      <div><b class="countup" data-to="${tot.reps}">${tot.reps}</b><span>reps</span></div>
+      <div><b>${fmtDur(tot.hold)}</b><span>held</span></div>
       <div><b class="countup" data-to="${lvUps}">${lvUps}</b><span>level ups</span></div>
-      <div><b>${Math.round(sum(FAMILIES.map(f => lvlOf(f.id) / (f.lv.length - 1))) / FAMILIES.length * 100)}%</b><span>of all ladders</span></div>
     </div>
-    <div class="card"><div class="h3">road to legend <span class="mut">· ${mastered}/${legends.length} top moves</span></div><div class="legends">${legendRows}</div></div>
-    <div class="card"><div class="h3">consistency</div><div class="cal">${cal}</div><div class="legend"><i class="w"></i>workout <i class="r"></i>rest <i class="f"></i>extra</div></div>
-    <div class="grid2">
-      <div class="card"><div class="h3">workout time (min)</div>${barChart(wbars, {fmt: v => Math.round(v) + 'm'})}</div>
-      <div class="card"><div class="h3">muscles hit · last 14 days</div>${bodySVG({heat})}${cold.length && U.logs.length ? `<div class="mut tiny">cold: ${cold.map(m => MUSCLES[m].n).join(', ')}</div>` : ''}</div>
+    <div class="panel">
+      <div class="ph"><span>per workout</span><span class="mut">avg · trend vs earlier</span></div>
+      <div class="avgs">${Object.keys(METRICS).map(k => `<button class="avg ${GMET === k ? 'on' : ''}" data-act="gmet" data-m="${k}"><b>${k === 'time' ? fmtDur(per(k) * 60) : k === 'hold' ? fmtDur(per(k)) : Math.round(per(k))}</b><span>${METRICS[k].n}</span>${perTr(k)}</button>`).join('')}</div>
+      ${barChart(mbars, {fmt: M.fmt, h: 130})}
+      <div class="mut tiny center">last ${last.length} workouts · tap a stat to switch · colored by day</div>
     </div>
-    ${runs.length ? `<div class="grid2"><div class="card"><div class="h3">miles per week</div>${barChart(runBars, {color: CATS.run.c})}</div>
-      <div class="card"><div class="h3">pace (min/mi) · lower = faster</div>${lineChart(paces, {color: CATS.run.c})}</div></div>` : ''}
-    <div class="h2">exercises</div>
-    <div class="chips">${['all', ...Object.keys(CATS)].map(k => `<button class="chip ${GF === k ? 'on' : ''}" style="--c:${CATS[k]?.c || 'var(--acc)'}" data-act="gf" data-c="${k}">${CATS[k]?.n || 'all'}</button>`).join('')}</div>
-    <div class="fcards">${cards}</div>
+    <div class="panel">
+      <div class="ph"><span>road to legend</span><span class="mut">${Math.round(legendAll * 100)}% overall · ${legs.filter(x => x.frac >= 1).length}/${legs.length} mastered</span></div>
+      <div class="lg-all">${bar(legendAll, 'var(--acc)')}</div>
+      <div class="legends">${legRows}</div>
+      <button class="link more" data-act="gleg">${GLEG ? 'show less' : `show all ${legs.length}`}</button>
+    </div>
+    <div class="panel"><div class="ph"><span>consistency</span><span class="mut">18 weeks</span></div><div class="cal">${cal}</div><div class="legend"><i class="w"></i>workout <i class="r"></i>rest <i class="f"></i>extra</div></div>
+    <div class="h2">explore</div>
+    <div class="seg">${lenses.map(k => `<button class="${GLENS === k ? 'on' : ''}" data-act="glens" data-l="${k}">${k}</button>`).join('')}</div>
+    <div class="lens">${GLENS === 'days' ? lensDays(S) : GLENS === 'muscles' ? lensMuscles() : GLENS === 'runs' ? lensRuns() : lensMoves()}</div>
   </section>`;
 }
+function lensDays(S) {
+  const keys = Object.keys(DAYS).filter(k => !DAYS[k].rest);
+  return `<div class="dtiles">${keys.map(k => { const D = DAYS[k], ss = S.filter(x => x.day === k);
+    return `<button class="dtile" style="--dc:${D.c}" data-act="gday" data-k="${k}"><b>${dayLabel(k)}</b><span>${ss.length}× · ${ss.length ? fmtDur(avg(ss.map(x => x.time))) + ' avg' : 'not yet'}</span>${trendChip(ss.map(x => x.reps))}</button>`; }).join('')}</div>
+    <p class="mut tiny center">tap a day for its history and progress</p>`;
+}
+function lensMuscles() {
+  const cut = addDays(today(), -29), load = muscleLoad(l => l.date >= cut), mx = Math.max(1, ...Object.values(load));
+  const heat = Object.fromEntries(Object.entries(load).map(([k, v]) => [k, v / mx]));
+  const ranked = Object.keys(MUSCLES).map(m => [m, load[m] || 0]).sort((a, b) => b[1] - a[1]);
+  const cold = ranked.filter(x => !x[1]);
+  return `<div class="mfig">${bodySVG({heat, click: true})}</div>
+    <p class="mut tiny center">last 30 days · tap a muscle</p>
+    <div class="mrank">${ranked.filter(x => x[1]).slice(0, 8).map(([m, v]) => `<div class="lrow" data-act="gmus" data-m="${m}"><span>${MUSCLES[m].n}</span>${bar(v / mx, 'var(--acc)')}<b>${r1(v)}</b></div>`).join('') || '<div class="empty small">no sets in the last 30 days</div>'}</div>
+    ${cold.length && U.logs.length ? `<div class="mut tiny">untrained lately: ${cold.map(([m]) => `<button class="link" data-act="gmus" data-m="${m}">${MUSCLES[m].n}</button>`).join(', ')}</div>` : ''}`;
+}
+function lensMoves() {
+  const cnt = {}; U.logs.forEach(l => cnt[l.fam] = (cnt[l.fam] || 0) + 1);
+  const lastD = {}; U.logs.forEach(l => { if (!lastD[l.fam] || l.date > lastD[l.fam]) lastD[l.fam] = l.date; });
+  let fs = FAMILIES.filter(f => GF === 'all' || f.cat === GF);
+  const sorts = {progress: (a, b) => legendFrac(b.id) - legendFrac(a.id), trained: (a, b) => (cnt[b.id] || 0) - (cnt[a.id] || 0),
+    recent: (a, b) => (lastD[b.id] || '').localeCompare(lastD[a.id] || ''), az: (a, b) => a.n.localeCompare(b.n)};
+  fs = [...fs].sort(sorts[GSORT]);
+  return `<div class="chips">${['all', ...Object.keys(CATS)].map(k => `<button class="chip ${GF === k ? 'on' : ''}" style="--c:${CATS[k]?.c || 'var(--acc)'}" data-act="gf" data-c="${k}">${CATS[k]?.n || 'all'}</button>`).join('')}</div>
+    <div class="sortrow"><span class="mut tiny">sort</span>${Object.keys(sorts).map(k => `<button class="link ${GSORT === k ? 'on' : ''}" data-act="gsort" data-s="${k}">${k === 'az' ? 'a–z' : k}</button>`).join('')}</div>
+    <div class="mrank">${fs.map(f => { const l = lvlOf(f.id);
+      return `<div class="xrow" style="--c:${CATS[f.cat].c}" data-act="gstat" data-f="${f.id}"><div><b>${esc(f.lv[l].n)}</b><span>${esc(f.n)} · lvl ${l}/${f.lv.length - 1}${cnt[f.id] ? ` · ${cnt[f.id]} sets` : ''}</span></div>${bar(legendFrac(f.id), CATS[f.cat].c)}</div>`; }).join('')}</div>`;
+}
+function lensRuns() {
+  const runs = U.logs.filter(l => FAM[l.fam]?.run && l.mi), t = today();
+  const wk = {}; runs.forEach(r => { const d = pdate(r.date); d.setDate(d.getDate() - d.getDay()); const k = ymd(d); wk[k] = (wk[k] || 0) + r.mi; });
+  const runBars = Array.from({length: 12}, (_, i) => { const d = pdate(t); d.setDate(d.getDate() - d.getDay() - (11 - i) * 7); const k = ymd(d); return {y: wk[k] || 0, label: shortD(k)}; });
+  const paces = runs.filter(r => r.min && !FAM[r.fam].sprint).map(r => ({y: r.min / r.mi, label: shortD(r.date)}));
+  return `<div class="kpis three"><div><b>${r1(sum(runs.map(r => r.mi)))}</b><span>miles</span></div><div><b>${runs.length}</b><span>runs</span></div><div><b>${paces.length ? r1(Math.min(...paces.map(p => p.y))) : '–'}</b><span>best pace</span></div></div>
+    <div class="h3">miles per week</div>${barChart(runBars, {color: CATS.run.c})}
+    <div class="h3">pace (min/mi) · lower = faster</div>${lineChart(paces, {color: CATS.run.c})}`;
+}
+// ---- drill-down sheets ----
+function openDayStats(k) {
+  const D = DAYS[k], S = workouts().filter(s => s.day === k).map(sessStats);
+  const pts = key => S.map(x => ({y: METRICS[key].f(x), label: shortD(x.date)}));
+  const fams = D.items.map(fid => { const f = FAM[fid], mine = U.logs.filter(l => l.fam === fid && S.some(x => x.s.id === l.sid));
+    const from = mine.length ? Math.min(...mine.map(l => l.lvl)) : lvlOf(fid), now = lvlOf(fid);
+    return `<div class="xrow" style="--c:${CATS[f.cat].c}" data-act="gstat" data-f="${fid}"><div><b>${esc(f.lv[now].n)}</b><span>${esc(f.n)} · lvl ${now}${now > from ? ` <em class="up">+${now - from}</em>` : ''}</span></div>${bar(legendFrac(fid), CATS[f.cat].c)}</div>`; }).join('');
+  modal(`<div class="stat" style="--dc:${D.c}"><div class="st-k">day</div><h2 class="st-n">${dayLabel(k)}</h2><div class="mut small">${esc(D.blurb)}</div>
+    <div class="kpis"><div><b>${S.length}</b><span>times</span></div><div><b>${fmtDur(avg(S.map(x => x.time)))}</b><span>avg time</span></div><div><b>${Math.round(avg(S.map(x => x.sets)))}</b><span>avg sets</span></div>
+      <div><b>${Math.round(avg(S.map(x => x.reps)))}</b><span>avg reps</span>${trendChip(S.map(x => x.reps))}</div><div><b>${S.length ? shortD(S[S.length - 1].date) : '–'}</b><span>last</span></div><div><b>${fmtDur(sum(S.map(x => x.time)))}</b><span>total</span></div></div>
+    ${S.length > 1 ? `<div class="h3">reps per session</div>${lineChart(pts('reps'), {color: D.c, zero: true})}<div class="h3">time per session (min)</div>${barChart(pts('time'), {color: D.c, fmt: v => Math.round(v) + 'm'})}` : `<div class="empty small">${S.length ? 'one session so far: charts appear after the next' : 'not trained yet'}</div>`}
+    <div class="h3">exercises · progress to legend</div><div class="mrank">${fams}</div></div>`);
+}
+function openMuscleStats(m) {
+  const t = today(), w = {};
+  const load = muscleLoad(), mine = U.logs.filter(l => { const f = FAM[l.fam]; if (!f) return false; const mm = famMus(f, f.lv[l.lvl]); return mm.p.includes(m) || mm.s.includes(m); });
+  for (const l of mine) { const f = FAM[l.fam], mm = famMus(f, f.lv[l.lvl]); const d = pdate(l.date); d.setDate(d.getDate() - d.getDay()); const k = ymd(d); w[k] = (w[k] || 0) + (mm.p.includes(m) ? 1 : .5); }
+  const wb = Array.from({length: 12}, (_, i) => { const d = pdate(t); d.setDate(d.getDate() - d.getDay() - (11 - i) * 7); const k = ymd(d); return {y: w[k] || 0, label: shortD(k)}; });
+  const fams = FAMILIES.filter(f => f.mus.p.includes(m) || f.mus.s.includes(m) || f.lv.some(l => l.mus?.p.includes(m)))
+    .sort((a, b) => (b.mus.p.includes(m) ? 1 : 0) - (a.mus.p.includes(m) ? 1 : 0));
+  modal(`<div class="stat"><div class="st-k">muscle</div><h2 class="st-n">${MUSCLES[m].n}</h2>
+    <div class="mfig small">${bodySVG({p: [m]})}</div>
+    <div class="kpis three"><div><b>${r1(load[m] || 0)}</b><span>sets ever</span></div><div><b>${r1(sum(wb.slice(-4).map(x => x.y)))}</b><span>last 4 wks</span></div><div><b>${fams.length}</b><span>ladders</span></div></div>
+    <div class="h3">sets per week (secondary = ½)</div>${barChart(wb)}
+    <div class="h3">ladders that train it</div><div class="mrank">${fams.map(f => { const l = lvlOf(f.id);
+      return `<div class="xrow" style="--c:${CATS[f.cat].c}" data-act="gstat" data-f="${f.id}"><div><b>${esc(f.lv[l].n)}</b><span>${esc(f.n)} · ${f.mus.p.includes(m) ? 'primary' : 'secondary'}</span></div>${bar(legendFrac(f.id), CATS[f.cat].c)}</div>`; }).join('')}</div></div>`);
+}
+function openFamStats(fid) {
+  const f = FAM[fid], l = lvlOf(fid), lv = f.lv[l], ser = famSeries(fid), pr = levelProgress(fid, l), c = CATS[f.cat].c;
+  const rows = U.logs.filter(x => x.fam === fid), hist = U.state.lvh.filter(h => h.f === fid).slice().reverse();
+  modal(`<div class="stat" style="--dc:${c}"><div class="exd-top">${catTag(f.cat)}<span class="mut">${esc(f.n)} · lvl ${l}/${f.lv.length - 1}</span></div>
+    <h2 class="st-n">${esc(lv.n)}</h2>
+    <div class="ladderdots" style="--c:${c}">${f.lv.map((_, i) => `<i class="${i < l ? 'on' : i === l ? 'now' : ''}"></i>`).join('')}</div>
+    ${lvlRule(fid, l)}
+    <div class="kpis"><div><b>${rows.length}</b><span>sets</span></div><div><b>${new Set(rows.map(r => r.date)).size}</b><span>days</span></div>
+      <div><b>${Math.round(legendFrac(fid) * 100)}%</b><span>to legend</span></div><div><b>${hist.length}</b><span>level ups</span></div>
+      <div><b>${sum(rows.map(r => r.reps || 0))}</b><span>reps</span></div><div><b>${fmtDur(sum(rows.filter(r => r.reps == null && !r.mi).map(r => r.secs || 0)))}</b><span>held</span></div></div>
+    <div class="mut tiny">legend: <b>${esc(f.lv[f.lv.length - 1].n)}</b>${pr.sessions ? ` · best at this level: ${pr.bestVals.join(', ')}` : ''}</div>
+    ${ser.length ? `<div class="h3">best set per day <span class="mut">(orange = level up)</span></div>${lineChart(ser, {unit: pr.t.kind === 'hold' ? 's' : '', color: c})}
+    <div class="h3">volume per day</div>${barChart(ser.map(s => ({y: s.vol, label: s.label})), {color: c})}` : '<div class="empty small">not trained yet</div>'}
+    ${hist.length ? `<div class="h3">level-up history</div><div class="hist">${hist.slice(0, 12).map(h => `<div><span>${shortD(h.date)}</span><b>${esc(lvLabel(f.lv[h.l]))}</b></div>`).join('')}</div>` : ''}
+    <div class="row"><button class="btn ghost small" data-act="ex" data-f="${fid}">how to + ladder</button><button class="btn ghost small" data-act="free" data-f="${fid}">+ log extra</button></div></div>`);
+}
+
+// ---------- LIBRARY ----------
+let LIB = {q: '', m: null, cat: 'all', sort: 'ladder', view: 'ladders'};
+const libMatch = f => {
+  if (LIB.cat !== 'all' && f.cat !== LIB.cat) return false;
+  if (LIB.m && !(f.mus.p.includes(LIB.m) || f.mus.s.includes(LIB.m) || f.lv.some(l => l.mus && (l.mus.p.includes(LIB.m) || l.mus.s.includes(LIB.m))))) return false;
+  return true;
+};
+function libList() {
+  const q = LIB.q.trim().toLowerCase(), cnt = {}; U.logs.forEach(l => cnt[l.fam] = (cnt[l.fam] || 0) + 1);
+  const fs = FAMILIES.filter(libMatch);
+  if (LIB.view === 'ladders') {
+    let list = fs.filter(f => !q || (f.n + ' ' + f.lv.map(l => l.n).join(' ')).toLowerCase().includes(q));
+    const sorts = {ladder: null, az: (a, b) => a.n.localeCompare(b.n), progress: (a, b) => legendFrac(b.id) - legendFrac(a.id), trained: (a, b) => (cnt[b.id] || 0) - (cnt[a.id] || 0), longest: (a, b) => b.lv.length - a.lv.length};
+    if (sorts[LIB.sort]) list = [...list].sort(sorts[LIB.sort]);
+    return list.map(f => { const l = lvlOf(f.id), moves = new Set(f.lv.map(x => x.o)).size;
+      return `<div class="librow" style="--c:${CATS[f.cat].c}" data-act="lib" data-f="${f.id}" data-l="${l}">
+        <div class="lr-t"><b>${esc(f.n)}</b><span>${moves} moves · ${f.lv.length} levels · now: ${esc(f.lv[l].n)}</span><span class="lr-top">→ ${esc(f.lv[f.lv.length - 1].n)}</span></div>
+        ${bar(legendFrac(f.id), CATS[f.cat].c)}</div>`; }).join('') || '<div class="empty">nothing matches</div>';
+  }
+  // every distinct move
+  let mv = [];
+  for (const f of fs) { const cur = lvlOf(f.id); const seen = new Map();
+    f.lv.forEach((x, i) => { if (!seen.has(x.o)) seen.set(x.o, {f, i, n: x.n, last: i, steps: []}); const e = seen.get(x.o); e.last = i; e.steps.push(tgtStr(tgt(x))); });
+    for (const e of seen.values()) mv.push({...e, st: e.last < cur ? 'done' : e.i <= cur ? 'cur' : 'locked', logs: U.logs.filter(l => l.fam === f.id && l.lvl >= e.i && l.lvl <= e.last).length}); }
+  if (q) mv = mv.filter(e => (e.n + ' ' + e.f.n).toLowerCase().includes(q));
+  const rank = {cur: 0, done: 1, locked: 2};
+  const sorts = {ladder: null, az: (a, b) => a.n.localeCompare(b.n), progress: (a, b) => rank[a.st] - rank[b.st], trained: (a, b) => b.logs - a.logs, longest: (a, b) => b.steps.length - a.steps.length};
+  if (sorts[LIB.sort]) mv = [...mv].sort(sorts[LIB.sort]);
+  return mv.map(e => `<div class="librow mv ${e.st}" style="--c:${CATS[e.f.cat].c}" data-act="lib" data-f="${e.f.id}" data-l="${e.st === 'cur' ? lvlOf(e.f.id) : e.i}">
+    <div class="lr-t"><b>${esc(e.n)}</b><span>${esc(e.f.n)} · ${e.steps.length > 1 ? `${e.steps[0]} → ${e.steps[e.steps.length - 1]}` : e.steps[0]}</span></div>
+    <i class="st">${e.st === 'done' ? '✓' : e.st === 'cur' ? '●' : '🔒'}</i></div>`).join('') || '<div class="empty">nothing matches</div>';
+}
+function renderLib() {
+  const total = sum(FAMILIES.map(f => new Set(f.lv.map(x => x.o)).size));
+  return `<section class="lib">
+    <div class="h2">library</div>
+    <p class="mut small">${FAMILIES.length} ladders · ${total} moves · ${sum(FAMILIES.map(f => f.lv.length))} levels. tap the body to filter by muscle.</p>
+    <input id="libq" class="libq" type="search" placeholder="search moves…" value="${esc(LIB.q)}" autocomplete="off">
+    <div class="libtop"><div class="mfig">${bodySVG({p: LIB.m ? [LIB.m] : [], click: true})}</div>
+      <div class="libctl">
+        <div class="seg small">${['ladders', 'moves'].map(v => `<button class="${LIB.view === v ? 'on' : ''}" data-act="libview" data-v="${v}">${v}</button>`).join('')}</div>
+        <label class="lsel">sort <select id="libsort">${['ladder', 'progress', 'trained', 'az', 'longest'].map(s => `<option value="${s}" ${LIB.sort === s ? 'selected' : ''}>${s === 'az' ? 'a–z' : s === 'ladder' ? 'default' : s}</option>`).join('')}</select></label>
+        ${LIB.m ? `<div class="libm">${MUSCLES[LIB.m].n} <button class="link" data-act="libm">✕</button></div>` : ''}
+      </div></div>
+    <div class="chips">${['all', ...Object.keys(CATS)].map(k => `<button class="chip ${LIB.cat === k ? 'on' : ''}" style="--c:${CATS[k]?.c || 'var(--acc)'}" data-act="libcat" data-c="${k}">${CATS[k]?.n || 'all'}</button>`).join('')}</div>
+    <div id="liblist" class="liblist">${libList()}</div>
+  </section>`;
+}
+
 function countUps() {
   $$('.countup').forEach(el => {
     const to = +el.dataset.to; if (!to) return; const t0 = performance.now(), dur = Math.min(1400, 400 + to * 20);
@@ -1132,7 +1278,18 @@ document.addEventListener('click', e => {
     case 'flvl': { const f = FAM[FREE.f]; FREE.l = Math.max(0, Math.min(f.lv.length - 1, (FREE.l ?? lvlOf(f.id)) + +d.d)); openFree(); break; }
     case 'flog': freeLog(b); break;
     case 'gf': GF = d.c; GOPEN = null; render(); break;
-    case 'gopen': GOPEN = GOPEN === d.f ? null : d.f; render(); break;
+    case 'gopen': openFamStats(d.f); break;
+    case 'gstat': openFamStats(d.f); break;
+    case 'gday': openDayStats(d.k); break;
+    case 'gmus': openMuscleStats(d.m); break;
+    case 'gmet': GMET = d.m; render(); break;
+    case 'gleg': GLEG = !GLEG; render(); break;
+    case 'glens': GLENS = d.l; render(); break;
+    case 'gsort': GSORT = d.s; render(); break;
+    case 'lib': openEx(d.f, +d.l); break;
+    case 'libview': LIB.view = d.v; render(); break;
+    case 'libcat': LIB.cat = d.c; render(); break;
+    case 'libm': LIB.m = null; render(); break;
     case 'sarea': SF.area = SF.area === d.a ? null : d.a; SF.m = null; render(); break;
     case 'sclear': SF = {m: null, area: null}; render(); break;
     case 'sopen': openStretch(d.s); break;
@@ -1140,10 +1297,15 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('click', e => {
   const mu = e.target.closest('.body.clickable .mu'); if (!mu) return;
-  SF = {m: SF.m === mu.dataset.m ? null : mu.dataset.m, area: null}; render();
+  const m = mu.dataset.m;
+  if (TAB === 'lib') { LIB.m = LIB.m === m ? null : m; return render(); }
+  if (TAB === 'grow') return openMuscleStats(m);
+  SF = {m: SF.m === m ? null : m, area: null}; render();
 });
+document.addEventListener('input', e => { if (e.target.id === 'libq') { LIB.q = e.target.value; $('#liblist').innerHTML = libList(); } });
 document.addEventListener('change', e => {
   const t = e.target;
+  if (t.id === 'libsort') { LIB.sort = t.value; $('#liblist').innerHTML = libList(); }
   if (t.dataset.act === 'pref') { U.prefs[t.dataset.k] = t.checked; saveState(); if (TAB === 'today' && !$('#modal')) render(); }
   if (t.id === 'realname') { U.prefs.name = t.value.trim().slice(0, 30) || 'Guy'; t.value = U.prefs.name; saveState(); toast('name saved'); render(); }
   if (t.id === 'ffam') { FREE.f = t.value; FREE.l = null; openFree(); }

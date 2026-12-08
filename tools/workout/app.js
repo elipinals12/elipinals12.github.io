@@ -99,6 +99,8 @@ window.addEventListener('online', () => DB.flush());
 // ---------- user model ----------
 let U = null; // {user, prefs, state:{levels, active, lvh}, logs, sessions}
 const P = () => U.prefs;
+// Sheets sometimes turns '2026-12-07' into a full date string: force back to YYYY-MM-DD
+const normDate = d => { if (d == null || /^\d{4}-\d\d-\d\d$/.test(d)) return d; const t = new Date(d); return isNaN(t) ? d : ymd(t); };
 const dedupe = (a) => { const s = new Set(); return a.filter(x => x && !s.has(x.id) && s.add(x.id)); };
 
 async function loadUser(name) {
@@ -107,8 +109,9 @@ async function loadUser(name) {
   U = { user: name,
     prefs: {stretch: true, sound: true, name: 'Guy', ...(r.prefs || {})},
     state: loadState(r.state || {}),
-    logs: dedupe((r.logs || []).map(numify)),
-    sessions: dedupe(r.sessions || []).map(s => ({...s, n:+s.n, work:+s.work||0, str:+s.str||0})).sort((a,b)=>a.n-b.n) };
+    logs: dedupe((r.logs || []).map(numify)).map(l => ({...l, date: normDate(l.date)})),
+    sessions: dedupe(r.sessions || []).map(s => ({...s, date: normDate(s.date), n:+s.n, work:+s.work||0, str:+s.str||0})).sort((a,b)=>a.n-b.n) };
+  U.state.lvh.forEach(h => h.date = normDate(h.date));
   U.sessions.forEach(s => s.work = trimWork(s));
   DB.qLoad();
   // merge unsent writes so nothing disappears while offline
@@ -119,6 +122,7 @@ async function loadUser(name) {
   }
   U.sessions.sort((a,b) => a.n - b.n);
   U.logs = U.logs.map(normLog).filter(l => FAM[l.fam]);
+  healLevels();
   saveState();
   localStorage[LS_USER] = name;
   DB.flush();
@@ -157,6 +161,20 @@ function loadState(st) {
   if (ver) out.active?.items.forEach(it => { if (it.f === 'ham' && /^bridge-walkouts@/.test(keyAt('ham', it.l))) it.l = idxOf('ham', 'bridge-walkouts@3x3'); });
   out.v = 3;
   return out;
+}
+// a family with no saved level but logged sets (state got overwritten): rebuild it from the logs
+function healLevels() {
+  for (const f of FAMILIES) {
+    if (U.state.levels[f.id] != null) continue;
+    const max = f.lv.length - 1; let best = null;
+    for (const row of U.logs) {
+      if (row.fam !== f.id || row.mode !== 'r' || !f.lv[row.lvl]) continue;
+      let l = row.lvl;
+      if (rowMeets(tgt(f.lv[l]), row)) { l++; while (l < max && f.lv[l].o === f.lv[row.lvl].o && rowMeets(tgt(f.lv[l]), row)) l++; }
+      best = Math.max(best ?? 0, Math.min(l, max));
+    }
+    if (best) U.state.levels[f.id] = best;
+  }
 }
 function dumpState(st) {
   const o = JSON.parse(JSON.stringify(st));
@@ -1131,6 +1149,18 @@ document.addEventListener('change', e => {
   if (t.id === 'ffam') { FREE.f = t.value; FREE.l = null; openFree(); }
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && U && $('#flow').hidden && advanceRest()) render(); });
+// a tab/device left in the background may hold old data: re-load from the server before it can overwrite newer saves
+let awayAt = 0, refreshing = false;
+async function refreshIfStale() {
+  if (!U || DB.local || refreshing || !awayAt || Date.now() - awayAt < 5 * 60e3) { awayAt = 0; return; }
+  awayAt = 0; refreshing = true;
+  const flowOpen = !$('#flow').hidden;
+  try { await DB.flush(); await loadUser(U.user); if (U.state.active && flowOpen) openFlow(); else { if (flowOpen) closeFlow(); render(); } } catch {}
+  refreshing = false;
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) awayAt = Date.now(); else refreshIfStale(); });
+addEventListener('blur', () => { awayAt ||= Date.now(); });
+addEventListener('focus', refreshIfStale);
 // closing the tab/browser pauses the workout; beacon makes sure the server hears it
 addEventListener('pagehide', () => {
   const a = U?.state.active; if (!a || a.pausedAt || a.phase === 'summary') return;

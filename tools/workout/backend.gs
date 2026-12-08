@@ -29,7 +29,7 @@ const valid = u => /^[a-z0-9_.-]{3,20}$/.test(u);
 function rowsFor(name, u) {
   const s = sh(name), v = s.getDataRange().getValues(), h = v[0], res = [];
   for (let i = 1; i < v.length; i++) if (String(v[i][0]) === u) {
-    const o = {}; h.forEach((k, j) => { if (j && v[i][j] !== '') o[k] = String(v[i][j]); }); res.push(o);
+    const o = {}; h.forEach((k, j) => { const x = v[i][j]; if (j && x !== '') o[k] = x instanceof Date ? Utilities.formatDate(x, Session.getScriptTimeZone(), 'yyyy-MM-dd') : String(x); }); res.push(o);
   }
   return res;
 }
@@ -66,12 +66,12 @@ function doPost(e) {
     const r = userRow(u); if (!r) return out({error: 'no user'});
     if (b.action === 'logs') {
       const rows = (b.rows || []).slice(0, 200).map(o => COLS.logs.map(k => k === 'user' ? u : (o[k] ?? '') + ''));
-      if (rows.length) { const s = sh('logs'); s.getRange(s.getLastRow() + 1, 1, rows.length, COLS.logs.length).setValues(rows); }
+      if (rows.length) { const s = sh('logs'); s.getRange(s.getLastRow() + 1, 1, rows.length, COLS.logs.length).setNumberFormat('@').setValues(rows); }
       return out({ok: 1});
     }
     if (b.action === 'session') {
       const o = b.row || {};
-      sh('sessions').appendRow(COLS.sessions.map(k => k === 'user' ? u : (o[k] ?? '') + ''));
+      const s = sh('sessions'); s.getRange(s.getLastRow() + 1, 1, 1, COLS.sessions.length).setNumberFormat('@').setValues([COLS.sessions.map(k => k === 'user' ? u : (o[k] ?? '') + '')]); // text: no date mangling
       return out({ok: 1});
     }
     if (b.action === 'state') {

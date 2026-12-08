@@ -223,3 +223,16 @@ h2 {
 
 
 }
+/* set by grid.js: columns filled in reading order */
+.images.masonry {
+  display: flex;
+  align-items: flex-start;
+  column-count: auto;
+  -webkit-column-count: auto;
+  -moz-column-count: auto;
+}
+
+.images-col {
+  flex: 1 1 0;
+  min-width: 0;
+}

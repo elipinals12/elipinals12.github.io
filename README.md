@@ -16,7 +16,7 @@ games/      eatdots · snowman · 15numpuz (online leaderboards via Google Sheet
             18puz · clicker · imgpuz · isolation · klotski · maze · PONG · Whack-o-mole Thing
 tools/      clock · coinflip · coin flipper · counter · imgen · piano · qr · randimg
             splitsmart · tth (countdown) · tts · workout
-art/        claudecode01122026 (WebGL feedback kaleidoscope) · 10print · ai_tests · banana · bars
+arts/       claudecode01122026 (WebGL feedback kaleidoscope) · 10print · ai_tests · banana · bars
             Black Circle White Circle · box drawer · ccfinal · fractal · mosaic · tree
 unlisted/   hidden extras, not linked from the main menu (bottom-left corner of homepage)
 admin/      private password-protected page (encrypted vault)
@@ -25,7 +25,7 @@ piano/                          short-URL redirect (atlib.boo/piano)
 realconsulting/                 joke page
 ```
 
-Each project is a self-contained folder with its own `index.html`. The section pages (`games/`, `tools/`, `art/`) are image grids, and each thumbnail comes from `ref/`.
+Each project is a self-contained folder with its own `index.html`. The section pages (`games/`, `tools/`, `arts/`) are image grids, and each thumbnail comes from `ref/`.
 
 ## Adding a project
 

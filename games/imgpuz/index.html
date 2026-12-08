@@ -1,19 +1,113 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>imgpuz</title>
-    <style>
-        body { padding: 0; margin: 0; overflow: hidden; background-color: #333; } /* Hide scrollbars, basic bg */
-    </style>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
-    <!-- <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/addons/p5.sound.min.js"></script> --> <!-- Optional: if you add sound -->
-    <link rel="icon" href="../../ref/Disc_Plain_blue_dark.png">
-    <script src="sketch.js"></script>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>imgpuz</title>
+  <link rel="icon" href="../../ref/Disc_Plain_blue_dark.png">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: #1e1e1e; color: #ddd;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+    body { overflow: hidden; overscroll-behavior: none; }
+    [hidden] { display: none !important; }
+
+    .screen { position: fixed; inset: 0;
+      padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+               max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+
+    button, input { font: inherit; font-size: 15px; color: #fff; }
+    .btn { height: 40px; padding: 0 16px; border-radius: 6px; border: 1px solid #555;
+      background: #333; cursor: pointer; white-space: nowrap; }
+    .btn:hover { background: #444; }
+    .btn.blue { background: #1c6e8c; }
+    .btn.blue:hover { background: #2384a8; }
+    .btn:focus-visible, .thumb:focus-visible, input:focus-visible { outline: 2px solid #00ff96; outline-offset: 2px; }
+
+    .thumbs { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+    .thumb { flex: none; width: var(--ts); height: var(--ts); padding: 0; border: 2px solid #555;
+      border-radius: 6px; overflow: hidden; background: #111; cursor: pointer; position: relative; }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+    .thumb:hover { border-color: #00ff96; }
+    .thumb.sel { border-color: #0f0; }
+    .thumb .tag { position: absolute; left: 0; right: 0; bottom: 0; font-size: 10px;
+      background: rgba(0,0,0,.7); color: #fff; text-align: center; }
+
+    /* splash */
+    #splash { overflow-y: auto; display: flex; }
+    #splash .inner { margin: auto; width: 100%; max-width: 900px; text-align: center; padding: 16px 0; }
+    #splash h1 { font-size: clamp(28px, 7vw, 44px); font-weight: 600; margin: 0 0 6px; color: #c8c8c8; }
+    #splash p { margin: 0 0 24px; color: #aaa; font-size: clamp(14px, 3.5vw, 18px); }
+    #splash .thumbs { --ts: clamp(96px, 26vw, 160px); gap: 16px; margin-bottom: 24px; }
+
+    /* game */
+    #game { display: grid; grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, calc(100vw - 24px)) auto; align-content: center; gap: 10px; }
+    .status { display: flex; justify-content: center; align-items: baseline; gap: 14px;
+      font-variant-numeric: tabular-nums; min-height: 1.4em; }
+    #timer { font-size: clamp(20px, 4vh, 28px); color: #969696; }
+    #timer.running { color: #dcdcdc; }
+    #timer.done, #solved { color: #00ff96; animation: pulse .9s ease-in-out infinite alternate; }
+    #solved { font-size: clamp(20px, 4vh, 28px); font-weight: 600; }
+    @keyframes pulse { to { opacity: .4; } }
+
+    #boardWrap { position: relative; min-width: 0; min-height: 0; }
+    #board { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      display: block; background: #000; border: 3px solid #646464; touch-action: none;
+      cursor: pointer; user-select: none; -webkit-user-select: none; }
+
+    .side { display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 0; }
+    .controls { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
+    .stepper { display: flex; align-items: center; gap: 6px; color: #ccc; }
+    .stepper .btn { width: 40px; padding: 0; font-size: 20px; line-height: 1; }
+    .stepper input { width: 56px; height: 40px; text-align: center; background: #333;
+      border: 1px solid #555; border-radius: 6px; -moz-appearance: textfield; appearance: textfield; }
+    .stepper input::-webkit-inner-spin-button, .stepper input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    .label { font-size: 13px; color: #999; }
+    #game .thumbs { --ts: clamp(44px, min(9vh, 16vw), 72px); gap: 8px; max-width: 100%; }
+
+    /* short landscape (phones sideways, small laptops): board left, panel right */
+    @media (orientation: landscape) and (max-height: 700px) {
+      #game { grid-template-columns: minmax(0, 1fr) minmax(220px, 34%);
+        grid-template-rows: auto minmax(0, 1fr); align-content: stretch; }
+      #boardWrap { grid-column: 1; grid-row: 1 / 3; }
+      .status { grid-column: 2; grid-row: 1; padding-top: 8px; }
+      .side { grid-column: 2; grid-row: 2; overflow-y: auto; justify-content: center; }
+      #game .thumbs { --ts: clamp(40px, 9vh, 64px); }
+    }
+  </style>
 </head>
 <body>
-    <main>
-    </main>
+  <section id="splash" class="screen">
+    <div class="inner">
+      <h1>welcome to imgpuz</h1>
+      <p>select an image or upload your own</p>
+      <div class="thumbs" id="splashThumbs"></div>
+      <button class="btn blue upload">upload custom image</button>
+    </div>
+  </section>
+
+  <section id="game" class="screen" hidden>
+    <div class="status"><span id="solved" hidden>solved!</span><span id="timer">0:00.00</span></div>
+    <div id="boardWrap"><canvas id="board"></canvas></div>
+    <div class="side">
+      <div class="controls">
+        <div class="stepper">
+          <span class="label">grid</span>
+          <button class="btn" id="minus" aria-label="smaller grid">−</button>
+          <input id="gridInput" type="number" inputmode="numeric" min="2" max="100" step="1" value="4" aria-label="grid size">
+          <button class="btn" id="plus" aria-label="bigger grid">+</button>
+        </div>
+        <button class="btn" id="shuffle">shuffle / reset</button>
+        <button class="btn blue upload">upload custom image</button>
+      </div>
+      <span class="label">select image:</span>
+      <div class="thumbs" id="gameThumbs"></div>
+    </div>
+  </section>
+
+  <input type="file" id="file" accept="image/*" hidden>
+  <script src="sketch.js"></script>
 </body>
 </html>

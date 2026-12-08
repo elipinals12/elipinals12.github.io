@@ -941,6 +941,11 @@ function renderGrow() {
     </div>`;
   }).join('');
 
+  // road to legend: every family's top move, filled by how far up its ladder you are
+  const legends = FAMILIES.map(f => { const l = lvlOf(f.id), pr = levelProgress(f.id, l), n = f.lv.length - 1;
+    return {f, top: f.lv[n].n, frac: pr.max || !n ? 1 : Math.min(1, (l + (pr.best || 0)) / n)}; });
+  const mastered = legends.filter(x => x.frac >= 1).length;
+  const legendRows = legends.map(x => `<div class="lg-r" style="--c:${CATS[x.f.cat].c}" data-act="gopen" data-f="${x.f.id}"><span>${esc(x.top)}</span><div class="lg-b"><i style="width:${x.frac * 100}%"></i></div><b>${x.frac >= 1 ? '★' : Math.round(x.frac * 100) + '%'}</b></div>`).join('');
   const lvUps = U.state.lvh.length;
   return `<section class="grow">
     <div class="hero ${st.cur ? 'lit' : ''}">
@@ -961,6 +966,7 @@ function renderGrow() {
       <div><b class="countup" data-to="${lvUps}">${lvUps}</b><span>level ups</span></div>
       <div><b>${Math.round(sum(FAMILIES.map(f => lvlOf(f.id) / (f.lv.length - 1))) / FAMILIES.length * 100)}%</b><span>of all ladders</span></div>
     </div>
+    <div class="card"><div class="h3">road to legend <span class="mut">· ${mastered}/${legends.length} top moves</span></div><div class="legends">${legendRows}</div></div>
     <div class="card"><div class="h3">consistency</div><div class="cal">${cal}</div><div class="legend"><i class="w"></i>workout <i class="r"></i>rest <i class="f"></i>extra</div></div>
     <div class="grid2">
       <div class="card"><div class="h3">workout time (min)</div>${barChart(wbars, {fmt: v => Math.round(v) + 'm'})}</div>

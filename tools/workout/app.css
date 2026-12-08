@@ -52,7 +52,7 @@ input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appear
 /* shell */
 #app{max-width:720px;margin:0 auto;padding:0 16px calc(90px + var(--safe-b))}
 .top{display:flex;align-items:center;justify-content:space-between;padding:14px 0 6px;position:sticky;top:0;background:linear-gradient(var(--bg) 70%,transparent);z-index:5}
-.brand{display:flex;align-items:center;gap:8px;font-size:18px;letter-spacing:-.02em}
+.brand{cursor:pointer;display:flex;align-items:center;gap:8px;font-size:18px;letter-spacing:-.02em}
 .brand img{width:24px;height:24px;image-rendering:pixelated;border-radius:5px}
 .top-r{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:13px}
 .gear{font-size:20px;color:var(--mut);padding:4px}

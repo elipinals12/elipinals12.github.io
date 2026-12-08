@@ -122,24 +122,20 @@ function sfx(kind) {
     ac = ac || new (window.AudioContext || window.webkitAudioContext)();
     if (ac.state === 'suspended') ac.resume();
     const t = ac.currentTime;
-    const knock = (at, freq, vol) => {
-      const len = 0.06, buf = ac.createBuffer(1, ac.sampleRate * len, ac.sampleRate), d = buf.getChannelData(0);
-      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 4);
-      const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
-      src.buffer = buf; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 1.2; g.gain.value = vol;
-      src.connect(f).connect(g).connect(ac.destination); src.start(at);
-    };
-    const tone = (at, freq, dur, vol) => {
+    const out = ac.createBiquadFilter(); out.type = 'lowpass'; out.frequency.value = 1400; out.connect(ac.destination);
+    // soft rounded boop: sine with gentle attack, slight pitch drop, smooth decay
+    const boop = (at, freq, dur, vol, drop = 0.8) => {
       const o = ac.createOscillator(), g = ac.createGain();
-      o.type = 'sine'; o.frequency.value = freq;
-      g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
-      o.connect(g).connect(ac.destination); o.start(at); o.stop(at + dur + 0.05);
+      o.type = 'sine';
+      o.frequency.setValueAtTime(freq, at); o.frequency.exponentialRampToValueAtTime(freq * drop, at + dur);
+      g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+      o.connect(g).connect(out); o.start(at); o.stop(at + dur + 0.05);
     };
-    if (kind === 'move') knock(t, 1500, 1.4);
-    else if (kind === 'capture') { knock(t, 900, 2); knock(t + 0.045, 1300, 1.2); }
-    else if (kind === 'check') { knock(t, 1200, 1.2); tone(t + 0.02, 880, 0.18, 0.12); tone(t + 0.12, 1175, 0.22, 0.1); }
-    else if (kind === 'end') [523, 659, 784, 1047].forEach((f, i) => tone(t + i * 0.09, f, 0.5, 0.09));
-    else if (kind === 'draw') [523, 494, 440].forEach((f, i) => tone(t + i * 0.12, f, 0.5, 0.08));
+    if (kind === 'move') boop(t, 330, 0.16, 0.22);
+    else if (kind === 'capture') { boop(t, 260, 0.2, 0.26); boop(t + 0.07, 196, 0.22, 0.2); }
+    else if (kind === 'check') { boop(t, 392, 0.2, 0.18, 0.95); boop(t + 0.13, 494, 0.26, 0.16, 0.95); }
+    else if (kind === 'end') [262, 330, 392, 523].forEach((f, i) => boop(t + i * 0.11, f, 0.6, 0.14, 1));
+    else if (kind === 'draw') [392, 349, 330].forEach((f, i) => boop(t + i * 0.14, f, 0.5, 0.14, 1));
   } catch {}
 }
 const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch {} };

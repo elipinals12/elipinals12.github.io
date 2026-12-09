@@ -28,9 +28,11 @@
 			try {
 				var n = function (u) { return new URL(u, location.href).href.split("#")[0].replace(/index\.html$/, ""); };
 				var c = JSON.parse(sessionStorage.getItem("atlib-cube") || "null");
-				if (c && !reduce && document.documentElement.animate && (back || (document.referrer && n(document.referrer) === n(c.href))))
+				if (c && !reduce && document.documentElement.animate && (back || location.hash === "#back" || (document.referrer && n(document.referrer) === n(c.href))))
 					document.documentElement.className = document.documentElement.className.replace("intro", "") + " cube-back";
 			} catch (e) {}
+			// "#back" = we came here via an up-link (file:// sends no referrer); drop it from the url
+			if (location.hash === "#back") try { history.replaceState(history.state, "", location.pathname + location.search); } catch (e) {}
 		})();
 	</script>
 </head>
@@ -43,13 +45,13 @@
 
 		<nav class="menu" aria-label="Sections">
 			<a class="card" href="games/index.html">
-				<span class="card-label">games</span>
+				<span class="card-face"><span class="card-label">games</span></span>
 			</a>
 			<a class="card" href="tools/index.html">
-				<span class="card-label">tools</span>
+				<span class="card-face"><span class="card-label">tools</span></span>
 			</a>
 			<a class="card" href="arts/index.html">
-				<span class="card-label">arts</span>
+				<span class="card-face"><span class="card-label">arts</span></span>
 			</a>
 		</nav>
 	</main>

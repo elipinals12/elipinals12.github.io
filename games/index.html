@@ -13,11 +13,13 @@
 				var t = JSON.parse(sessionStorage.getItem("atlib-tile") || "null");
 				var nav = performance.getEntriesByType("navigation")[0];
 				var back = nav && nav.type === "back_forward";
-				var from = document.referrer && n(document.referrer) === (t && t.href);
+				var from = location.hash === "#back" || (document.referrer && n(document.referrer) === (t && t.href));
 				if (t && t.page === n(location.href) && (back || from) && document.documentElement.animate &&
 					!matchMedia("(prefers-reduced-motion: reduce)").matches)
 					document.documentElement.classList.add("tile-back");
 			} catch (e) {}
+			// "#back" = we came here via an up-link (file:// sends no referrer); drop it from the url
+			if (location.hash === "#back") try { history.replaceState(history.state, "", location.pathname + location.search); } catch (e) {}
 		})();
 	</script>
 </head>
@@ -25,7 +27,7 @@
 <body>
 	<br>
 	<br>
-	<a href="../index.html" class="mainlinks">
+	<a href="../index.html#back" class="mainlinks">
 		<h2 id="title">ATLIB - Games</h2>
 	</a>
 	<br>

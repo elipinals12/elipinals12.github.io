@@ -4,6 +4,17 @@
   var SEL = ".card, .images a";
   var ctx, out, noiseBuf;
 
+  // walls of the well each button sinks into (styled in home.css / style.css)
+  var sinks = document.querySelectorAll(SEL);
+  for (var si = 0; si < sinks.length; si++) {
+    ["t", "b", "l", "r"].forEach(function (side) {
+      var w = document.createElement("i");
+      w.className = "wall " + side;
+      w.setAttribute("aria-hidden", "true");
+      sinks[si].appendChild(w);
+    });
+  }
+
   function ac() {
     if (!ctx) {
       var C = window.AudioContext || window.webkitAudioContext;

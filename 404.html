@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>404</title>
+<script>
+  // atlib.boo/<x> → atlib.boo/tools/<x>/ if that tool exists
+  (async () => {
+    const slug = location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+    if (slug && !slug.includes('/')) {
+      const target = '/tools/' + slug + '/';
+      try {
+        const r = await fetch(target, { method: 'HEAD' });
+        if (r.ok) return location.replace(target + location.search + location.hash);
+      } catch (e) {}
+    }
+    document.getElementById('msg').hidden = false;
+  })();
+</script>
+<style>body{font-family:sans-serif;text-align:center;padding-top:20vh}</style>
+</head>
+<body>
+<p id="msg" hidden>404, nothing here. <a href="/">home</a></p>
+</body>
+</html>

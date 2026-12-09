@@ -10,5 +10,31 @@
     <script src="sketch.js"></script>
   </head>
   <body bgcolor=#000000>
+    <div id="since" style="position:fixed;left:8px;bottom:6px;z-index:9;color:#ccc;font:12pt monospace;line-height:1.25;text-align:left">
+      <div id="sinceTxt"></div>
+      <button id="sinceBtn" title="change date" style="font-size:8px;padding:0 2px;line-height:1;background:none;color:#555;border:1px solid #333;cursor:pointer">✎</button>
+      <input id="sinceIn" type="datetime-local" step="1" style="display:none;font-size:10px">
+    </div>
+    <script>
+      (function () {
+        var KEY = 'clockSince', DEF = '2002-09-13T10:48:00';
+        var D = new Date(localStorage.getItem(KEY) || DEF);
+        var txt = document.getElementById('sinceTxt'), btn = document.getElementById('sinceBtn'), inp = document.getElementById('sinceIn');
+        function addM(d, n) { var r = new Date(d); var day = r.getDate(); r.setDate(1); r.setMonth(r.getMonth() + n); r.setDate(Math.min(day, new Date(r.getFullYear(), r.getMonth() + 1, 0).getDate())); return r; }
+        function tick() {
+          var now = new Date(), m = (now.getFullYear() - D.getFullYear()) * 12 + now.getMonth() - D.getMonth();
+          if (addM(D, m) > now) m--;
+          var a = addM(D, m), ms = now - a;
+          var dd = Math.floor(ms / 864e5); ms -= dd * 864e5;
+          var h = Math.floor(ms / 36e5); ms -= h * 36e5;
+          var mi = Math.floor(ms / 6e4); ms -= mi * 6e4;
+          var s = Math.floor(ms / 1e3);
+          txt.innerHTML = [Math.floor(m / 12) + ' years', m % 12 + ' months', dd + ' days', h + ' hours', mi + ' minutes', s + ' seconds'].join('<br>');
+        }
+        btn.onclick = function () { inp.style.display = inp.style.display == 'none' ? 'inline' : 'none'; inp.value = (localStorage.getItem(KEY) || DEF); };
+        inp.onchange = function () { if (!inp.value) return; localStorage.setItem(KEY, inp.value); D = new Date(inp.value); inp.style.display = 'none'; tick(); };
+        tick(); setInterval(tick, 250);
+      })();
+    </script>
   </body>
 </html>

@@ -33,11 +33,12 @@
           var mi = Math.floor(ms / 6e4); ms -= mi * 6e4;
           var s = Math.floor(ms / 1e3);
           function p(n) { return String(n).padStart(2, '0'); }
-          txt.innerHTML = [p(Math.floor(m / 12)) + ' years', p(m % 12) + ' months', p(dd) + ' days', p(h) + ' hours', p(mi) + ' minutes', p(s) + ' seconds'].join('<br>');
+          var t = [p(Math.floor(m / 12)) + ' years', p(m % 12) + ' months', p(dd) + ' days', p(h) + ' hours', p(mi) + ' minutes', p(s) + ' seconds'].join('<br>');
+          if (t != last) txt.innerHTML = last = t;
         }
         btn.onclick = function () { inp.style.display = inp.style.display == 'none' ? 'inline' : 'none'; inp.value = (localStorage.getItem(KEY) || DEF); };
         inp.onchange = function () { if (!inp.value) return; localStorage.setItem(KEY, inp.value); D = new Date(inp.value); inp.style.display = 'none'; tick(); if (window.solDraw) solDraw(); };
-        tick(); setInterval(tick, 250);
+        var last; (function f() { tick(); requestAnimationFrame(f); })();
       })();
     </script>
     <script>

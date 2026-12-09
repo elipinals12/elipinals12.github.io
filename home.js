@@ -113,17 +113,34 @@
     wrap.className = "face preview";
     var f = document.createElement("iframe");
     f.tabIndex = -1;
-    f.setAttribute("scrolling", "no");
     var shade = document.createElement("div");
     shade.className = "shade";
-    var entry = { wrap: wrap, iframe: f, shade: shade, loaded: false };
+    // instant stand-in for the page's full-screen title, under the iframe until it paints (no empty face)
+    var stand = document.createElement("div");
+    stand.className = "face-title";
+    var name = (href.match(/\/(games|tools|arts)\//) || [])[1] || "";
+    stand.innerHTML = '<span class="t-' + name + '">' + name + "</span>";
+    wrap.appendChild(stand);
+    var entry = { wrap: wrap, iframe: f, shade: shade, stand: stand, loaded: false };
     f.addEventListener("load", function () { entry.loaded = true; });
-    f.src = href;
+    f.src = href.split("#")[0] + "#cubeface"; // page holds its full-screen title (see sub.js)
     wrap.appendChild(f);
     wrap.appendChild(shade);
+    fitStand(stand);
     cube.appendChild(wrap);
     frames[href] = entry;
     return entry;
+  }
+
+  // same maths as sub.js big(): title at its resting size, scaled to fill 90% width / 60% height, centred
+  function fitStand(stand) {
+    var t = stand.firstChild;
+    t.style.transform = "none";
+    var w = t.offsetWidth, h = t.offsetHeight;
+    if (!w) return;
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var sc = Math.max(1, Math.min((vw * 0.9) / w, (vh * 0.6) / h));
+    t.style.transform = "translate(-50%, -50%) scale(" + sc + ")";
   }
 
   // run fn once the iframe has painted, or after `cap` ms regardless
@@ -231,13 +248,19 @@
     if (!saved || DIRS.indexOf(saved.dir) < 0) return void root.classList.remove("cube-back");
     busy = true;
     var entry = prepare(saved.href);
-    whenReady(entry, 700, function () {
+    whenReady(entry, 120, function () {
       var list = build(entry, saved.dir);
       list.forEach(function (a) { a.currentTime = D; });
       root.classList.remove("cube-back");
+      var cover = document.getElementById("cube-cover");
+      if (cover) requestAnimationFrame(function () { cover.remove(); });
       requestAnimationFrame(function () { rewind(list); });
     });
-    setTimeout(function () { root.classList.remove("cube-back"); }, 1500); // never leave the page hidden
+    setTimeout(function () {
+      root.classList.remove("cube-back");
+      var cover = document.getElementById("cube-cover");
+      if (cover) cover.remove();
+    }, 1500); // never leave the page hidden
   })();
 
   function fadeOut() {
@@ -272,7 +295,7 @@
     try { sessionStorage.setItem(KEY, JSON.stringify({ href: href, dir: dir })); } catch (err) {}
 
     var entry = prepare(href);
-    whenReady(entry, 250, function () {
+    whenReady(entry, 120, function () {
       a.classList.add("pressed");
       build(entry, dir).forEach(function (x) { x.play(); });
       go(D);

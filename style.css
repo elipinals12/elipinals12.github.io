@@ -93,15 +93,12 @@ img:hover {
   }
 }
 
-/* gallery tiles: press-in buttons (sound in press.js). the slot stays put; the image sinks into a lit well */
+/* gallery tiles: simple press (sound in press.js) */
 .images a {
   position: relative;
   display: block;
   padding: 5px;
   -webkit-tap-highlight-color: transparent;
-  perspective: 500px;
-  perspective-origin: 50% 50%;
-  clip-path: inset(5px round 20px);
 }
 
 .images img {
@@ -109,68 +106,24 @@ img:hover {
   border-radius: 20px;
   width: 100% !important;
   height: auto !important;
-  transform: translateZ(0);
-  transition: transform 0.34s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transform: translateY(0) scale(1);
+  transition: transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-
-.images img:hover {
-  transform: translateZ(0);
-}
-
-/* walls of the well (added by press.js) */
-.images a .wall {
-  position: absolute;
-  pointer-events: none;
-  transition: transform 0.34s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-.images a .wall.t,
-.images a .wall.b {
-  left: 5px;
-  right: 5px;
-  height: 60px;
-  border-left: 1.5px solid rgba(255, 255, 255, 0.6);
-  border-right: 1.5px solid rgba(255, 255, 255, 0.6);
-}
-
-.images a .wall.l,
-.images a .wall.r {
-  top: 5px;
-  bottom: 5px;
-  width: 60px;
-  background: rgba(255, 255, 255, 0.1);
-}
-
-.images a .wall.t { top: 5px; transform-origin: 50% 0; transform: rotateX(-90deg) scaleY(0); background: rgba(255, 255, 255, 0.06); }
-.images a .wall.b { bottom: 5px; transform-origin: 50% 100%; transform: rotateX(90deg) scaleY(0); background: rgba(255, 255, 255, 0.16); }
-.images a .wall.l { left: 5px; transform-origin: 0 50%; transform: rotateY(90deg) scaleX(0); }
-.images a .wall.r { right: 5px; transform-origin: 100% 50%; transform: rotateY(-90deg) scaleX(0); }
 
 @media (hover: hover) {
-  .images a:hover img {
-    transform: translateZ(-14px);
+  .images img:hover {
+    transform: translateY(2px) scale(0.975);
     transition-duration: 0.16s;
     transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
   }
-  .images a:hover .wall { transition-duration: 0.16s; transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
-  .images a:hover .wall.t { transform: rotateX(-90deg) scaleY(0.2333); }
-  .images a:hover .wall.b { transform: rotateX(90deg) scaleY(0.2333); }
-  .images a:hover .wall.l { transform: rotateY(90deg) scaleX(0.2333); }
-  .images a:hover .wall.r { transform: rotateY(-90deg) scaleX(0.2333); }
 }
 
 .images a:active img,
 .images a.pressed img {
-  transform: translateZ(-50px);
+  transform: translateY(4px) scale(0.94);
   transition-duration: 0.07s;
   transition-timing-function: ease-out;
 }
-.images a:active .wall,
-.images a.pressed .wall { transition-duration: 0.07s; transition-timing-function: ease-out; }
-.images a:active .wall.t, .images a.pressed .wall.t { transform: rotateX(-90deg) scaleY(0.8333); }
-.images a:active .wall.b, .images a.pressed .wall.b { transform: rotateX(90deg) scaleY(0.8333); }
-.images a:active .wall.l, .images a.pressed .wall.l { transform: rotateY(90deg) scaleX(0.8333); }
-.images a:active .wall.r, .images a.pressed .wall.r { transform: rotateY(-90deg) scaleX(0.8333); }
 
 /* Title styling */
 #title {
@@ -208,7 +161,7 @@ h2 {
 }
 
 .mainlinks:hover {
-  text-decoration: underline;
+  text-decoration: none;
 }
 
 .mainlinks:active {
@@ -351,4 +304,31 @@ html.tile-back body {
   pointer-events: none;
   -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
+}
+
+/* gallery titles: each page its own hand-made gif fill (title animation in sub.js) */
+.mainlinks {
+  display: block;
+  width: fit-content;
+  margin: 0 auto;
+  transform-origin: 50% 50%;
+}
+
+#title.t-games,
+#title.t-tools,
+#title.t-arts {
+  background-size: cover;
+  background-position: center;
+}
+
+#title.t-games { background-image: url(ref/title-games.gif); }
+#title.t-tools { background-image: url(ref/title-tools.gif); }
+#title.t-arts { background-image: url(ref/title-arts.gif); }
+
+/* intro / cube face: only the title shows at first */
+.sub-intro .images,
+.sub-intro .back-btn,
+.sub-face .images,
+.sub-face .back-btn {
+  opacity: 0;
 }

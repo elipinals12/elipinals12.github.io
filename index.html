@@ -35,9 +35,29 @@
 			if (location.hash === "#back") try { history.replaceState(history.state, "", location.pathname + location.search); } catch (e) {}
 		})();
 	</script>
+	<style>@view-transition{navigation:auto}::view-transition-group(root){animation-duration:.16s}</style>
 </head>
 
 <body>
+	<script>
+		// returning to home: show the full-screen title of the page we came from until home.js has the cube ready
+		(function () {
+			if (!document.documentElement.classList.contains("cube-back")) return;
+			try {
+				var c = JSON.parse(sessionStorage.getItem("atlib-cube") || "null");
+				var name = ((c && c.href || "").match(/\/(games|tools|arts)\//) || [])[1];
+				if (!name) return;
+				var d = document.createElement("div");
+				d.id = "cube-cover";
+				d.className = "face-title";
+				d.innerHTML = '<span class="t-' + name + '">' + name + "</span>";
+				document.body.appendChild(d);
+				var t = d.firstChild, w = innerWidth, h = innerHeight;
+				var sc = Math.max(1, Math.min(w * 0.9 / t.offsetWidth, h * 0.6 / t.offsetHeight));
+				t.style.transform = "translate(-50%, -50%) scale(" + sc + ")";
+			} catch (e) {}
+		})();
+	</script>
 	<main class="home">
 		<a href="./index.html" class="title-link">
 			<h1 id="title">ATLIB</h1>

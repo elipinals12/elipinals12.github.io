@@ -80,10 +80,11 @@ body {
   text-decoration: none;
   color: #fff;
   background: transparent;
-  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  border: 1.5px solid var(--c, #fff);
   /* the frame never moves; the inside sinks into it (walls + face are projected through this) */
-  perspective: 3.2em;
-  perspective-origin: 50% 50%;
+  /* vanishing point at the bottom-right corner: the face slides down + over into the page, pinned to that corner */
+  perspective: 4em;
+  perspective-origin: 100% 100%;
   overflow: hidden;
   -webkit-tap-highlight-color: transparent;
   -webkit-user-select: none;
@@ -109,7 +110,18 @@ body {
   font-size: 1em;
   line-height: 1.15;
   letter-spacing: -0.035em;
+  /* each label filled with its page's own gif */
+  color: transparent;
+  background: var(--fill) center / cover;
+  -webkit-background-clip: text;
+  background-clip: text;
+  padding: 0 0.04em 0.08em;
 }
+
+/* per-button colour: frame + sunken face + well edges all match the gif */
+.card[href^="games"] { --c: #6dff45; --fill: url(ref/title-games.gif); }
+.card[href^="tools"] { --c: #3fd8ff; --fill: url(ref/title-tools.gif); }
+.card[href^="arts"] { --c: #ffa33a; --fill: url(ref/title-arts.gif); }
 
 /* walls of the well (added by press.js): fold in from each edge, stretched to the current depth */
 .card .wall {
@@ -123,8 +135,8 @@ body {
   left: 0;
   right: 0;
   height: 1em;
-  border-left: 1.5px solid rgba(255, 255, 255, 0.75);
-  border-right: 1.5px solid rgba(255, 255, 255, 0.75);
+  border-left: 1.5px solid var(--c, #fff);
+  border-right: 1.5px solid var(--c, #fff);
 }
 
 .card .wall.l,
@@ -144,7 +156,7 @@ body {
 @media (hover: hover) {
   .card:hover .card-face {
     transform: translateZ(-0.22em);
-    border-color: rgba(255, 255, 255, 0.85);
+    border-color: var(--c, #fff);
     transition-duration: 0.16s;
     transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
   }
@@ -164,7 +176,7 @@ body {
 .card:active .card-face,
 .card.pressed .card-face {
   transform: translateZ(-0.8em);
-  border-color: rgba(255, 255, 255, 0.85);
+  border-color: var(--c, #fff);
   transition-duration: 0.07s;
   transition-timing-function: ease-out;
 }
@@ -248,7 +260,49 @@ html.cube-back .unlisted {
   visibility: visible;
 }
 
+/* stand-in title (mirrors style.css #title + .t-*) */
+.face-title {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.face-title span {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: block;
+  font-family: "impact";
+  font-weight: 700;
+  font-size: clamp(60px, 15vw, 120px);
+  line-height: 0.75;
+  letter-spacing: 1px;
+  padding: 0.12em 0.04em;
+  color: transparent;
+  background: center / cover;
+  -webkit-background-clip: text;
+  background-clip: text;
+  transform-origin: 50% 50%;
+  white-space: nowrap;
+}
+
+#cube-cover {
+  position: fixed;
+  z-index: 20;
+  pointer-events: none;
+}
+
+html:not(.cube-back) #cube-cover {
+  display: none;
+}
+
+.face-title .t-games { background-image: url(ref/title-games.gif); }
+.face-title .t-tools { background-image: url(ref/title-tools.gif); }
+.face-title .t-arts { background-image: url(ref/title-arts.gif); }
+
 .preview iframe {
+  position: relative;
+  z-index: 1;
   display: block;
   width: 100%;
   height: 100%;

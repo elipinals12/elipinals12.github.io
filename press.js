@@ -5,7 +5,7 @@
   var ctx, out, noiseBuf;
 
   // walls of the well each button sinks into (styled in home.css / style.css)
-  var sinks = document.querySelectorAll(SEL);
+  var sinks = document.querySelectorAll(".card");
   for (var si = 0; si < sinks.length; si++) {
     ["t", "b", "l", "r"].forEach(function (side) {
       var w = document.createElement("i");
@@ -150,7 +150,6 @@
     wrap.setAttribute("aria-hidden", "true");
     var f = document.createElement("iframe");
     f.tabIndex = -1;
-    f.setAttribute("scrolling", "no");
     // static render, scripts off: a running game in a same-origin iframe shares our main thread and stalls the animation
     f.setAttribute("sandbox", "allow-same-origin");
     var trip = document.createElement("div");

@@ -1,7 +1,7 @@
 <html>
 <head>
 	<meta charset="utf-8">
-	<title>atlib - Tools</title>
+	<title>atlib - tools</title>
 	<link rel="icon" href="../ref/Disc_Plain_blue_dark.png">
 	<link rel="stylesheet" type="text/css" href="../style.css">
 	<script>
@@ -16,19 +16,38 @@
 				if (t && t.page === n(location.href) && (back || from) && document.documentElement.animate &&
 					!matchMedia("(prefers-reduced-motion: reduce)").matches)
 					document.documentElement.classList.add("tile-back");
+				// title intro: full-screen title shrinks to the top on a normal arrival (incl. from the home cube).
+				// "#cubeface" = we're the home cube's side face: hold the full-screen title
+				var ok = document.documentElement.animate && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+				if (ok && location.hash === "#cubeface") document.documentElement.classList.add("sub-face");
+				else if (ok && window === window.top && !back && location.hash !== "#back" &&
+					!document.documentElement.classList.contains("tile-back"))
+					document.documentElement.classList.add("sub-intro");
 			} catch (e) {}
 			// "#back" = we came here via an up-link (file:// sends no referrer); drop it from the url
 			if (location.hash === "#back") try { history.replaceState(history.state, "", location.pathname + location.search); } catch (e) {}
 		})();
 	</script>
+	<style>@view-transition{navigation:auto}::view-transition-group(root){animation-duration:.16s}</style>
 </head>
 
 <body>
 	<br>
 	<br>
 	<a href="../index.html#back" class="mainlinks">
-		<h2 id="title">ATLIB - Tools</h2>
+		<h2 id="title" class="t-tools">tools</h2>
 	</a>
+	<script>
+		// first paint = full-screen title (sub.js takes over); inline so no fetch delay can show the page without it
+		(function () {
+			var r = document.documentElement;
+			if (!r.classList.contains("sub-intro") && !r.classList.contains("sub-face")) return;
+			var l = document.querySelector(".mainlinks"), b = l.getBoundingClientRect(), w = innerWidth, h = innerHeight;
+			var s = Math.max(1, Math.min(w * 0.9 / b.width, h * 0.6 / b.height));
+			l.style.transform = "translate(" + (w / 2 - b.left - b.width / 2) + "px," + (h / 2 - b.top - b.height / 2) + "px) scale(" + s + ")";
+		})();
+	</script>
+	<script src="../sub.js"></script>
 	<br>
 	<div class="images">
 		<a href="workout/index.html">

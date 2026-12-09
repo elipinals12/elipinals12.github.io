@@ -36,7 +36,7 @@
           txt.innerHTML = [p(Math.floor(m / 12)) + ' years', p(m % 12) + ' months', p(dd) + ' days', p(h) + ' hours', p(mi) + ' minutes', p(s) + ' seconds'].join('<br>');
         }
         btn.onclick = function () { inp.style.display = inp.style.display == 'none' ? 'inline' : 'none'; inp.value = (localStorage.getItem(KEY) || DEF); };
-        inp.onchange = function () { if (!inp.value) return; localStorage.setItem(KEY, inp.value); D = new Date(inp.value); inp.style.display = 'none'; tick(); };
+        inp.onchange = function () { if (!inp.value) return; localStorage.setItem(KEY, inp.value); D = new Date(inp.value); inp.style.display = 'none'; tick(); if (window.solDraw) solDraw(); };
         tick(); setInterval(tick, 250);
       })();
     </script>
@@ -49,20 +49,24 @@
           [313.2381, 428.4820, 170.9543, .0473, '#9de'], [-55.1200, 218.4595, 44.9648, .0086, '#57f']];
         var cv = document.getElementById('sol'), since = document.getElementById('since'), R = Math.PI / 180;
         function draw() {
-          var sz = Math.max(60, since.offsetHeight), dpr = window.devicePixelRatio || 1;
+          var sz = Math.max(90, since.offsetHeight * 1.6), dpr = window.devicePixelRatio || 1;
           cv.style.width = cv.style.height = sz + 'px'; cv.width = cv.height = sz * dpr;
           var c = cv.getContext('2d'); c.scale(dpr, dpr);
-          var T = (Date.now() / 864e5 + 2440587.5 - 2451545) / 36525, m = sz / 2, dr = (m - 3) / 8.5;
+          function jc(t) { return (t / 864e5 + 2440587.5 - 2451545) / 36525; }
+          function ang(p, T) { var L = p[0] + p[1] * T, M = (L - p[2]) * R, e = p[3]; return L * R + 2 * e * Math.sin(M) + 1.25 * e * e * Math.sin(2 * M); }
+          var T = jc(Date.now()), m = sz / 2, dr = (m - 3) / 8.5;
           c.translate(m, m);
+          var ea = ang(P[2], jc(new Date(localStorage.getItem('clockSince') || '2002-09-13T10:48:00').getTime())), er = dr * 3.5;
+          c.strokeStyle = 'rgba(255,255,255,.3)'; c.lineWidth = 1; c.beginPath();
+          c.moveTo((er - dr * .4) * Math.cos(ea), -(er - dr * .4) * Math.sin(ea)); c.lineTo((er + dr * .4) * Math.cos(ea), -(er + dr * .4) * Math.sin(ea)); c.stroke();
           c.fillStyle = '#fc3'; c.beginPath(); c.arc(0, 0, Math.max(2, sz / 40), 0, 7); c.fill();
           P.forEach(function (p, i) {
-            var r = dr * (i + 1.5), L = p[0] + p[1] * T, M = (L - p[2]) * R, e = p[3];
-            var a = L * R + 2 * e * Math.sin(M) + 1.25 * e * e * Math.sin(2 * M);
+            var r = dr * (i + 1.5), a = ang(p, T);
             c.strokeStyle = '#333'; c.lineWidth = 0.5; c.beginPath(); c.arc(0, 0, r, 0, 7); c.stroke();
             c.fillStyle = p[4]; c.beginPath(); c.arc(r * Math.cos(a), -r * Math.sin(a), Math.max(1.5, sz / (i == 2 ? 45 : 60)), 0, 7); c.fill();
           });
         }
-        draw(); setInterval(draw, 6e4); window.addEventListener('resize', draw);
+        window.solDraw = draw; draw(); setInterval(draw, 6e4); window.addEventListener('resize', draw);
       })();
     </script>
   </body>

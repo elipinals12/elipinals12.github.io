@@ -108,12 +108,137 @@
     if (el.target && el.target !== "_self") return;
     e.preventDefault();
     var href = el.href;
-    setTimeout(function () { window.location.href = href; }, 170);
+    if (warping) return void (window.location.href = href);
+    if (!canMorph) return void setTimeout(function () { window.location.href = href; }, 170);
+    warping = true;
+    var entry = preload(href);
+    var started = false;
+    var start = function () {
+      if (started) return;
+      started = true;
+      setTimeout(function () { window.location.href = href; }, morph(el, entry));
+    };
+    if (entry.loaded) setTimeout(start, 60);
+    else {
+      entry.iframe.addEventListener("load", start);
+      setTimeout(start, 320);
+    }
   });
+
+  // ===== gallery tiles: the tile spins around in 3D while growing; its back side is the live page,
+  // arriving through a psychedelic colour sweep. pages are preloaded in hidden iframes on hover/press =====
+  var canMorph = !!document.querySelector(".images") && !!document.documentElement.animate &&
+    !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  var warping = false;
+  var pre = {}, preOrder = [], warpAnims = [], hidden = [];
+
+  function preload(href) {
+    if (pre[href]) return pre[href];
+    var wrap = document.createElement("div");
+    wrap.className = "tile-warp";
+    wrap.setAttribute("aria-hidden", "true");
+    var f = document.createElement("iframe");
+    f.tabIndex = -1;
+    f.setAttribute("scrolling", "no");
+    var entry = { wrap: wrap, iframe: f, loaded: false };
+    f.addEventListener("load", function () { entry.loaded = true; });
+    f.src = href;
+    wrap.appendChild(f);
+    document.body.appendChild(wrap);
+    pre[href] = entry;
+    preOrder.push(href);
+    while (preOrder.length > 2 && !warping) { // keep at most 2 hidden pages running
+      var old = preOrder.shift();
+      pre[old].wrap.remove();
+      delete pre[old];
+    }
+    return entry;
+  }
+
+  if (canMorph) {
+    var dwell = null;
+    document.addEventListener("pointerover", function (e) {
+      var el = find(e);
+      if (!el || !el.matches(".images a")) return;
+      clearTimeout(dwell);
+      dwell = setTimeout(function () { preload(el.href); }, 120);
+    }, true);
+    document.addEventListener("pointerout", function () { clearTimeout(dwell); }, true);
+    ["pointerdown", "touchstart", "focusin"].forEach(function (ev) {
+      document.addEventListener(ev, function (e) {
+        var el = find(e);
+        if (el && el.matches(".images a")) preload(el.href);
+      }, { capture: true, passive: true });
+    });
+  }
+
+  function wa(el, kf, opts) {
+    opts.fill = "both";
+    var a = el.animate(kf, opts);
+    warpAnims.push(a);
+    return a;
+  }
+
+  function morph(el, entry) {
+    var D = 620, split = 0.42;
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var img = el.querySelector("img") || el;
+    var r = img.getBoundingClientRect();
+    var rad = parseFloat(getComputedStyle(img).borderTopLeftRadius) || 20;
+    // halfway rect between the tile and the full screen: tile spins edge-on here, page spins in from here
+    var k = 0.45;
+    var m = { l: r.left * (1 - k), t: r.top * (1 - k), w: r.width + (vw - r.width) * k, h: r.height + (vh - r.height) * k };
+    var P = "perspective(900px) ";
+
+    // 1) copy of the tile lifts off, grows, spins to edge-on, colours melting
+    var ghost = document.createElement("img");
+    ghost.className = "tile-ghost";
+    ghost.src = img.currentSrc || img.src;
+    document.body.appendChild(ghost);
+    hidden.push(ghost);
+    el.style.visibility = "hidden";
+    wa(ghost, [
+      { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", borderRadius: rad + "px",
+        transform: P + "rotateY(0deg) rotateZ(0deg)", filter: "hue-rotate(0deg) saturate(1) brightness(1)" },
+      { left: m.l + "px", top: m.t + "px", width: m.w + "px", height: m.h + "px", borderRadius: rad * 2 + "px",
+        transform: P + "rotateY(90deg) rotateZ(-4deg)", filter: "hue-rotate(160deg) saturate(3) brightness(1.5)" }
+    ], { duration: D * split, easing: "cubic-bezier(0.55, 0, 0.9, 0.45)" });
+
+    // 2) live page is the tile's back side: spins in from edge-on while its window opens to the full screen
+    var wrap = entry.wrap;
+    wrap.classList.add("show");
+    wrap.style.transformOrigin = (m.l + m.w / 2) + "px " + (m.t + m.h / 2) + "px";
+    var clip = function (l, t, w, h, rr) {
+      return "inset(" + t + "px " + (vw - l - w) + "px " + (vh - t - h) + "px " + l + "px round " + rr + "px)";
+    };
+    wa(wrap, [
+      { clipPath: clip(m.l, m.t, m.w, m.h, rad * 2), transform: P + "rotateY(-90deg) rotateZ(4deg)",
+        filter: "hue-rotate(-200deg) saturate(3.5) brightness(1.6) blur(3px)" },
+      { clipPath: clip(0, 0, vw, vh, 0), transform: P + "rotateY(0deg) rotateZ(0deg)",
+        filter: "hue-rotate(0deg) saturate(1) brightness(1) blur(0px)" }
+    ], { duration: D * (1 - split), delay: D * split, easing: "cubic-bezier(0.15, 0.6, 0.2, 1)" });
+
+    // 3) gallery behind sinks away into the colours
+    var behind = document.querySelectorAll("body > *:not(.tile-warp):not(.tile-ghost):not(script):not(style)");
+    for (var i = 0; i < behind.length; i++) {
+      wa(behind[i], [
+        { transform: "scale(1)", filter: "blur(0px) hue-rotate(0deg) brightness(1)" },
+        { transform: "scale(0.9)", filter: "blur(8px) hue-rotate(120deg) brightness(0.45)" }
+      ], { duration: D, easing: "cubic-bezier(0.4, 0, 0.2, 1)" });
+    }
+    return D;
+  }
 
   window.addEventListener("pageshow", function (e) {
     if (!e.persisted) return;
     var p = document.querySelectorAll(".pressed");
     for (var i = 0; i < p.length; i++) p[i].classList.remove("pressed");
+    warping = false;
+    warpAnims.forEach(function (a) { a.cancel(); });
+    warpAnims = [];
+    hidden.forEach(function (g) { g.remove(); });
+    hidden = [];
+    for (var h in pre) pre[h].wrap.classList.remove("show");
+    document.querySelectorAll(".images a").forEach(function (a) { a.style.visibility = ""; });
   });
 })();

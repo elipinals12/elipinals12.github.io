@@ -24,6 +24,13 @@
 			var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 			if (!back && !internal && (!seen || reload) && !reduce && document.documentElement.animate)
 				document.documentElement.classList.add("intro");
+			// returning from the subpage the cube turned to → hide home until home.js plays the reverse turn (no flash)
+			try {
+				var n = function (u) { return new URL(u, location.href).href.split("#")[0].replace(/index\.html$/, ""); };
+				var c = JSON.parse(sessionStorage.getItem("atlib-cube") || "null");
+				if (c && !reduce && document.documentElement.animate && (back || (document.referrer && n(document.referrer) === n(c.href))))
+					document.documentElement.className = document.documentElement.className.replace("intro", "") + " cube-back";
+			} catch (e) {}
 		})();
 	</script>
 </head>

@@ -93,14 +93,15 @@ img:hover {
   }
 }
 
-/* gallery tiles: press-in buttons (sound in press.js) */
+/* gallery tiles: press-in buttons (sound in press.js). depth comes from pushing back in z, not darkening */
 .images a {
   position: relative;
   display: block;
   padding: 5px;
   border-radius: 25px;
   -webkit-tap-highlight-color: transparent;
-  transition: transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.25s;
+  transform: perspective(700px) translateZ(0);
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .images img {
@@ -114,7 +115,7 @@ img:hover {
   transform: none;
 }
 
-/* inner shadow over the image = sunk-in edge */
+/* thin top-edge shadow = the rim of the hole it sinks into */
 .images a::after {
   content: "";
   position: absolute;
@@ -127,30 +128,28 @@ img:hover {
 
 @media (hover: hover) {
   .images a:hover {
-    transform: translateY(2px) scale(0.98);
-    filter: brightness(0.95);
-    transition-duration: 0.14s;
+    transform: perspective(700px) translateZ(-28px) translateY(2px);
+    transition-duration: 0.16s;
     transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 
   .images a:hover::after {
-    box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.45), inset 0 -1px 0 rgba(255, 255, 255, 0.2);
-    transition-duration: 0.14s;
+    box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.28);
+    transition-duration: 0.16s;
   }
 }
 
 .images a:active,
 .images a.pressed {
-  transform: translateY(5px) scale(0.94);
-  filter: brightness(0.85);
-  transition-duration: 0.05s;
+  transform: perspective(700px) translateZ(-90px) translateY(5px);
+  transition-duration: 0.06s;
   transition-timing-function: ease-out;
 }
 
 .images a:active::after,
 .images a.pressed::after {
-  box-shadow: inset 0 8px 20px rgba(0, 0, 0, 0.6), inset 0 -1px 0 rgba(255, 255, 255, 0.25);
-  transition-duration: 0.05s;
+  box-shadow: inset 0 5px 10px rgba(0, 0, 0, 0.32);
+  transition-duration: 0.06s;
 }
 
 /* Title styling */
@@ -169,7 +168,7 @@ img:hover {
 }
 
 h2 {
-  background-image: url(https://media4.giphy.com/media/l3vRbTrGdpZrjjco8/giphy.gif);
+  background-image: url(ref/atlib-title.gif);
   color: white;
   -moz-background-clip: text;
   -webkit-background-clip: text;
@@ -310,7 +309,22 @@ h2 {
   border: 0;
 }
 
+/* psychedelic wash over the arriving page (opacity-only, cheap) */
+.tile-trip {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: conic-gradient(from 30deg at 50% 50%, #ff00c8, #7b00ff, #00e5ff, #00ff88, #ffe600, #ff00c8);
+}
+
+/* returning: gallery stays hidden until the reverse morph is set up */
+html.tile-back body {
+  visibility: hidden;
+}
+
 .tile-ghost {
+  visibility: visible;
   position: fixed;
   z-index: 21;
   object-fit: cover;

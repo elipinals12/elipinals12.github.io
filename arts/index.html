@@ -1,9 +1,25 @@
 <html>
 <!-- TODO there's a weird gap at the bottom, FIX IT!!! -->
 <head>
+	<meta charset="utf-8">
 	<title>atlib - Arts</title>
 	<link rel="icon" href="../ref/Disc_Plain_blue_dark.png">
 	<link rel="stylesheet" type="text/css" href="../style.css">
+	<script>
+		// returning from a page we morphed into → hide the gallery until press.js plays the reverse morph (no flash)
+		(function () {
+			try {
+				var n = function (u) { return new URL(u, location.href).href.split("#")[0].replace(/index\.html$/, ""); };
+				var t = JSON.parse(sessionStorage.getItem("atlib-tile") || "null");
+				var nav = performance.getEntriesByType("navigation")[0];
+				var back = nav && nav.type === "back_forward";
+				var from = document.referrer && n(document.referrer) === (t && t.href);
+				if (t && t.page === n(location.href) && (back || from) && document.documentElement.animate &&
+					!matchMedia("(prefers-reduced-motion: reduce)").matches)
+					document.documentElement.classList.add("tile-back");
+			} catch (e) {}
+		})();
+	</script>
 </head>
 
 <body>
@@ -52,31 +68,53 @@
 	<script src="../press.js"></script>
 
 	<style>
-		button {
+		.back-btn {
 			position: fixed;
-			font-family: Arial;
-			left: 30px;
-			bottom: 10px;
-			font-size: 55px;
-			border-radius: 2px;
-			transition-duration: 0.4s;
-
-			background-color: rgba(0, 0, 0, 0);
-			color: white;
-			border: 2px solid rgba(0, 0, 0, 0);
-
+			left: max(20px, env(safe-area-inset-left));
+			bottom: max(20px, env(safe-area-inset-bottom));
+			width: 88px;
+			height: 88px;
+			padding: 10px;
+			line-height: 0;
+			background: transparent;
+			border: 0;
+			cursor: pointer;
+			z-index: 5;
+			-webkit-tap-highlight-color: transparent;
+			transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
 		}
 
-		button:hover {
-			border: 2px solid rgba(0, 0, 0, 0);
-			color: white;
-			background-color: rgba(0, 0, 0, 0);
-			font-Size: 55px;
-			left: 20px;
-			bottom: 10px;
+		.back-btn svg {
+			width: 100%;
+			height: 100%;
+			overflow: visible;
+			filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
+		}
+
+		@media (hover: hover) {
+			.back-btn:hover {
+				transform: translateX(-8px);
+			}
+		}
+
+		.back-btn:active {
+			transform: translateX(-12px) scale(0.92);
+			transition-duration: 0.05s;
+		}
+
+		@media (max-width: 600px) {
+			.back-btn {
+				width: 68px;
+				height: 68px;
+			}
 		}
 	</style>
-	<button onclick="goBack()">🠔</button>
+	<button class="back-btn" onclick="goBack()" aria-label="Back">
+		<svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+			<path d="M56 32H10" />
+			<path d="M28 13L9 32l19 19" />
+		</svg>
+	</button>
 	<script>
 		function goBack() {
 			window.history.back();

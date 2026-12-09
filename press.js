@@ -102,35 +102,35 @@
     el.classList.add("pressed");
     setTimeout(function () { el.classList.remove("pressed"); }, 600);
 
-    // gallery tiles: hold navigation a beat so the press + click land
     if (!el.matches(".images a")) return;
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     if (el.target && el.target !== "_self") return;
     e.preventDefault();
     var href = el.href;
-    if (warping) return void (window.location.href = href);
-    if (!canMorph) return void setTimeout(function () { window.location.href = href; }, 170);
-    warping = true;
+    if (busy) return void (window.location.href = href);
+    if (!canMorph) return void setTimeout(function () { window.location.href = href; }, 150);
+    busy = true;
+    try { sessionStorage.setItem(KEY, JSON.stringify({ page: norm(location.href), href: norm(href) })); } catch (err) {}
     var entry = preload(href);
-    var started = false;
-    var start = function () {
-      if (started) return;
-      started = true;
-      setTimeout(function () { window.location.href = href; }, morph(el, entry));
-    };
-    if (entry.loaded) setTimeout(start, 60);
-    else {
-      entry.iframe.addEventListener("load", start);
-      setTimeout(start, 320);
-    }
+    whenReady(entry, 250, function () {
+      var run = build(el, entry);
+      run.list.forEach(function (a) { a.play(); });
+      setTimeout(function () { window.location.href = href; }, run.total);
+    });
   });
 
-  // ===== gallery tiles: the tile spins around in 3D while growing; its back side is the live page,
-  // arriving through a psychedelic colour sweep. pages are preloaded in hidden iframes on hover/press =====
-  var canMorph = !!document.querySelector(".images") && !!document.documentElement.animate &&
-    !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
-  var warping = false;
-  var pre = {}, preOrder = [], warpAnims = [], hidden = [];
+  // ===== gallery tiles: the tile spins away in 3D as it grows; its back side is the live page,
+  // which spins in through a colour wash. coming back (any way) plays the same thing in reverse =====
+  var KEY = "atlib-tile";
+  var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var canMorph = !!document.querySelector(".images") && !!document.documentElement.animate && !reduce;
+  var busy = false;
+  var pre = {}, preOrder = [];
+  var cur = null; // { list, ghost, entry, el } of the last morph
+
+  function norm(u) {
+    try { return new URL(u, location.href).href.split("#")[0].replace(/index\.html$/, ""); } catch (e) { return ""; }
+  }
 
   function preload(href) {
     if (pre[href]) return pre[href];
@@ -140,14 +140,20 @@
     var f = document.createElement("iframe");
     f.tabIndex = -1;
     f.setAttribute("scrolling", "no");
-    var entry = { wrap: wrap, iframe: f, loaded: false };
+    // static render, scripts off: a running game in a same-origin iframe shares our main thread and stalls the animation
+    f.setAttribute("sandbox", "allow-same-origin");
+    var trip = document.createElement("div");
+    trip.className = "tile-trip";
+    var entry = { wrap: wrap, iframe: f, trip: trip, loaded: false };
     f.addEventListener("load", function () { entry.loaded = true; });
     f.src = href;
     wrap.appendChild(f);
+    wrap.appendChild(trip);
     document.body.appendChild(wrap);
     pre[href] = entry;
     preOrder.push(href);
-    while (preOrder.length > 2 && !warping) { // keep at most 2 hidden pages running
+    // only one hidden page running at a time (games are heavy), never the one in use
+    while (preOrder.length > 1 && !busy) {
       var old = preOrder.shift();
       pre[old].wrap.remove();
       delete pre[old];
@@ -155,13 +161,22 @@
     return entry;
   }
 
+  // run fn once the iframe has painted, or after `cap` ms regardless
+  function whenReady(entry, cap, fn) {
+    var done = false;
+    var go = function () { if (!done) { done = true; fn(); } };
+    if (entry.loaded) return void requestAnimationFrame(go);
+    entry.iframe.addEventListener("load", function () { requestAnimationFrame(function () { requestAnimationFrame(go); }); });
+    setTimeout(go, cap);
+  }
+
   if (canMorph) {
     var dwell = null;
     document.addEventListener("pointerover", function (e) {
       var el = find(e);
-      if (!el || !el.matches(".images a")) return;
+      if (!el || !el.matches(".images a") || e.pointerType === "touch") return;
       clearTimeout(dwell);
-      dwell = setTimeout(function () { preload(el.href); }, 120);
+      dwell = setTimeout(function () { preload(el.href); }, 150);
     }, true);
     document.addEventListener("pointerout", function () { clearTimeout(dwell); }, true);
     ["pointerdown", "touchstart", "focusin"].forEach(function (ev) {
@@ -172,73 +187,106 @@
     });
   }
 
-  function wa(el, kf, opts) {
-    opts.fill = "both";
-    var a = el.animate(kf, opts);
-    warpAnims.push(a);
-    return a;
-  }
-
-  function morph(el, entry) {
-    var D = 620, split = 0.42;
+  // builds the forward morph, paused at its start. only transform/opacity/clip-path (+ a filter on one small image)
+  function build(el, entry) {
+    var D = 520, split = 0.42;
     var vw = window.innerWidth, vh = window.innerHeight;
     var img = el.querySelector("img") || el;
     var r = img.getBoundingClientRect();
     var rad = parseFloat(getComputedStyle(img).borderTopLeftRadius) || 20;
-    // halfway rect between the tile and the full screen: tile spins edge-on here, page spins in from here
-    var k = 0.45;
+    var k = 0.45; // halfway rect: tile spins edge-on here, page spins in from here
     var m = { l: r.left * (1 - k), t: r.top * (1 - k), w: r.width + (vw - r.width) * k, h: r.height + (vh - r.height) * k };
     var P = "perspective(900px) ";
+    var list = [];
+    var add = function (node, kf, o) { o.fill = "both"; var a = node.animate(kf, o); a.pause(); list.push(a); return a; };
 
-    // 1) copy of the tile lifts off, grows, spins to edge-on, colours melting
     var ghost = document.createElement("img");
     ghost.className = "tile-ghost";
     ghost.src = img.currentSrc || img.src;
     document.body.appendChild(ghost);
-    hidden.push(ghost);
     el.style.visibility = "hidden";
-    wa(ghost, [
-      { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", borderRadius: rad + "px",
-        transform: P + "rotateY(0deg) rotateZ(0deg)", filter: "hue-rotate(0deg) saturate(1) brightness(1)" },
-      { left: m.l + "px", top: m.t + "px", width: m.w + "px", height: m.h + "px", borderRadius: rad * 2 + "px",
-        transform: P + "rotateY(90deg) rotateZ(-4deg)", filter: "hue-rotate(160deg) saturate(3) brightness(1.5)" }
-    ], { duration: D * split, easing: "cubic-bezier(0.55, 0, 0.9, 0.45)" });
 
-    // 2) live page is the tile's back side: spins in from edge-on while its window opens to the full screen
+    add(ghost, [
+      { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", borderRadius: rad + "px",
+        transform: P + "rotateY(0deg)", filter: "hue-rotate(0deg) saturate(1)" },
+      { left: m.l + "px", top: m.t + "px", width: m.w + "px", height: m.h + "px", borderRadius: rad * 2 + "px",
+        transform: P + "rotateY(90deg)", filter: "hue-rotate(160deg) saturate(2.5)" }
+    ], { duration: D * split, easing: "cubic-bezier(0.5, 0, 0.9, 0.5)" });
+
     var wrap = entry.wrap;
     wrap.classList.add("show");
     wrap.style.transformOrigin = (m.l + m.w / 2) + "px " + (m.t + m.h / 2) + "px";
     var clip = function (l, t, w, h, rr) {
       return "inset(" + t + "px " + (vw - l - w) + "px " + (vh - t - h) + "px " + l + "px round " + rr + "px)";
     };
-    wa(wrap, [
-      { clipPath: clip(m.l, m.t, m.w, m.h, rad * 2), transform: P + "rotateY(-90deg) rotateZ(4deg)",
-        filter: "hue-rotate(-200deg) saturate(3.5) brightness(1.6) blur(3px)" },
-      { clipPath: clip(0, 0, vw, vh, 0), transform: P + "rotateY(0deg) rotateZ(0deg)",
-        filter: "hue-rotate(0deg) saturate(1) brightness(1) blur(0px)" }
-    ], { duration: D * (1 - split), delay: D * split, easing: "cubic-bezier(0.15, 0.6, 0.2, 1)" });
+    var o2 = function () { return { duration: D * (1 - split), delay: D * split, easing: "cubic-bezier(0.1, 0.5, 0.25, 1)" }; };
+    add(wrap, [
+      { clipPath: clip(m.l, m.t, m.w, m.h, rad * 2), transform: P + "rotateY(-90deg)" },
+      { clipPath: clip(0, 0, vw, vh, 0), transform: P + "rotateY(0deg)" }
+    ], o2());
+    add(entry.trip, [{ opacity: 0.85 }, { opacity: 0 }], o2());
 
-    // 3) gallery behind sinks away into the colours
-    var behind = document.querySelectorAll("body > *:not(.tile-warp):not(.tile-ghost):not(script):not(style)");
+    // gallery behind falls back
+    var behind = document.querySelectorAll("body > :not(.tile-warp):not(.tile-ghost):not(script):not(style)");
     for (var i = 0; i < behind.length; i++) {
-      wa(behind[i], [
-        { transform: "scale(1)", filter: "blur(0px) hue-rotate(0deg) brightness(1)" },
-        { transform: "scale(0.9)", filter: "blur(8px) hue-rotate(120deg) brightness(0.45)" }
-      ], { duration: D, easing: "cubic-bezier(0.4, 0, 0.2, 1)" });
+      add(behind[i], [{ transform: "scale(1)", opacity: 1 }, { transform: "scale(0.92)", opacity: 0.25 }],
+        { duration: D, easing: "cubic-bezier(0.4, 0, 0.2, 1)" });
     }
-    return D;
+    cur = { list: list, ghost: ghost, entry: entry, el: el };
+    return { list: list, total: D };
+  }
+
+  function cleanup() {
+    if (!cur) return;
+    cur.list.forEach(function (a) { a.cancel(); });
+    cur.ghost.remove();
+    cur.entry.wrap.classList.remove("show");
+    cur.el.style.visibility = "";
+    cur = null;
+    busy = false;
+  }
+
+  // play a built morph backwards from its end
+  function rewind(list, startPaused) {
+    list.forEach(function (a) {
+      a.pause();
+      a.currentTime = a.effect.getComputedTiming().endTime;
+      a.playbackRate = -1;
+    });
+    var play = function () {
+      list.forEach(function (a) { a.play(); });
+      Promise.all(list.map(function (a) { return a.finished; })).then(cleanup, function () {});
+    };
+    return startPaused ? play : play();
   }
 
   window.addEventListener("pageshow", function (e) {
     if (!e.persisted) return;
     var p = document.querySelectorAll(".pressed");
     for (var i = 0; i < p.length; i++) p[i].classList.remove("pressed");
-    warping = false;
-    warpAnims.forEach(function (a) { a.cancel(); });
-    warpAnims = [];
-    hidden.forEach(function (g) { g.remove(); });
-    hidden = [];
-    for (var h in pre) pre[h].wrap.classList.remove("show");
-    document.querySelectorAll(".images a").forEach(function (a) { a.style.visibility = ""; });
+    // back via bfcache: the morph is still at its end → run it backwards
+    if (cur) { busy = true; rewind(cur.list); }
   });
+
+  // fresh load coming back from the page we morphed into → start fully morphed, then reverse
+  (function () {
+    var root = document.documentElement;
+    var saved;
+    try { saved = JSON.parse(sessionStorage.getItem(KEY) || "null"); } catch (e) {}
+    var el = null;
+    if (canMorph && saved && saved.page === norm(location.href) && root.classList.contains("tile-back")) {
+      var tiles = document.querySelectorAll(".images a");
+      for (var i = 0; i < tiles.length; i++) if (norm(tiles[i].href) === saved.href) el = tiles[i];
+    }
+    if (!el) return void root.classList.remove("tile-back");
+    busy = true;
+    var entry = preload(el.href);
+    whenReady(entry, 700, function () {
+      var run = build(el, entry);
+      var play = rewind(run.list, true);
+      root.classList.remove("tile-back");
+      play();
+    });
+    setTimeout(function () { root.classList.remove("tile-back"); }, 1500); // never leave the page hidden
+  })();
 })();

@@ -77,20 +77,20 @@
 })();
 
 // ===== leave + return: the page is one face of a cube; it turns to show the destination (live iframe) on a side face.
-// games = left face, tools = top face, arts = right face. coming back (back button, back arrow, subpage title) turns it back.
+// games = left face, tools = top face, arts = right face. coming back (any way) plays the same turn in reverse.
 (function () {
+  var root = document.documentElement;
   var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (reduce || !document.documentElement.animate) return;
+  if (reduce || !root.animate) return void root.classList.remove("cube-back");
 
   var KEY = "atlib-cube";
   var DIRS = ["left", "up", "right"];
-  var D = 780;
+  var D = 620;
   var busy = false;
   var pending = null; // href we're animating toward → click skips straight there
-  var anims = [];
-  var frames = {}; // href → { wrap, iframe, loaded }
+  var frames = {}; // href → { wrap, iframe, shade, loaded }
   var moved = []; // home nodes moved onto the cube face
-  var last = null; // { entry, dir } of the last turn (for bfcache back)
+  var cur = null; // anims of the last turn
 
   // persistent hidden stage: iframes live here from the start so they're never re-parented (that reloads them)
   var stage = document.createElement("div");
@@ -100,18 +100,13 @@
   cube.className = "cube";
   var front = document.createElement("div");
   front.className = "face front";
+  var frontShade = document.createElement("div");
+  frontShade.className = "shade";
+  front.appendChild(frontShade);
   cube.appendChild(front);
   stage.appendChild(cube);
   document.body.appendChild(stage);
 
-  function anim(el, kf, opts) {
-    opts.fill = "both";
-    var a = el.animate(kf, opts);
-    anims.push(a);
-    return a;
-  }
-
-  // full-viewport iframe of the subpage, hidden until used (built on hover/press/focus so it's ready)
   function prepare(href) {
     if (frames[href]) return frames[href];
     var wrap = document.createElement("div");
@@ -119,15 +114,33 @@
     var f = document.createElement("iframe");
     f.tabIndex = -1;
     f.setAttribute("scrolling", "no");
-    var entry = { wrap: wrap, iframe: f, loaded: false };
+    var shade = document.createElement("div");
+    shade.className = "shade";
+    var entry = { wrap: wrap, iframe: f, shade: shade, loaded: false };
     f.addEventListener("load", function () { entry.loaded = true; });
     f.src = href;
     wrap.appendChild(f);
+    wrap.appendChild(shade);
     cube.appendChild(wrap);
     frames[href] = entry;
     return entry;
   }
 
+  // run fn once the iframe has painted, or after `cap` ms regardless
+  function whenReady(entry, cap, fn) {
+    var done = false;
+    var go = function () { if (!done) { done = true; fn(); } };
+    if (entry.loaded) return void go();
+    entry.iframe.addEventListener("load", function () { requestAnimationFrame(function () { requestAnimationFrame(go); }); });
+    setTimeout(go, cap);
+  }
+
+  var cards = document.querySelectorAll(".card");
+  function preloadAll() { for (var i = 0; i < cards.length; i++) prepare(cards[i].href); }
+  // desktop: load all three faces once the page is idle, so a click turns instantly
+  if (window.matchMedia && matchMedia("(hover: hover)").matches) {
+    window.addEventListener("load", function () { setTimeout(preloadAll, 1600); });
+  }
   ["pointerenter", "pointerdown", "focusin", "touchstart"].forEach(function (ev) {
     document.addEventListener(ev, function (e) {
       var c = e.target.closest && e.target.closest(".card");
@@ -138,18 +151,17 @@
   function reset() {
     busy = false;
     pending = null;
-    anims.forEach(function (a) { a.cancel(); });
-    anims = [];
+    if (cur) cur.forEach(function (a) { a.cancel(); });
+    cur = null;
     for (var k in frames) frames[k].wrap.classList.remove("show");
-    // put the home page back where it was
     for (var i = moved.length - 1; i >= 0; i--) document.body.insertBefore(moved[i], document.body.firstChild);
     moved = [];
     stage.classList.remove("show");
     document.querySelectorAll(".pressed").forEach(function (el) { el.classList.remove("pressed"); });
   }
 
-  // set up the cube for a turn toward `dir` and animate it (back = play the same turn in reverse)
-  function spin(entry, dir, back) {
+  // set up the cube for a turn toward `dir`; returns its animations, paused at the start
+  function build(entry, dir) {
     var vw = window.innerWidth, vh = window.innerHeight;
     var horiz = dir !== "up";
     var depth = (horiz ? vw : vh) / 2;
@@ -162,7 +174,7 @@
       front.style.backgroundImage = getComputedStyle(document.body).backgroundImage;
       document.querySelectorAll(".home, .corner, .unlisted").forEach(function (el) {
         moved.push(el);
-        front.appendChild(el);
+        front.insertBefore(el, frontShade);
       });
     }
     front.style.transform = "translateZ(" + depth + "px)";
@@ -170,70 +182,67 @@
     entry.wrap.style.transform = axis + "(" + faceRot + "deg) translateZ(" + depth + "px)";
     entry.wrap.classList.add("show");
     stage.classList.add("show");
-    last = { entry: entry, dir: dir };
 
-    // camera: pull back mid-turn so you see the cube's edge swing through, then settle onto the new face
-    var pull = Math.min(vw, vh) * 0.55;
-    var at = function (rot, z) { return "translateZ(" + (-depth - z) + "px) " + axis + "(" + rot + "deg)"; };
-    var o = { duration: D, direction: back ? "reverse" : "normal" };
-    var list = [
-      anim(cube, [
-        { transform: at(0, 0), easing: "cubic-bezier(0.5, 0, 0.75, 0)" },
-        { transform: at(cubeRot * 0.18, pull * 0.6), offset: 0.28, easing: "linear" },
-        { transform: at(cubeRot * 0.75, pull), offset: 0.7, easing: "cubic-bezier(0.25, 1, 0.5, 1)" },
-        { transform: at(cubeRot, 0) }
-      ], Object.assign({}, o)),
-      // light: old face dims as it turns away, new face brightens as it turns in
-      anim(front, [{ filter: "brightness(1)", easing: "ease-in" }, { filter: "brightness(0.25)" }], Object.assign({}, o)),
-      anim(entry.wrap, [{ filter: "brightness(0.2)", easing: "ease-out" }, { filter: "brightness(1)" }], Object.assign({}, o))
-    ];
+    // one smooth S-curve; the camera pulls back through the middle (velocity matches at the join)
+    // perspective lives in the transform (Safari loses a parent's perspective here)
+    var pull = Math.min(vw, vh) * 0.45;
+    var at = function (rot, z) { return "perspective(1100px) translateZ(" + (-depth - z) + "px) " + axis + "(" + rot + "deg)"; };
+    var list = [];
+    var add = function (el, kf) {
+      var a = el.animate(kf, { duration: D, fill: "both" });
+      a.pause();
+      list.push(a);
+    };
+    add(cube, [
+      { transform: at(0, 0), easing: "cubic-bezier(0.45, 0, 0.75, 0.5)" },
+      { transform: at(cubeRot / 2, pull), easing: "cubic-bezier(0.25, 0.5, 0.55, 1)" },
+      { transform: at(cubeRot, 0) }
+    ]);
+    // light: overlay opacity, not filter (filter flattens 3D in Safari)
+    add(frontShade, [{ opacity: 0, easing: "ease-in" }, { opacity: 0.7 }]);
+    add(entry.shade, [{ opacity: 0.7, easing: "ease-out" }, { opacity: 0 }]);
+    cur = list;
     return list;
   }
 
-  function turnBack(entry, dir, waitLoad) {
-    busy = true;
-    var old = anims;
-    anims = [];
-    var list = spin(entry, dir, true);
-    old.forEach(function (a) { a.cancel(); });
-    var done = function () { reset(); };
-    var go = function () {
-      list.forEach(function (a) { a.play(); });
-      list[0].finished.then(done, function () {});
-    };
-    if (waitLoad && !entry.loaded) {
-      list.forEach(function (a) { a.pause(); }); // hold on the subpage face until its iframe is drawn
-      var started = false;
-      var once = function () { if (!started) { started = true; go(); } };
-      entry.iframe.addEventListener("load", function () { requestAnimationFrame(once); });
-      setTimeout(once, 600);
-    } else go();
+  // play a built turn backwards from its end
+  function rewind(list) {
+    list.forEach(function (a) {
+      a.pause();
+      a.currentTime = D;
+      a.playbackRate = -1;
+      a.play();
+    });
+    list[0].finished.then(reset, function () {});
   }
 
   // back via bfcache: the cube is still turned toward the subpage → turn it back
   window.addEventListener("pageshow", function (e) {
     if (!e.persisted) return;
-    if (last && moved.length) turnBack(last.entry, last.dir, false);
+    if (cur && moved.length) { busy = true; pending = null; rewind(cur); }
     else reset();
   });
 
-  // fresh load coming back from the subpage we left to → start turned toward it, then turn back
+  // fresh load coming back from the subpage we turned to (<head> set .cube-back and hid the page)
   (function () {
-    var saved;
+    if (!root.classList.contains("cube-back")) return;
+    var saved = null;
     try { saved = JSON.parse(sessionStorage.getItem(KEY) || "null"); } catch (e) {}
-    if (!saved || !saved.href || DIRS.indexOf(saved.dir) < 0) return;
-    var nav = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
-    var back = nav ? nav.type === "back_forward" : performance.navigation && performance.navigation.type === 2;
-    var norm = function (u) { try { return new URL(u, location.href).href.replace(/index\.html$/, ""); } catch (e) { return ""; } };
-    var fromIt = !!document.referrer && norm(document.referrer) === norm(saved.href);
-    if (!back && !fromIt) return;
-    document.documentElement.classList.remove("intro");
-    turnBack(prepare(saved.href), saved.dir, true);
+    if (!saved || DIRS.indexOf(saved.dir) < 0) return void root.classList.remove("cube-back");
+    busy = true;
+    var entry = prepare(saved.href);
+    whenReady(entry, 700, function () {
+      var list = build(entry, saved.dir);
+      list.forEach(function (a) { a.currentTime = D; });
+      root.classList.remove("cube-back");
+      requestAnimationFrame(function () { rewind(list); });
+    });
+    setTimeout(function () { root.classList.remove("cube-back"); }, 1500); // never leave the page hidden
   })();
 
   function fadeOut() {
-    anim(document.querySelector(".home"), [{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: "ease-out" });
-    return 300;
+    document.querySelector(".home").animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, easing: "ease-out", fill: "both" });
+    return 250;
   }
 
   document.addEventListener("click", function (e) {
@@ -252,32 +261,21 @@
     e.preventDefault();
     busy = true;
     document.getAnimations && document.getAnimations().forEach(function (x) { x.finish(); }); // end intro if mid-way
-    document.documentElement.classList.remove("intro");
+    root.classList.remove("intro");
 
     var href = pending = a.href;
     var go = function (ms) { setTimeout(function () { window.location.href = href; }, ms); };
 
     if (!a.classList.contains("card")) return go(fadeOut());
 
-    var dir = DIRS[Array.prototype.indexOf.call(document.querySelectorAll(".card"), a)] || "up";
+    var dir = DIRS[Array.prototype.indexOf.call(cards, a)] || "up";
     try { sessionStorage.setItem(KEY, JSON.stringify({ href: href, dir: dir })); } catch (err) {}
 
-    // let the press land, and give the preview a moment to load if it was just created
     var entry = prepare(href);
-    var started = false;
-    var start = function () {
-      if (started) return;
-      started = true;
+    whenReady(entry, 250, function () {
       a.classList.add("pressed");
-      spin(entry, dir, false);
+      build(entry, dir).forEach(function (x) { x.play(); });
       go(D);
-    };
-    var t0 = Date.now();
-    var ready = function () { setTimeout(start, Math.max(0, 90 - (Date.now() - t0))); };
-    if (entry.loaded) ready();
-    else {
-      entry.iframe.addEventListener("load", ready);
-      setTimeout(start, 350);
-    }
+    });
   });
 })();

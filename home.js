@@ -76,7 +76,7 @@
   setTimeout(function () { root.classList.remove("intro"); active = false; }, 3000); // never leave page hidden
 })();
 
-// ===== leave: a tiny live render of the destination page rises from the button, then zooms to fullscreen =====
+// ===== leave: the page is one face of a cube; it turns to show the destination (live iframe) on the next face =====
 (function () {
   var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (reduce || !document.documentElement.animate) return;
@@ -85,7 +85,19 @@
   var pending = null; // href we're animating toward → click skips straight there
   var anims = [];
   var frames = {}; // href → { wrap, iframe, loaded }
-  var ringEls = [];
+  var moved = []; // home nodes moved onto the cube face
+
+  // persistent hidden stage: iframes live here from the start so they're never re-parented (that reloads them)
+  var stage = document.createElement("div");
+  stage.className = "stage";
+  stage.setAttribute("aria-hidden", "true");
+  var cube = document.createElement("div");
+  cube.className = "cube";
+  var front = document.createElement("div");
+  front.className = "face front";
+  cube.appendChild(front);
+  stage.appendChild(cube);
+  document.body.appendChild(stage);
 
   function anim(el, kf, opts) {
     opts.fill = "both";
@@ -99,8 +111,7 @@
     var href = card.href;
     if (frames[href]) return frames[href];
     var wrap = document.createElement("div");
-    wrap.className = "preview";
-    wrap.setAttribute("aria-hidden", "true");
+    wrap.className = "face preview";
     var f = document.createElement("iframe");
     f.tabIndex = -1;
     f.setAttribute("scrolling", "no");
@@ -108,7 +119,7 @@
     f.addEventListener("load", function () { entry.loaded = true; });
     f.src = href;
     wrap.appendChild(f);
-    document.body.appendChild(wrap);
+    cube.appendChild(wrap);
     frames[href] = entry;
     return entry;
   }
@@ -125,64 +136,57 @@
     pending = null;
     anims.forEach(function (a) { a.cancel(); });
     anims = [];
-    for (var k in frames) { frames[k].wrap.classList.remove("show"); frames[k].wrap.style.opacity = ""; }
-    ringEls.forEach(function (r) { r.remove(); });
-    ringEls = [];
+    for (var k in frames) frames[k].wrap.classList.remove("show");
+    // put the home page back where it was
+    for (var i = moved.length - 1; i >= 0; i--) document.body.insertBefore(moved[i], document.body.firstChild);
+    moved = [];
+    stage.classList.remove("show");
     document.querySelectorAll(".pressed").forEach(function (el) { el.classList.remove("pressed"); });
   }
   window.addEventListener("pageshow", function (e) {
     if (e.persisted) reset();
   });
 
-  // warp: page flies past the camera through the button while the button's outline
-  // tears open into a window onto the destination, which rushes up to full size
-  function zoomInto(card, entry) {
-    var D = 430;
-    var r = card.getBoundingClientRect();
+  function turn(card, entry) {
+    var D = 780;
     var vw = window.innerWidth, vh = window.innerHeight;
-    var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-    var rad = parseFloat(getComputedStyle(card).borderTopLeftRadius) || 12;
-    var warp = "cubic-bezier(0.7, 0, 0.2, 1)";
+    var r = card.getBoundingClientRect();
     card.classList.add("pressed");
 
-    // destination window: clipped to the button, expanding to the viewport
-    var wrap = entry.wrap;
-    wrap.style.width = vw + "px";
-    wrap.style.height = vh + "px";
-    wrap.style.opacity = "1";
-    wrap.classList.add("show");
-    anim(wrap, [
-      { clipPath: "inset(" + r.top + "px " + (vw - r.right) + "px " + (vh - r.bottom) + "px " + r.left + "px round " + rad + "px)" },
-      { clipPath: "inset(0px 0px 0px 0px round 0px)" }
-    ], { duration: D, easing: warp });
-    entry.iframe.style.transformOrigin = cx + "px " + cy + "px";
-    anim(entry.iframe, [
-      { transform: "scale(0.45)", filter: "brightness(1.6) blur(3px)" },
-      { transform: "scale(1)", filter: "brightness(1) blur(0px)" }
-    ], { duration: D, easing: warp });
+    // which way the cube turns: toward the side the button sits on (centered → from below)
+    var nx = (r.left + r.width / 2) / vw - 0.5, ny = (r.top + r.height / 2) / vh - 0.5;
+    var horiz = Math.abs(nx) > 0.12 && Math.abs(nx) >= Math.abs(ny);
+    var sign = horiz ? (nx > 0 ? 1 : -1) : (ny < -0.12 ? -1 : 1);
+    var depth = (horiz ? vw : vh) / 2;
+    var axis = horiz ? "rotateY" : "rotateX";
+    // right: next face sits on the right (rotateY 90), cube turns -90. below: face rotateX -90, cube turns +90
+    var faceRot = horiz ? 90 * sign : -90 * sign;
+    var cubeRot = -faceRot;
 
-    // glowing rim rides the edge out, fading as it hits the screen edges
-    var ring = document.createElement("div");
-    ring.className = "portal-ring";
-    document.body.appendChild(ring);
-    ringEls.push(ring);
-    anim(ring, [
-      { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", borderRadius: rad + "px", opacity: 1 },
-      { opacity: 1, offset: 0.55 },
-      { left: "0px", top: "0px", width: vw + "px", height: vh + "px", borderRadius: "0px", opacity: 0 }
-    ], { duration: D, easing: warp });
-
-    // home flies toward the camera, centered on the button
-    var home = document.querySelector(".home");
-    var hr = home.getBoundingClientRect();
-    home.style.transformOrigin = (cx - hr.left) + "px " + (cy - hr.top) + "px";
-    anim(home, [
-      { transform: "scale(1)", filter: "blur(0px)", opacity: 1 },
-      { transform: "scale(3.2)", filter: "blur(12px)", opacity: 0 }
-    ], { duration: D, easing: "cubic-bezier(0.55, 0, 0.75, 0.3)" });
-    document.querySelectorAll(".corner, .unlisted").forEach(function (el) {
-      anim(el, [{ opacity: 1 }, { opacity: 0 }], { duration: D * 0.4, easing: "ease-out" });
+    // move the home page onto the cube's front face (snapshot of its live state)
+    front.style.backgroundImage = getComputedStyle(document.body).backgroundImage;
+    document.querySelectorAll(".home, .corner, .unlisted").forEach(function (el) {
+      moved.push(el);
+      front.appendChild(el);
     });
+    front.style.transform = "translateZ(" + depth + "px)";
+    entry.wrap.style.transform = axis + "(" + faceRot + "deg) translateZ(" + depth + "px)";
+    entry.wrap.classList.add("show");
+    stage.classList.add("show");
+
+    // camera: pull back mid-turn so you see the cube's edge swing through, then settle onto the new face
+    var pull = Math.min(vw, vh) * 0.55;
+    var at = function (rot, z) { return "translateZ(" + (-depth - z) + "px) " + axis + "(" + rot + "deg)"; };
+    anim(cube, [
+      { transform: at(0, 0), easing: "cubic-bezier(0.5, 0, 0.75, 0)" },
+      { transform: at(cubeRot * 0.18, pull * 0.6), offset: 0.28, easing: "linear" },
+      { transform: at(cubeRot * 0.75, pull), offset: 0.7, easing: "cubic-bezier(0.25, 1, 0.5, 1)" },
+      { transform: at(cubeRot, 0) }
+    ], { duration: D });
+
+    // light: old face dims as it turns away, new face brightens as it turns in
+    anim(front, [{ filter: "brightness(1)" }, { filter: "brightness(0.25)" }], { duration: D, easing: "ease-in" });
+    anim(entry.wrap, [{ filter: "brightness(0.2)" }, { filter: "brightness(1)" }], { duration: D, easing: "ease-out" });
     return D;
   }
 
@@ -214,18 +218,21 @@
 
     if (!a.classList.contains("card")) return go(fadeOut());
 
-    // give the preview a moment to load if it was just created (cap so clicks never feel stuck)
+    // let the press land, and give the preview a moment to load if it was just created
     var entry = prepare(a);
     var started = false;
     var start = function () {
       if (started) return;
       started = true;
-      go(zoomInto(a, entry));
+      go(turn(a, entry));
     };
-    if (entry.loaded) start();
+    var minWait = 90;
+    var t0 = Date.now();
+    var ready = function () { setTimeout(start, Math.max(0, minWait - (Date.now() - t0))); };
+    if (entry.loaded) ready();
     else {
-      entry.iframe.addEventListener("load", start);
-      setTimeout(start, 300);
+      entry.iframe.addEventListener("load", ready);
+      setTimeout(start, 350);
     }
   });
 })();

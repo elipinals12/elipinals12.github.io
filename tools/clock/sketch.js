@@ -93,8 +93,8 @@ function draw() {
         fill(255);
         strokeWeight(1);
         textAlign(LEFT);
-        text(nf(times[i], 2), lthic * 0.8, -((2 * cthic + gap) * (i + 1)) / 2 - 93 * k);
-        if (i == times.length - 1) text(nf(yy, 2), lthic * 0.8, -((2 * cthic + gap) * (i + 2)) / 2 - 93 * k);
+        text(nf(times[i], 2), lthic * 0.8, -((2 * cthic + gap) * (i + 1)) / 2 - 89 * k);
+        if (i == times.length - 1) text(nf(yy, 2), lthic * 0.8, -((2 * cthic + gap) * (i + 2)) / 2 - 89 * k + gap / 2);
         pop();
     }
 

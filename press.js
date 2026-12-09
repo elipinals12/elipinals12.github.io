@@ -30,44 +30,43 @@
     return s;
   }
 
-  function env(g, t, peak, decay) {
+  function env(g, t, peak, decay, att) {
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(peak, t + 0.0015);
+    g.gain.exponentialRampToValueAtTime(peak, t + (att || 0.0015));
     g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
   }
 
-  // deep = press (low thock), else release (bright tick)
-  function sound(deep) {
+  function osc(c, t, type, f0, f1, sweep, peak, decay, att) {
+    var o = c.createOscillator(), g = c.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f0, t);
+    if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + sweep);
+    env(g, t, peak, decay, att);
+    o.connect(g); g.connect(out);
+    o.start(t); o.stop(t + decay + 0.02);
+  }
+
+  function nz(c, t, type, f, q, peak, decay) {
+    var n = noise(c), b = c.createBiquadFilter(), g = c.createGain();
+    b.type = type; b.frequency.value = f; b.Q.value = q;
+    env(g, t, peak, decay);
+    n.connect(b); b.connect(g); g.connect(out);
+    n.start(t, Math.random() * 0.03); n.stop(t + decay + 0.02);
+  }
+
+  // home buttons: hollow wood block. gallery tiles: soft phone-like tock. deep = press, else release
+  function sound(el, deep) {
     var c = ac();
     if (!c) return;
     var t = c.currentTime + 0.002;
     var j = 1 + (Math.random() - 0.5) * 0.06; // tiny pitch jitter so repeats don't sound canned
-
-    // body: pitched thump that drops
-    var o = c.createOscillator(), og = c.createGain();
-    o.type = "sine";
-    o.frequency.setValueAtTime((deep ? 210 : 360) * j, t);
-    o.frequency.exponentialRampToValueAtTime((deep ? 62 : 140) * j, t + 0.06);
-    env(og, t, deep ? 0.85 : 0.3, deep ? 0.11 : 0.05);
-    o.connect(og); og.connect(out);
-    o.start(t); o.stop(t + 0.14);
-
-    // snap: filtered noise transient
-    var n = noise(c), bp = c.createBiquadFilter(), ng = c.createGain();
-    bp.type = "bandpass";
-    bp.frequency.value = (deep ? 2400 : 4600) * j;
-    bp.Q.value = deep ? 1.1 : 2.2;
-    env(ng, t, deep ? 0.9 : 0.55, deep ? 0.04 : 0.025);
-    n.connect(bp); bp.connect(ng); ng.connect(out);
-    n.start(t, Math.random() * 0.03); n.stop(t + 0.06);
-
-    // plastic ring
-    var r = c.createOscillator(), rg = c.createGain();
-    r.type = "triangle";
-    r.frequency.value = (deep ? 1180 : 2050) * j;
-    env(rg, t, deep ? 0.14 : 0.08, deep ? 0.045 : 0.03);
-    r.connect(rg); rg.connect(out);
-    r.start(t); r.stop(t + 0.06);
+    if (el.classList.contains("card")) {
+      nz(c, t, "bandpass", (deep ? 850 : 1250) * j, 14, deep ? 1 : 0.6, deep ? 0.09 : 0.06);
+      osc(c, t, "sine", (deep ? 720 : 1050) * j, (deep ? 680 : 1000) * j, 0.05, deep ? 0.45 : 0.25, deep ? 0.08 : 0.05);
+    } else {
+      osc(c, t, "sine", (deep ? 1100 : 1500) * j, (deep ? 900 : 1300) * j, 0.02, deep ? 0.5 : 0.25, deep ? 0.04 : 0.025, 0.001);
+      nz(c, t, "bandpass", 3500, 1.5, 0.15, 0.01);
+    }
   }
 
   function find(e) {
@@ -82,11 +81,11 @@
     if (!el) return;
     if (e.pointerType === "touch") return void ac();
     downEl = el;
-    sound(true);
+    sound(el, true);
   }, true);
   document.addEventListener("pointerup", function (e) {
     if (!downEl) return;
-    if (find(e) === downEl) { sound(false); played = true; }
+    if (find(e) === downEl) { sound(downEl, false); played = true; }
     downEl = null;
   }, true);
   document.addEventListener("pointercancel", function () { downEl = null; }, true);
@@ -96,8 +95,8 @@
     var el = find(e);
     if (!el) return;
     if (!played) { // touch tap / keyboard
-      sound(true);
-      setTimeout(function () { sound(false); }, 75);
+      sound(el, true);
+      setTimeout(function () { sound(el, false); }, 75);
     }
     played = false;
     el.classList.add("pressed");

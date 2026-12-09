@@ -33,6 +33,21 @@ function rowsFor(name, u) {
   }
   return res;
 }
+// one-time cleanup (Run ▸ fixDates in the editor): date = plain yyyy-MM-dd text derived from the timestamps
+// sets: when done · workouts: when finished · day ends at 4am · rest days keep their date
+function fixDates() {
+  const tz = Session.getScriptTimeZone(), CUT = 4 * 36e5;
+  const day = ms => Utilities.formatDate(new Date(ms - CUT), tz, 'yyyy-MM-dd');
+  const txt = x => x instanceof Date ? Utilities.formatDate(x, tz, 'yyyy-MM-dd') : String(x);
+  const fix = (name, f) => {
+    const s = sh(name), v = s.getDataRange().getValues(), h = v[0], c = k => h.indexOf(k), di = c('date');
+    if (v.length < 2) return;
+    const col = v.slice(1).map(r => [f(r, c) || txt(r[di])]);
+    s.getRange(2, di + 1, col.length, 1).setNumberFormat('@').setValues(col);
+  };
+  fix('sessions', (r, c) => String(r[c('kind')]) === 'w' && +r[c('end')] ? day(+r[c('end')]) : '');
+  fix('logs', (r, c) => +r[c('ts')] ? day(+r[c('ts')]) : '');
+}
 function userRow(u) {
   const v = sh('users').getRange('A:A').getValues();
   for (let i = 1; i < v.length; i++) if (String(v[i][0]) === u) return i + 1;

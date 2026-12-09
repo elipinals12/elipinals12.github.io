@@ -9,7 +9,8 @@ const esc = s => String(s??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;'
 const ymd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 // a day ends at 4am, not midnight: late-night sessions count for the night they belong to
 const DAY_CUT_H = 4;
-const today = () => ymd(new Date(Date.now() - DAY_CUT_H * 36e5));
+const dayOf = ms => ymd(new Date(ms - DAY_CUT_H * 36e5));
+const today = () => dayOf(Date.now());
 const pdate = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
 const addDays = (s, n) => { const d = pdate(s); d.setDate(d.getDate()+n); return ymd(d); };
 const dayDiff = (a, b) => Math.round((pdate(b) - pdate(a)) / 864e5);
@@ -109,8 +110,9 @@ async function loadUser(name) {
   U = { user: name,
     prefs: {stretch: true, sound: true, name: 'Guy', ...(r.prefs || {})},
     state: loadState(r.state || {}),
-    logs: dedupe((r.logs || []).map(numify)).map(l => ({...l, date: normDate(l.date)})),
-    sessions: dedupe(r.sessions || []).map(s => ({...s, date: normDate(s.date), n:+s.n, work:+s.work||0, str:+s.str||0})).sort((a,b)=>a.n-b.n) };
+    // timestamps are the truth: a set's day = when it was done, a workout's day = when it was finished (rest days only have a date)
+    logs: dedupe((r.logs || []).map(numify)).map(l => ({...l, date: +l.ts ? dayOf(+l.ts) : normDate(l.date)})),
+    sessions: dedupe(r.sessions || []).map(s => ({...s, date: s.kind === 'w' && +s.end ? dayOf(+s.end) : normDate(s.date), n:+s.n, work:+s.work||0, str:+s.str||0})).sort((a,b)=>a.n-b.n) };
   U.state.lvh.forEach(h => h.date = normDate(h.date));
   U.sessions.forEach(s => s.work = trimWork(s));
   DB.qLoad();
@@ -170,7 +172,7 @@ function healLevels() {
     const max = f.lv.length - 1; let best = null;
     for (const row of U.logs) {
       if (row.fam !== f.id || row.mode !== 'r' || !f.lv[row.lvl]) continue;
-      best = Math.max(best ?? 0, Math.min(climb(f, row.lvl, dayRows(f, row.date, row.lvl)), max));
+      best = Math.max(best ?? 0, Math.min(climb(f, row.lvl, dayRows(f, row, row.lvl)), max));
     }
     if (best) U.state.levels[f.id] = best;
   }
@@ -235,9 +237,11 @@ const MILESTONES = [3, 7, 14, 21, 30, 50, 75, 100, 150, 200, 250, 365, 500, 730,
 // ---------- levels ----------
 const lvlOf = fid => Math.min(U.state.levels[fid] ?? 0, FAM[fid].lv.length - 1);
 const exOf = (fid, l = lvlOf(fid)) => FAM[fid].lv[l];
+// sets that belong together for level checks: a routine workout's sets (even across midnight), else one day of extra sets
+const grp = x => x.mode === 'r' && x.sid ? 'w:' + x.sid : 'd:' + x.date;
 function setsByDate(fid, l) {
   const by = {};
-  for (const x of U.logs) if (x.fam === fid && x.lvl === l) (by[x.date] ||= []).push(x);
+  for (const x of U.logs) if (x.fam === fid && x.lvl === l) (by[grp(x)] ||= []).push(x);
   return by;
 }
 // does one logged set (or run) hit the goal
@@ -248,8 +252,8 @@ function rowMeets(t, r) {
 }
 // a level passes only on a full workout of it in one day: every set of the target at/above the goal (run/sprint: 1 set)
 const sessionMeets = (t, rows) => rows.filter(r => rowMeets(t, r)).length >= t.sets;
-// that day's sets of the same move at or below level l
-const dayRows = (f, date, l) => U.logs.filter(x => x.fam === f.id && x.date === date && f.lv[x.lvl] && f.lv[x.lvl].o === f.lv[l].o && x.lvl <= l);
+// the sets done together with row (same workout, or same day for extras) of the same move at or below level l
+const dayRows = (f, row, l) => { const g = grp(row); return U.logs.filter(x => x.fam === f.id && grp(x) === g && f.lv[x.lvl] && f.lv[x.lvl].o === f.lv[l].o && x.lvl <= l); };
 // level reached from l by one day's rows: passes l, then keeps climbing same-move steps the rows also pass
 function climb(f, l, rows) {
   const max = f.lv.length - 1, o = f.lv[l].o;
@@ -264,7 +268,7 @@ function regradeLevels() {
     const cur = U.state.levels[f.id], hist = U.state.lvh.filter(h => h.f === f.id);
     if (cur == null || !hist.length || hist[hist.length - 1].l !== cur) continue; // last change wasn't an auto level-up
     let lv = 0;
-    for (const r of U.logs) if (r.fam === f.id && f.lv[r.lvl]) lv = Math.max(lv, r.lvl, climb(f, r.lvl, dayRows(f, r.date, r.lvl)));
+    for (const r of U.logs) if (r.fam === f.id && f.lv[r.lvl]) lv = Math.max(lv, r.lvl, climb(f, r.lvl, dayRows(f, r, r.lvl)));
     lv = Math.min(lv, cur);
     if (lv < cur) { U.state.levels[f.id] = lv; U.state.lvh = U.state.lvh.filter(h => h.f !== f.id || h.l <= lv); }
   }
@@ -284,7 +288,7 @@ function lvlRule(fid, l = lvlOf(fid)) {
   return `<div class="lvrule">⬆ <span>level up: ${goalRule(t)} → unlocks <b class="nx">${esc(nx.n)}</b></span></div>`;
 }
 function levelProgress(fid, l = lvlOf(fid)) {
-  const t = tgt(exOf(fid, l)), by = setsByDate(fid, l), dates = Object.keys(by).sort();
+  const t = tgt(exOf(fid, l)), by = setsByDate(fid, l), dates = Object.keys(by);
   const qual = dates.filter(d => sessionMeets(t, by[d])).length;
   // best session score 0..1
   let best = 0, bestVals = [];
@@ -306,7 +310,7 @@ function checkLevelUp(fid, row) {
   // a set of the same move counts even if today's workout started a step lower
   const sameMove = row && f.lv[row.lvl] && f.lv[row.lvl].o === f.lv[start].o && row.lvl <= start;
   if (row && !sameMove) return null;
-  const l = row ? climb(f, start, dayRows(f, row.date, start)) : levelProgress(fid, start).qual >= QUAL_NEEDED ? start + 1 : start;
+  const l = row ? climb(f, start, dayRows(f, row, start)) : levelProgress(fid, start).qual >= QUAL_NEEDED ? start + 1 : start;
   if (l === start) return null;
   U.state.levels[fid] = l;
   U.state.lvh.push({f: fid, l, date: today()});
@@ -316,8 +320,8 @@ function checkLevelUp(fid, row) {
 function lastVals(fid, l) {
   const rows = U.logs.filter(x => x.fam === fid && x.lvl === l);
   if (!rows.length) return null;
-  const d = rows[rows.length-1].date;
-  return rows.filter(r => r.date === d);
+  const g = grp(rows[rows.length-1]);
+  return rows.filter(r => grp(r) === g);
 }
 
 // ---------- stretch picks for a day ----------
@@ -754,7 +758,7 @@ function afterSetLogged(btn) {
 }
 function logRow(extra) {
   const a = A(), it = curItem();
-  return {id: uid(), ts: Date.now(), date: a.date, sid: a.id, mode: 'r', day: a.day, fam: it.f, lvl: it.l, set: doneOf(it.f).length + 1, ...extra};
+  return {id: uid(), ts: Date.now(), date: today(), sid: a.id, mode: 'r', day: a.day, fam: it.f, lvl: it.l, set: doneOf(it.f).length + 1, ...extra};
 }
 function doLogSet(btn) {
   const it = curItem(), t = tgt(FAM[it.f].lv[it.l]);
@@ -791,7 +795,7 @@ function finishSession() {
   const a = A();
   if (a.work == null) a.work = a.t0 ? Math.round((Date.now() - a.t0) / 1000) : 0;
   if (a.t0) a.work = trimWork({id: a.id, start: a.t0, end: Date.now(), work: a.work});
-  addSession({id: a.id, date: a.date, n: a.n, day: a.day, kind: 'w', start: a.t0 || '', end: Date.now(), work: a.work, str: Math.round(a.ss)});
+  addSession({id: a.id, date: today(), n: a.n, day: a.day, kind: 'w', start: a.t0 || '', end: Date.now(), work: a.work, str: Math.round(a.ss)});
   a.phase = 'summary'; saveState();
   SFX.done(); buzz([80, 50, 80, 50, 250]); flash('var(--acc)', true); FX.big(); setTimeout(() => FX.big(), 900);
   renderFlow(); countUps();

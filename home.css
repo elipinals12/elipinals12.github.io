@@ -83,8 +83,8 @@ body {
   border: 1.5px solid var(--c, #fff);
   /* the frame never moves; the inside sinks into it (walls + face are projected through this) */
   /* vanishing point at the bottom-right corner: the face slides down + over into the page, pinned to that corner */
-  perspective: 4em;
-  perspective-origin: 100% 100%;
+  perspective: 9em;
+  perspective-origin: 85% 100%;
   overflow: hidden;
   -webkit-tap-highlight-color: transparent;
   -webkit-user-select: none;
@@ -102,7 +102,7 @@ body {
   border-radius: 0.24em;
   border: 1.5px solid rgba(255, 255, 255, 0);
   transform: translateZ(0);
-  transition: transform 0.34s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.25s;
+  transition: transform 0.3s cubic-bezier(0.3, 1.25, 0.5, 1), border-color 0.25s;
 }
 
 .card-label {
@@ -127,7 +127,7 @@ body {
 .card .wall {
   position: absolute;
   pointer-events: none;
-  transition: transform 0.34s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: transform 0.3s cubic-bezier(0.3, 1.25, 0.5, 1);
 }
 
 .card .wall.t,
@@ -155,16 +155,16 @@ body {
 /* hover = sunk in slightly */
 @media (hover: hover) {
   .card:hover .card-face {
-    transform: translateZ(-0.22em);
+    transform: translateZ(-0.1em);
     border-color: var(--c, #fff);
     transition-duration: 0.16s;
     transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
   }
   .card:hover .wall { transition-duration: 0.16s; transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
-  .card:hover .wall.t { transform: rotateX(-90deg) scaleY(0.22); }
-  .card:hover .wall.b { transform: rotateX(90deg) scaleY(0.22); }
-  .card:hover .wall.l { transform: rotateY(90deg) scaleX(0.22); }
-  .card:hover .wall.r { transform: rotateY(-90deg) scaleX(0.22); }
+  .card:hover .wall.t { transform: rotateX(-90deg) scaleY(0.1); }
+  .card:hover .wall.b { transform: rotateX(90deg) scaleY(0.1); }
+  .card:hover .wall.l { transform: rotateY(90deg) scaleX(0.1); }
+  .card:hover .wall.r { transform: rotateY(-90deg) scaleX(0.1); }
 }
 
 .card:focus-visible {
@@ -175,17 +175,17 @@ body {
 /* click = driven deep in */
 .card:active .card-face,
 .card.pressed .card-face {
-  transform: translateZ(-0.8em);
+  transform: translateZ(-0.28em);
   border-color: var(--c, #fff);
   transition-duration: 0.07s;
   transition-timing-function: ease-out;
 }
 .card:active .wall,
 .card.pressed .wall { transition-duration: 0.07s; transition-timing-function: ease-out; }
-.card:active .wall.t, .card.pressed .wall.t { transform: rotateX(-90deg) scaleY(0.8); }
-.card:active .wall.b, .card.pressed .wall.b { transform: rotateX(90deg) scaleY(0.8); }
-.card:active .wall.l, .card.pressed .wall.l { transform: rotateY(90deg) scaleX(0.8); }
-.card:active .wall.r, .card.pressed .wall.r { transform: rotateY(-90deg) scaleX(0.8); }
+.card:active .wall.t, .card.pressed .wall.t { transform: rotateX(-90deg) scaleY(0.28); }
+.card:active .wall.b, .card.pressed .wall.b { transform: rotateX(90deg) scaleY(0.28); }
+.card:active .wall.l, .card.pressed .wall.l { transform: rotateY(90deg) scaleX(0.28); }
+.card:active .wall.r, .card.pressed .wall.r { transform: rotateY(-90deg) scaleX(0.28); }
 
 /* intro: hidden until home.js plays it (class set in <head> only if JS + motion ok) */
 .intro .title-link,

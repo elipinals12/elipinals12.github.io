@@ -44,6 +44,31 @@ const lb = Leaderboard({
 
 var cnv, cnvx, cnvy;
 
+// one-shot sfx via raw web audio: overlaps cleanly, works in firefox
+var sfxCtx, sfxBuf = {}, sfxVol = { munch: .4, lost: .3 };
+function sfxInit() {
+    try { var pc = getAudioContext(); if (pc.state != "running") pc.resume(); } catch (e) {}
+    if (sfxCtx) { if (sfxCtx.state != "running") sfxCtx.resume(); return; }
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    sfxCtx = new AC();
+    ["munch", "lost"].forEach(function (n) {
+        fetch(n + ".mp3").then(function (r) { return r.arrayBuffer(); })
+            .then(function (a) { return new Promise(function (ok, no) { sfxCtx.decodeAudioData(a, ok, no); }); })
+            .then(function (b) { sfxBuf[n] = b; }).catch(function () {});
+    });
+}
+function sfx(n) {
+    if (mute || !sfxCtx || !sfxBuf[n]) return;
+    if (sfxCtx.state != "running") sfxCtx.resume();
+    var src = sfxCtx.createBufferSource(), g = sfxCtx.createGain();
+    g.gain.value = sfxVol[n];
+    src.buffer = sfxBuf[n];
+    src.connect(g); g.connect(sfxCtx.destination);
+    src.start();
+}
+["keydown", "mousedown", "touchstart"].forEach(function (e) { window.addEventListener(e, sfxInit, true); });
+
 function setup() {
     // windowResized(); THIS IS CHEATING BRUV BSMAN
     setDopeCanvas();
@@ -140,11 +165,11 @@ function draw() {
                     touching = (dots[i].size / 2) + ((score + playersize) / 2);
                     if (prox <= touching) {
                         if ((dots[i].size > score + playersize) && !cheat) {
-                            //lostsound.play();
+                            if (!lost) sfx('lost');
                             lost = true;
                         } else if (dots[i].size < score + playersize) {
                             score++;
-                            //munchsound.play();
+                            sfx('munch');
                             dots.splice(i, 1);
                             newDot();
                         } else if (dots[i].size == score + playersize) {

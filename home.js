@@ -85,6 +85,7 @@
   var pending = null; // href we're animating toward → click skips straight there
   var anims = [];
   var frames = {}; // href → { wrap, iframe, loaded }
+  var ringEls = [];
 
   function anim(el, kf, opts) {
     opts.fill = "both";
@@ -125,37 +126,64 @@
     anims.forEach(function (a) { a.cancel(); });
     anims = [];
     for (var k in frames) { frames[k].wrap.classList.remove("show"); frames[k].wrap.style.opacity = ""; }
+    ringEls.forEach(function (r) { r.remove(); });
+    ringEls = [];
+    document.querySelectorAll(".pressed").forEach(function (el) { el.classList.remove("pressed"); });
   }
   window.addEventListener("pageshow", function (e) {
     if (e.persisted) reset();
   });
 
+  // warp: page flies past the camera through the button while the button's outline
+  // tears open into a window onto the destination, which rushes up to full size
   function zoomInto(card, entry) {
+    var D = 430;
     var r = card.getBoundingClientRect();
     var vw = window.innerWidth, vh = window.innerHeight;
+    var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    var rad = parseFloat(getComputedStyle(card).borderTopLeftRadius) || 12;
+    var warp = "cubic-bezier(0.7, 0, 0.2, 1)";
+    card.classList.add("pressed");
+
+    // destination window: clipped to the button, expanding to the viewport
     var wrap = entry.wrap;
     wrap.style.width = vw + "px";
     wrap.style.height = vh + "px";
-    wrap.classList.add("show");
-
-    // starts as a 1px dot at the button's center, grows linearly to fullscreen
-    var s = 1 / vw;
-    var x = r.left + r.width / 2;
-    var y = r.top + r.height / 2;
-
-    anim(wrap, [
-      { transform: "translate(" + x + "px," + y + "px) scale(" + s + ")" },
-      { transform: "translate(0px,0px) scale(1)" }
-    ], { duration: 400, easing: "linear" });
     wrap.style.opacity = "1";
+    wrap.classList.add("show");
+    anim(wrap, [
+      { clipPath: "inset(" + r.top + "px " + (vw - r.right) + "px " + (vh - r.bottom) + "px " + r.left + "px round " + rad + "px)" },
+      { clipPath: "inset(0px 0px 0px 0px round 0px)" }
+    ], { duration: D, easing: warp });
+    entry.iframe.style.transformOrigin = cx + "px " + cy + "px";
+    anim(entry.iframe, [
+      { transform: "scale(0.45)", filter: "brightness(1.6) blur(3px)" },
+      { transform: "scale(1)", filter: "brightness(1) blur(0px)" }
+    ], { duration: D, easing: warp });
 
-    // everything else settles back quietly
-    var soft = { duration: 200, easing: "ease-out" };
-    anim(card, [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(0.97)" }], soft);
-    document.querySelectorAll(".card, .title-link, .corner").forEach(function (el) {
-      if (el !== card) anim(el, [{ opacity: 1, transform: "none" }, { opacity: 0.25, transform: "scale(0.97)" }], soft);
+    // glowing rim rides the edge out, fading as it hits the screen edges
+    var ring = document.createElement("div");
+    ring.className = "portal-ring";
+    document.body.appendChild(ring);
+    ringEls.push(ring);
+    anim(ring, [
+      { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", borderRadius: rad + "px", opacity: 1 },
+      { opacity: 1, offset: 0.55 },
+      { left: "0px", top: "0px", width: vw + "px", height: vh + "px", borderRadius: "0px", opacity: 0 }
+    ], { duration: D, easing: warp });
+
+    // home flies toward the camera, centered on the button
+    var home = document.querySelector(".home");
+    var hr = home.getBoundingClientRect();
+    home.style.transformOrigin = (cx - hr.left) + "px " + (cy - hr.top) + "px";
+    anim(home, [
+      { transform: "scale(1)", filter: "blur(0px)", opacity: 1 },
+      { transform: "scale(3.2)", filter: "blur(12px)", opacity: 0 }
+    ], { duration: D, easing: "cubic-bezier(0.55, 0, 0.75, 0.3)" });
+    document.querySelectorAll(".corner, .unlisted").forEach(function (el) {
+      anim(el, [{ opacity: 1 }, { opacity: 0 }], { duration: D * 0.4, easing: "ease-out" });
     });
-    return 400;
+    return D;
   }
 
   function fadeOut() {
@@ -197,7 +225,7 @@
     if (entry.loaded) start();
     else {
       entry.iframe.addEventListener("load", start);
-      setTimeout(start, 400);
+      setTimeout(start, 300);
     }
   });
 })();

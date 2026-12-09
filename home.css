@@ -83,16 +83,15 @@ body {
   border-radius: 0.28em;
   text-decoration: none;
   color: #fff;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04));
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.18);
-  -webkit-backdrop-filter: blur(14px) saturate(140%);
-  backdrop-filter: blur(14px) saturate(140%);
-  overflow: hidden;
-  isolation: isolate;
-  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.35s, border-color 0.35s,
-    box-shadow 0.35s, background 0.35s;
+  background: transparent;
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  box-shadow: inset 0 0 0 rgba(0, 0, 0, 0), inset 0 0 0 rgba(0, 0, 0, 0);
+  /* release springs back slightly past rest */
+  transition: transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease-out,
+    background-color 0.25s, border-color 0.25s;
   -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .card-label {
@@ -100,29 +99,47 @@ body {
   font-size: 1em;
   line-height: 1.15;
   letter-spacing: -0.035em;
+  transition: transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.25s;
 }
 
-/* hover = pressed in (sinks, shadow tucks under, slightly dimmer) — real pointers only */
+/* hover = sunk in slightly: inner shadow from the top edge, top rim darker, face pushed back */
 @media (hover: hover) {
   .card:hover {
     transform: translateY(2px) scale(0.985);
-    border-color: rgba(255, 255, 255, 0.3);
-    background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03));
-    box-shadow: 0 3px 10px -6px rgba(0, 0, 0, 0.5), inset 0 2px 10px rgba(0, 0, 0, 0.25);
+    background-color: rgba(0, 0, 0, 0.06);
+    border-color: rgba(255, 255, 255, 0.5) rgba(255, 255, 255, 0.75) rgba(255, 255, 255, 0.9);
+    box-shadow: inset 0 0.07em 0.14em rgba(0, 0, 0, 0.35), inset 0 -1px 0 rgba(255, 255, 255, 0.18);
+    transition-duration: 0.14s;
+    transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .card:hover .card-label {
+    transform: translateY(1px);
+    transition-duration: 0.14s;
   }
 }
 
-/* TV remotes / keyboard: same pressed look + clear outline */
 .card:focus-visible {
-  outline: 3px solid #fff;
-  outline-offset: 4px;
-  transform: translateY(2px) scale(0.985);
-  box-shadow: 0 3px 10px -6px rgba(0, 0, 0, 0.5), inset 0 2px 10px rgba(0, 0, 0, 0.25);
+  outline: 2px solid #fff;
+  outline-offset: 5px;
 }
 
-.card:active {
-  transform: translateY(3px) scale(0.97);
-  box-shadow: 0 2px 6px -4px rgba(0, 0, 0, 0.5), inset 0 3px 14px rgba(0, 0, 0, 0.35);
+/* click = pushed way in */
+.card:active,
+.card.pressed {
+  transform: translateY(5px) scale(0.95);
+  background-color: rgba(0, 0, 0, 0.16);
+  border-color: rgba(255, 255, 255, 0.35) rgba(255, 255, 255, 0.6) rgba(255, 255, 255, 0.9);
+  box-shadow: inset 0 0.14em 0.3em rgba(0, 0, 0, 0.55), inset 0 -1px 0 rgba(255, 255, 255, 0.22);
+  transition-duration: 0.05s;
+  transition-timing-function: ease-out;
+}
+
+.card:active .card-label,
+.card.pressed .card-label {
+  transform: translateY(2px) scale(0.98);
+  opacity: 0.88;
+  transition-duration: 0.05s;
 }
 
 /* intro: hidden until home.js plays it (class set in <head> only if JS + motion ok) */
@@ -130,13 +147,6 @@ body {
 .intro .card,
 .intro .corner {
   opacity: 0;
-}
-
-/* no backdrop-filter → slightly more opaque so text stays legible */
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .card {
-    background: rgba(255, 255, 255, 0.12);
-  }
 }
 
 /* ===== page-leave preview (driven by home.js): live iframe of the subpage, zoomed from tiny to fullscreen ===== */
@@ -148,12 +158,10 @@ body {
   overflow: hidden;
   width: 100vw;
   height: 100vh;
-  transform-origin: 0 0;
   pointer-events: none;
   opacity: 0;
   visibility: hidden;
   background-color: rgb(40, 0, 110);
-  box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.6);
 }
 
 .preview.show {
@@ -165,6 +173,15 @@ body {
   width: 100%;
   height: 100%;
   border: 0;
+}
+
+/* white rim that rides the portal edge out to the screen edges */
+.portal-ring {
+  position: fixed;
+  z-index: 11;
+  pointer-events: none;
+  border: 1.5px solid #fff;
+  box-shadow: 0 0 24px rgba(255, 255, 255, 0.55), inset 0 0 24px rgba(255, 255, 255, 0.35);
 }
 
 /* ===== corner easter eggs ===== */
@@ -239,6 +256,21 @@ body {
   .golda {
     right: max(15px, env(safe-area-inset-right));
     height: 25px;
+  }
+}
+
+/* tablet + desktop: buttons in a row */
+@media (min-width: 601px) {
+  .menu {
+    flex-direction: row;
+    width: min(94vw, 1600px);
+    gap: clamp(12px, 2vw, 40px);
+    font-size: min(7vw, 15vh, 120px);
+  }
+
+  .card {
+    flex: 1 1 0;
+    padding: 0.42em 0.3em 0.48em;
   }
 }
 

@@ -50,6 +50,7 @@ function draw() {
     times.push(hour());
     times.push(day());
     times.push(month());
+    var yy = year() % 100;
 
 
     cangles.push(map(times[0], 0, 60, 0.01, 360)); // seconds
@@ -70,17 +71,6 @@ function draw() {
         cangles.push(map(times[4], 1, 13, 0.01, 360)); // months
     }
 
-
-    push();
-    rotate(90);
-    textLeading(gap + cthic);
-    textSize(max(6, cthic - 6 * k));
-    stroke(255);
-    fill(255);
-    strokeWeight(1);
-    textAlign(LEFT, CENTER);
-    text(" " + year(), 0, 0);
-    pop();
 
     for (var i = 0; i < times.length; i++) {
         stroke(50 * i, 4 * i, 250);
@@ -103,7 +93,8 @@ function draw() {
         fill(255);
         strokeWeight(1);
         textAlign(LEFT);
-        text(" " + nf(times[i], 2), 0, -((2 * cthic + gap) * (i + 1)) / 2 - 93 * k);
+        text(nf(times[i], 2), lthic * 0.8, -((2 * cthic + gap) * (i + 1)) / 2 - 93 * k);
+        if (i == times.length - 1) text(nf(yy, 2), lthic * 0.8, -((2 * cthic + gap) * (i + 2)) / 2 - 93 * k);
         pop();
     }
 

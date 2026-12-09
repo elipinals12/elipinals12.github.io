@@ -1,6 +1,6 @@
 # workout
 
-A no-build, no-framework calisthenics tracker. Plain HTML/CSS/JS served from GitHub Pages, with a Google Sheet as the database. Every exercise lives on a **ladder** that climbs from beginner to a legendary skill (one-arm push-up, planche, front lever, muscle-up, freestanding handstand push-up…). You do the day's workout, hit a goal once, and that exercise levels up.
+A no-build, no-framework calisthenics tracker. Plain HTML/CSS/JS served from GitHub Pages, with a Google Sheet as the database. Every exercise lives on a **ladder** that climbs from beginner to a legendary skill (one-arm push-up, planche, front lever, muscle-up, freestanding handstand push-up…). You do the day's workout, hit every set of the goal in one day, and that exercise levels up.
 
 Exercise content (moves, steps, cues, targets) lives in `data.js` and is not repeated here. This doc covers structure and design.
 
@@ -70,7 +70,7 @@ No passwords: a username is the whole identity, and data is readable by anyone w
 ## Leveling
 
 - A day's list = each family on that day at your current level.
-- **Hit the goal once → level up** (`QUAL_NEEDED = 1`): one set meeting the current target's reps/secs/pace advances you. A set that already beats later steps of the same move jumps straight past them. Moving to a new move happens one level at a time.
+- **Full sets → level up** (`QUAL_NEEDED = 1`): one day where every set of the target (e.g. all 3 of 3x15) meets its reps/secs (runs/sprints: 1 set) advances you. Sets that already beat later steps of the same move jumps straight past them. Moving to a new move happens one level at a time.
 - Each move climbs its rep/time steps before switching to the harder move, so the ramp stays gradual.
 - The grow tab's **road to legend** card shows, for every family, progress toward its top move.
 

@@ -123,6 +123,7 @@ async function loadUser(name) {
   U.sessions.sort((a,b) => a.n - b.n);
   U.logs = U.logs.map(normLog).filter(l => FAM[l.fam]);
   healLevels();
+  regradeLevels();
   saveState();
   localStorage[LS_USER] = name;
   DB.flush();
@@ -169,9 +170,7 @@ function healLevels() {
     const max = f.lv.length - 1; let best = null;
     for (const row of U.logs) {
       if (row.fam !== f.id || row.mode !== 'r' || !f.lv[row.lvl]) continue;
-      let l = row.lvl;
-      if (rowMeets(tgt(f.lv[l]), row)) { l++; while (l < max && f.lv[l].o === f.lv[row.lvl].o && rowMeets(tgt(f.lv[l]), row)) l++; }
-      best = Math.max(best ?? 0, Math.min(l, max));
+      best = Math.max(best ?? 0, Math.min(climb(f, row.lvl, dayRows(f, row.date, row.lvl)), max));
     }
     if (best) U.state.levels[f.id] = best;
   }
@@ -241,18 +240,41 @@ function setsByDate(fid, l) {
   for (const x of U.logs) if (x.fam === fid && x.lvl === l) (by[x.date] ||= []).push(x);
   return by;
 }
-// one set (or one run) at the goal = level passed
+// does one logged set (or run) hit the goal
 function rowMeets(t, r) {
   if (t.kind === 'run') return r.mi >= t.mi && r.min > 0 && r.min <= t.min;
   if (t.kind === 'sprint') return r.cnt >= t.cnt;
   return (t.kind === 'hold' ? r.secs : r.reps) >= t.val;
 }
-const sessionMeets = (t, rows) => rows.some(r => rowMeets(t, r));
+// a level passes only on a full workout of it in one day: every set of the target at/above the goal (run/sprint: 1 set)
+const sessionMeets = (t, rows) => rows.filter(r => rowMeets(t, r)).length >= t.sets;
+// that day's sets of the same move at or below level l
+const dayRows = (f, date, l) => U.logs.filter(x => x.fam === f.id && x.date === date && f.lv[x.lvl] && f.lv[x.lvl].o === f.lv[l].o && x.lvl <= l);
+// level reached from l by one day's rows: passes l, then keeps climbing same-move steps the rows also pass
+function climb(f, l, rows) {
+  const max = f.lv.length - 1, o = f.lv[l].o;
+  if (l >= max || !sessionMeets(tgt(f.lv[l]), rows)) return l;
+  l++; while (l < max && f.lv[l].o === o && sessionMeets(tgt(f.lv[l]), rows)) l++;
+  return l;
+}
+// one-time: levels earned by a single good set get re-checked under the full-sets rule (never raises a level)
+function regradeLevels() {
+  if (U.state.setRule) return;
+  for (const f of FAMILIES) {
+    const cur = U.state.levels[f.id], hist = U.state.lvh.filter(h => h.f === f.id);
+    if (cur == null || !hist.length || hist[hist.length - 1].l !== cur) continue; // last change wasn't an auto level-up
+    let lv = 0;
+    for (const r of U.logs) if (r.fam === f.id && f.lv[r.lvl]) lv = Math.max(lv, r.lvl, climb(f, r.lvl, dayRows(f, r.date, r.lvl)));
+    lv = Math.min(lv, cur);
+    if (lv < cur) { U.state.levels[f.id] = lv; U.state.lvh = U.state.lvh.filter(h => h.f !== f.id || h.l <= lv); }
+  }
+  U.state.setRule = 1;
+}
 const QUAL_NEEDED = 1;
 function goalRule(t) {
   if (t.kind === 'run') return `one run of <b>${t.mi} mi</b> in <b>${t.min} min</b> or less`;
   if (t.kind === 'sprint') return `finish <b>${t.cnt} sprints</b>`;
-  return `<b>one set</b> of <b>${t.val}${t.kind === 'hold' ? 's' : ' reps'}</b>${t.side ? ' each side' : ''}`;
+  return `<b>all ${t.sets} sets</b> at <b>${t.val}${t.kind === 'hold' ? 's' : ' reps'}</b>${t.side ? ' each side' : ''}`;
 }
 function lvlRule(fid, l = lvlOf(fid)) {
   const f = FAM[fid], t = tgt(f.lv[l]), nx = f.lv[l + 1];
@@ -283,9 +305,9 @@ function checkLevelUp(fid, row) {
   if (start >= max) return null;
   // a set of the same move counts even if today's workout started a step lower
   const sameMove = row && f.lv[row.lvl] && f.lv[row.lvl].o === f.lv[start].o && row.lvl <= start;
-  if (row ? !sameMove || !rowMeets(tgt(f.lv[start]), row) : levelProgress(fid, start).qual < QUAL_NEEDED) return null;
-  let l = start + 1;
-  while (row && l < max && f.lv[l].o === f.lv[start].o && rowMeets(tgt(f.lv[l]), row)) l++;
+  if (row && !sameMove) return null;
+  const l = row ? climb(f, start, dayRows(f, row.date, start)) : levelProgress(fid, start).qual >= QUAL_NEEDED ? start + 1 : start;
+  if (l === start) return null;
   U.state.levels[fid] = l;
   U.state.lvh.push({f: fid, l, date: today()});
   saveState();
@@ -512,7 +534,7 @@ function renderToday() {
       <div class="dc-grid"><div class="dc-body">${bodySVG({heat, color: D.c})}</div>
       <ol class="dc-list">${items.map(it => { const f = FAM[it.f], lv = f.lv[it.l];
         return `<li data-act="ex" data-f="${it.f}"><i style="background:${CATS[f.cat].c}"></i><span>${esc(lv.n)}</span><em>${tgtStr(tgt(lv))}<small>~${fmtDur(estFam(it.f, tgt(lv).sets))}</small></em></li>`; }).join('')}</ol></div>
-      <div class="lvhint">⬆ hit an exercise's goal once → it levels up. tap any exercise to see what's next.</div>
+      <div class="lvhint">⬆ hit every set of an exercise's goal in one day → it levels up. tap any exercise to see what's next.</div>
       <label class="chk"><input type="checkbox" data-act="pref" data-k="stretch" ${P().stretch ? 'checked' : ''}><span></span>add stretches <em>(warmup ${pickStretches(items, true, 5).length} + cooldown ${pickStretches(items, false, 6).length})</em></label>
       <button class="btn big go" data-act="start">start ${D.n} ▸</button>
     </div>`;

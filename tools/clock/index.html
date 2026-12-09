@@ -16,6 +16,7 @@
       <button id="sinceBtn" title="change date" style="font-size:8px;padding:0 2px;line-height:1;background:none;color:#555;border:1px solid #333;cursor:pointer">✎</button>
       <input id="sinceIn" type="datetime-local" step="1" style="display:none;font-size:10px">
     </div>
+    <canvas id="sol" title="solar system, now (top-down, orbits not to scale)" style="position:fixed;right:max(8px, env(safe-area-inset-right));bottom:max(6px, env(safe-area-inset-bottom));z-index:9"></canvas>
     <script>
       (function () {
         var KEY = 'clockSince', DEF = '2002-09-13T10:48:00';
@@ -36,6 +37,31 @@
         btn.onclick = function () { inp.style.display = inp.style.display == 'none' ? 'inline' : 'none'; inp.value = (localStorage.getItem(KEY) || DEF); };
         inp.onchange = function () { if (!inp.value) return; localStorage.setItem(KEY, inp.value); D = new Date(inp.value); inp.style.display = 'none'; tick(); };
         tick(); setInterval(tick, 250);
+      })();
+    </script>
+    <script>
+      (function () {
+        // [L0, Ldot deg/century, perihelion lon, e, color] J2000 mean elements
+        var P = [[252.2503, 149472.6741, 77.4578, .2056, '#aaa'], [181.9791, 58517.8154, 131.6025, .0068, '#e8c27a'],
+          [100.4646, 35999.3724, 102.9377, .0167, '#4af'], [-4.5534, 19140.3027, -23.9436, .0934, '#e55'],
+          [34.3964, 3034.7461, 14.7285, .0484, '#d9a066'], [49.9542, 1222.4936, 92.5989, .0539, '#e6d08a'],
+          [313.2381, 428.4820, 170.9543, .0473, '#9de'], [-55.1200, 218.4595, 44.9648, .0086, '#57f']];
+        var cv = document.getElementById('sol'), since = document.getElementById('since'), R = Math.PI / 180;
+        function draw() {
+          var sz = Math.max(60, since.offsetHeight), dpr = window.devicePixelRatio || 1;
+          cv.style.width = cv.style.height = sz + 'px'; cv.width = cv.height = sz * dpr;
+          var c = cv.getContext('2d'); c.scale(dpr, dpr);
+          var T = (Date.now() / 864e5 + 2440587.5 - 2451545) / 36525, m = sz / 2, dr = (m - 3) / 8.5;
+          c.translate(m, m);
+          c.fillStyle = '#fc3'; c.beginPath(); c.arc(0, 0, Math.max(2, sz / 40), 0, 7); c.fill();
+          P.forEach(function (p, i) {
+            var r = dr * (i + 1.5), L = p[0] + p[1] * T, M = (L - p[2]) * R, e = p[3];
+            var a = L * R + 2 * e * Math.sin(M) + 1.25 * e * e * Math.sin(2 * M);
+            c.strokeStyle = '#333'; c.lineWidth = 0.5; c.beginPath(); c.arc(0, 0, r, 0, 7); c.stroke();
+            c.fillStyle = p[4]; c.beginPath(); c.arc(r * Math.cos(a), -r * Math.sin(a), Math.max(1.5, sz / (i == 2 ? 45 : 60)), 0, 7); c.fill();
+          });
+        }
+        draw(); setInterval(draw, 6e4); window.addEventListener('resize', draw);
       })();
     </script>
   </body>

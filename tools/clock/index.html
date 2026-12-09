@@ -2,6 +2,7 @@
 <html>
   <head>
     <title>a clock</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
 	<link rel="icon" href="../../ref/Disc_Plain_blue_dark.png">
   <link rel="stylesheet" type="text/css" href="../../style.css">
     <script src="p5.js"></script>
@@ -10,7 +11,7 @@
     <script src="sketch.js"></script>
   </head>
   <body bgcolor=#000000>
-    <div id="since" style="position:fixed;left:8px;bottom:6px;z-index:9;color:#f33;font:12pt monospace;line-height:1.25;text-align:left">
+    <div id="since" style="position:fixed;left:max(8px, env(safe-area-inset-left));bottom:max(6px, env(safe-area-inset-bottom));z-index:9;color:#f33;font:clamp(9px, 2.4vmin, 12pt) monospace;line-height:1.25;text-align:left">
       <div id="sinceTxt"></div>
       <button id="sinceBtn" title="change date" style="font-size:8px;padding:0 2px;line-height:1;background:none;color:#555;border:1px solid #333;cursor:pointer">✎</button>
       <input id="sinceIn" type="datetime-local" step="1" style="display:none;font-size:10px">
@@ -29,7 +30,8 @@
           var h = Math.floor(ms / 36e5); ms -= h * 36e5;
           var mi = Math.floor(ms / 6e4); ms -= mi * 6e4;
           var s = Math.floor(ms / 1e3);
-          txt.innerHTML = [Math.floor(m / 12) + ' years', m % 12 + ' months', dd + ' days', h + ' hours', mi + ' minutes', s + ' seconds'].join('<br>');
+          function p(n) { return String(n).padStart(2, '0'); }
+          txt.innerHTML = [p(Math.floor(m / 12)) + ' years', p(m % 12) + ' months', p(dd) + ' days', p(h) + ' hours', p(mi) + ' minutes', p(s) + ' seconds'].join('<br>');
         }
         btn.onclick = function () { inp.style.display = inp.style.display == 'none' ? 'inline' : 'none'; inp.value = (localStorage.getItem(KEY) || DEF); };
         inp.onchange = function () { if (!inp.value) return; localStorage.setItem(KEY, inp.value); D = new Date(inp.value); inp.style.display = 'none'; tick(); };

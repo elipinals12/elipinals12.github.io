@@ -13,13 +13,16 @@ var csizes = [];
 var times = [];
 var cangles = [];
 
+var k = 1;
+
 function setup() {
     var cnv = createCanvas(windowWidth, windowHeight - 1);
-    var cnvx = (windowWidth - width) / 2;
-    var cnvy = (windowHeight - height) / 2;
-    cnv.position(cnvx, cnvy);
+    cnv.position(0, 0);
+    sizes();
+}
 
-
+function sizes() {
+    k = min(height, width) / 900;
     cthic = min(height, width) / 19.644;
     lthic = cthic / 7.5;
     gap = cthic / 3 - 1;
@@ -27,7 +30,7 @@ function setup() {
     angleMode(DEGREES);
     csizes = [];
     for (var i = 0; i < 6; i++) {
-        csizes.push(210 + ((2 * cthic + gap) * (i + 1)));
+        csizes.push(210 * k + ((2 * cthic + gap) * (i + 1)));
     }
 }
 
@@ -71,7 +74,7 @@ function draw() {
     push();
     rotate(90);
     textLeading(gap + cthic);
-    textSize(cthic - 6);
+    textSize(max(6, cthic - 6 * k));
     stroke(255);
     fill(255);
     strokeWeight(1);
@@ -89,18 +92,18 @@ function draw() {
         rotate(cangles[i]);
         strokeCap(ROUND);
         strokeWeight(lthic);
-        line(0, 0, map(i, 0, times.length, 110, 25), 0);
+        line(0, 0, map(i, 0, times.length, 110 * k, 25 * k), 0);
         pop();
 
         push();
         rotate(90);
         textLeading(gap + cthic);
-        textSize(cthic - 6);
+        textSize(max(6, cthic - 6 * k));
         stroke(255);
         fill(255);
         strokeWeight(1);
         textAlign(LEFT);
-        text(" " + times[i], 0, -((2 * cthic + gap) * (i + 1)) / 2 - 93);
+        text(" " + nf(times[i], 2), 0, -((2 * cthic + gap) * (i + 1)) / 2 - 93 * k);
         pop();
     }
 
@@ -117,4 +120,4 @@ function mousePressed() {
     print(month());
 }
 
-function windowResized() { setup(); }
+function windowResized() { resizeCanvas(windowWidth, windowHeight - 1); sizes(); }

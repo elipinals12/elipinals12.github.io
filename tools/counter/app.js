@@ -61,8 +61,11 @@ function coupOn() {
 function startValue() {
   return coupOn() ? COUP_START : 0;
 }
+const COUP_FORCED = 10;
 // can't pay for what you can't afford, but a theft takes whatever is left
+// at 10+ the only move is coup (others can still steal from you)
 function coupBlocked(value, d) {
+  if (value >= COUP_FORCED) return d !== -7 && d !== -2;
   return d === -2 ? value < 1 : d < 0 && value < -d;
 }
 // nothing worth keeping: untouched default group with at most the default counter
@@ -108,7 +111,7 @@ function restartCoup() {
   render();
 }
 function coupButtons(c) {
-  return `<div class="coup-btns">${COUP_ACTIONS.map(([d, label]) =>
+  return `<div class="coup-btns${c.value >= COUP_FORCED ? ' forced' : ''}">${COUP_ACTIONS.map(([d, label]) =>
     `<button style="background:${c.color}${d > 0 ? '50' : '28'};color:${c.color}" data-id="${c.id}" data-d="${d}"${coupBlocked(c.value, d) ? ' disabled' : ''}><b>${d > 0 ? '+' : '−'}${Math.abs(d)}</b><span>${label}</span></button>`
   ).join('')}</div>`;
 }
@@ -144,6 +147,17 @@ function hsl2hex(h, s, l) {
 }
 function randomColor() {
   return hsl2hex(Math.random() * 360, 70 + Math.random() * 30, 60);
+}
+// random hue, kept away from the ones already in use
+function freshHue(items) {
+  const used = items.map(i => hex2hsl(i.color).h);
+  let best = 0, bestGap = -1;
+  for (let i = 0; i < 40; i++) {
+    const h = Math.random() * 360;
+    const gap = Math.min(360, ...used.map(u => { const d = Math.abs(h - u); return Math.min(d, 360 - d); }));
+    if (gap > bestGap) { bestGap = gap; best = h; }
+  }
+  return best;
 }
 
 function colorFlash(container, selector, color) {
@@ -336,7 +350,10 @@ function renderOverview(el) {
           if (coup && coupBlocked(ct.value, d)) return;
           ct.value = coup && d < 0 ? Math.max(0, ct.value + d) : ct.value + d;
           persist();
-          if (coup) card.querySelectorAll('button[data-d]').forEach(b => b.disabled = coupBlocked(ct.value, +b.dataset.d));
+          if (coup) {
+            card.querySelectorAll('button[data-d]').forEach(b => b.disabled = coupBlocked(ct.value, +b.dataset.d));
+            card.querySelector('.coup-btns').classList.toggle('forced', ct.value >= COUP_FORCED);
+          }
           colorFlash(card, '.sparkle', ct.color);
           card.querySelector('.count').textContent = ct.value;
         }
@@ -817,7 +834,7 @@ function nextGroupName() {
 
 function openModal(mode = 'counter') {
   modalMode = mode;
-  modalHue = Math.random() * 360;
+  modalHue = freshHue(mode === 'group' ? groups : activeCounters());
   modalSat = 70 + Math.random() * 30;
   modalLight = 60;
   const nameInput = document.getElementById('nameInput');

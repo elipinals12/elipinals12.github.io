@@ -39,6 +39,10 @@ button{font-family:inherit}
 .coup-btns button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;min-height:0;overflow:hidden;border:none;border-radius:8px;padding:2px;cursor:pointer;transition:.15s;line-height:1.1}
 .coup-btns button:active{transform:scale(.95)}
 .coup-btns button:disabled{opacity:.3;cursor:default}
+@keyframes coupPulse{50%{box-shadow:0 0 0 2px #f44,0 0 14px #f44}}
+.coup-btns.forced button[data-d="-7"]{background:#c22!important;color:#fff!important;animation:coupPulse 1.2s infinite}
+.topbar #restartBtn{background:#a22;border-color:#c33;color:#fff}
+.topbar #restartBtn:hover{background:#c33}
 .coup-btns button *{pointer-events:none}
 .coup-btns b{font-size:clamp(.8rem,6cqh,1.8rem)}
 .coup-btns span{font-size:clamp(.5rem,min(3.6cqh,4.6cqw),1rem)}

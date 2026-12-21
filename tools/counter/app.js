@@ -48,6 +48,71 @@ function findGroup(id) {
   return groups.find(g => g.id === id);
 }
 
+/* ===== COUP MODE (per group) ===== */
+const COUP_START = 2;
+const COUP_ACTIONS = [ // row by row: gains left, losses right
+  [1, 'Income / Steal 1'], [-2, 'Stolen From'],
+  [2, 'Foreign Aid / Steal'], [-3, 'Assassinate'],
+  [3, 'Tax'], [-7, 'Coup'],
+];
+function coupOn() {
+  return !!findGroup(activeGroupId)?.coup;
+}
+function startValue() {
+  return coupOn() ? COUP_START : 0;
+}
+// can't pay for what you can't afford, but a theft takes whatever is left
+function coupBlocked(value, d) {
+  return d === -2 ? value < 1 : d < 0 && value < -d;
+}
+// nothing worth keeping: untouched default group with at most the default counter
+function isPristine(g) {
+  const list = counters.filter(c => c.groupId === g.id);
+  return /^group \d+$/.test(g.name) && (!list.length || (list.length === 1 && list[0].name === 'counter 0' && list[0].value === 0));
+}
+function toggleCoup() {
+  const cur = findGroup(activeGroupId);
+  if (!cur) return;
+  let next;
+  if (cur.coup) { // off: back to the previous normal group, coup game is kept
+    next = groups.find(g => g.id === cur.backId && !g.coup) || groups.find(g => !g.coup);
+    if (!next) {
+      next = { id: uid(), name: 'group 0', color: randomColor() };
+      groups.push(next);
+      counters.push({ id: uid(), name: 'counter 0', value: 0, color: randomColor(), groupId: next.id });
+    }
+  } else { // on: resume the coup group, else take over a pristine group, else make a new one
+    next = groups.find(g => g.coup);
+    if (!next) {
+      if (isPristine(cur)) {
+        next = cur;
+        counters = counters.filter(c => c.groupId !== cur.id);
+      } else {
+        next = { id: uid(), color: randomColor() };
+        groups.push(next);
+      }
+      next.name = 'coup';
+      next.coup = true;
+      counters.push({ id: uid(), name: 'counter 0', value: COUP_START, color: randomColor(), groupId: next.id });
+    }
+    if (next !== cur) next.backId = cur.id;
+  }
+  activeGroupId = next.id;
+  persist();
+  render();
+}
+function restartCoup() {
+  if (!confirm('Restart game? Everyone goes back to 2 coins.')) return;
+  activeCounters().forEach(c => c.value = COUP_START);
+  persist();
+  render();
+}
+function coupButtons(c) {
+  return `<div class="coup-btns">${COUP_ACTIONS.map(([d, label]) =>
+    `<button style="background:${c.color}${d > 0 ? '50' : '28'};color:${c.color}" data-id="${c.id}" data-d="${d}"${coupBlocked(c.value, d) ? ' disabled' : ''}><b>${d > 0 ? '+' : '−'}${Math.abs(d)}</b><span>${label}</span></button>`
+  ).join('')}</div>`;
+}
+
 /* ===== UTILS ===== */
 function uid() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -201,6 +266,7 @@ function switchPage(p) {
 
 function render() {
   closeColorPop();
+  document.getElementById('restartBtn').hidden = !coupOn();
   const el = document.getElementById('pageContent');
   if (currentPage === 'overview') renderOverview(el);
   else if (currentPage === 'chart') renderChart(el);
@@ -231,16 +297,17 @@ function layoutGrid(gridEl, n) {
 function renderOverview(el) {
   const list = activeCounters();
   if (!list.length) { el.innerHTML = '<div class="empty-msg">No counters yet</div>'; return; }
-  let h = `<div class="grid" id="overviewGrid">`;
+  const coup = coupOn();
+  let h = `<div class="grid${coup ? ' coup' : ''}" id="overviewGrid">`;
   list.forEach(c => {
     h += `<div class="card" style="border-color:${c.color}22" data-id="${c.id}">
       <div class="sparkle"></div>
       <input class="name-edit" style="color:${c.color}" value="${esc(c.name)}" maxlength="24">
       <div class="count" style="color:${c.color}">${c.value}</div>
-      <div class="btns">
+      ${coup ? coupButtons(c) : `<div class="btns">
         <button style="background:${c.color}30;color:${c.color}" data-id="${c.id}" data-d="-1">−</button>
         <button style="background:${c.color}50;color:${c.color}" data-id="${c.id}" data-d="1">+</button>
-      </div>
+      </div>`}
     </div>`;
   });
   h += '</div>';
@@ -260,14 +327,16 @@ function renderOverview(el) {
     });
 
     // +/- buttons
-    card.querySelectorAll('.btns button').forEach(btn => {
+    card.querySelectorAll('button[data-d]').forEach(btn => {
       btn.addEventListener('click', e => {
         e.stopPropagation();
         const ct = find(btn.dataset.id);
         const d = +btn.dataset.d;
         if (ct) {
-          ct.value += d;
+          if (coup && coupBlocked(ct.value, d)) return;
+          ct.value = coup && d < 0 ? Math.max(0, ct.value + d) : ct.value + d;
           persist();
+          if (coup) card.querySelectorAll('button[data-d]').forEach(b => b.disabled = coupBlocked(ct.value, +b.dataset.d));
           colorFlash(card, '.sparkle', ct.color);
           card.querySelector('.count').textContent = ct.value;
         }
@@ -313,6 +382,7 @@ function renderDetail() {
   dc.value = c.value; dc.style.color = c.color;
   const card = document.getElementById('detailCard');
   card.style.borderTop = `3px solid ${c.color}`;
+  card.querySelector('.reset').textContent = `Reset to ${startValue()}`;
   card.querySelectorAll('.pos').forEach(b => b.style.background = c.color + '40');
   card.querySelectorAll('.neg').forEach(b => b.style.background = c.color + '20');
 }
@@ -349,7 +419,7 @@ function adjFlash(d) {
 
 function resetCurrent() {
   const c = find(activeId);
-  if (c) { c.value = 0; persist(); renderDetail(); }
+  if (c) { c.value = startValue(); persist(); renderDetail(); }
 }
 
 function deleteCurrent() {
@@ -473,8 +543,9 @@ function wireGroupTabs() {
 function renderManage(el) {
   const list = activeCounters();
   let h = renderGroupTabs();
+  const coupToggle = `<button class="coup-toggle${coupOn() ? ' on' : ''}" onclick="toggleCoup()">Coup mode: ${coupOn() ? 'on' : 'off'}</button>`;
   if (!list.length) {
-    h += '<div class="empty-msg">No counters</div>';
+    h += '<div class="empty-msg">No counters</div>' + coupToggle;
     el.innerHTML = h;
     wireGroupTabs();
     return;
@@ -489,7 +560,7 @@ function renderManage(el) {
       <button class="manage-del" data-id="${c.id}">×</button>
     </div>`;
   });
-  h += '</div><button class="clear-all" onclick="clearAll()">Clear All</button>';
+  h += '</div><button class="clear-all" onclick="clearAll()">Clear All</button>' + coupToggle;
   el.innerHTML = h;
 
   // Wire manage events
@@ -775,7 +846,7 @@ function createCounter() {
     switchPage('manage');
   } else {
     const name = nameInput.value.trim() || nameInput.placeholder || nextCounterName();
-    counters.push({ id: uid(), name, value: 0, color, groupId: activeGroupId });
+    counters.push({ id: uid(), name, value: startValue(), color, groupId: activeGroupId });
     persist();
     closeModal();
     switchPage('overview');

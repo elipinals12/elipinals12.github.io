@@ -31,6 +31,18 @@ button{font-family:inherit}
 .card .btns button{width:clamp(40px,16cqh,90px);height:clamp(34px,13cqh,74px);border-radius:10px;border:none;font-size:clamp(1rem,7cqh,2rem);font-weight:700;cursor:pointer;transition:.15s;color:#fff}
 .card .btns button:active{transform:scale(.93)}
 
+/* Coup mode */
+.coup .card{padding:8px}
+.coup .card .name-edit{margin-bottom:1cqh}
+.coup .card .count{font-size:clamp(1.6rem,22cqh,9rem);margin-bottom:2cqh}
+.coup-btns{display:grid;grid-template-columns:1fr 1fr;gap:4px;width:100%;max-width:440px;flex:1;min-height:0;max-height:64cqh}
+.coup-btns button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;min-height:0;overflow:hidden;border:none;border-radius:8px;padding:2px;cursor:pointer;transition:.15s;line-height:1.1}
+.coup-btns button:active{transform:scale(.95)}
+.coup-btns button:disabled{opacity:.3;cursor:default}
+.coup-btns button *{pointer-events:none}
+.coup-btns b{font-size:clamp(.8rem,6cqh,1.8rem)}
+.coup-btns span{font-size:clamp(.5rem,min(3.6cqh,4.6cqw),1rem)}
+
 /* Detail */
 .overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:10;justify-content:center;align-items:center;padding:20px}
 .overlay.open{display:flex}
@@ -128,6 +140,10 @@ button{font-family:inherit}
 .clear-all{display:block;margin:20px auto 0;background:none;border:1px solid #2a2a2a;color:#666;padding:8px 24px;border-radius:10px;cursor:pointer;font-size:.78rem;text-transform:uppercase;letter-spacing:1px;transition:.2s}
 .clear-all:hover{border-color:#a33;color:#f66}
 
+.coup-toggle{display:block;margin:14px auto 0;background:none;border:none;color:#555;font-size:.72rem;cursor:pointer;padding:6px 12px;transition:.2s}
+.coup-toggle:hover{color:#bbb}
+.coup-toggle.on{color:#e8e8e8}
+
 .empty-msg{text-align:center;opacity:.2;margin-top:60px;font-size:.95rem}
 
 /* Color pop */
@@ -153,6 +169,7 @@ button{font-family:inherit}
     <button data-page="chart" onclick="switchPage('chart')">Pie</button>
     <button data-page="ranking" onclick="switchPage('ranking')">Ranking</button>
     <button data-page="manage" onclick="switchPage('manage')">Manage</button>
+    <button id="restartBtn" onclick="restartCoup()" hidden>Restart</button>
   </div>
   <div class="page" id="pageContent"></div>
 </div>

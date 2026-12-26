@@ -51,7 +51,7 @@ header p{color:var(--muted);font-size:.86rem;margin-top:.3rem}
 .status-bar.error{background:rgba(201,98,74,.08);border:1px solid rgba(201,98,74,.22);color:var(--accent);text-align:left}
 
 /* ════════════════════════════════════════════
-   ZIP GATE — covers the whole portal 
+   ZIP GATE - covers the whole portal 
    ════════════════════════════════════════════ */
 #zipGate{
   min-height:60vh;
@@ -354,7 +354,7 @@ header p{color:var(--muted);font-size:.86rem;margin-top:.3rem}
 
   <header>
     <h1>🏘️ Neighborhood Portal</h1>
-    <p>Mutual aid by ZIP — post a need or offer help. All posts are anonymous by default.</p>
+    <p>Mutual aid by ZIP - post a need or offer help. All posts are anonymous by default.</p>
   </header>
 
   <!-- ════════════════════════════════════════════
@@ -371,7 +371,7 @@ header p{color:var(--muted);font-size:.86rem;margin-top:.3rem}
         <button class="gate-btn" onclick="tryUnlock()">Enter →</button>
       </div>
       <div class="gate-error" id="gateError"></div>
-      <div class="gate-hint">Your ZIP is only used to filter nearby posts — it's never stored or shared.</div>
+      <div class="gate-hint">Your ZIP is only used to filter nearby posts - it's never stored or shared.</div>
     </div>
   </div>
 
@@ -440,7 +440,7 @@ header p{color:var(--muted);font-size:.86rem;margin-top:.3rem}
       <div class="success-box" id="successBox">
         <button class="close-success" onclick="document.getElementById('successBox').className='success-box'">✕</button>
         <h3>✅ Posted!</h3>
-        <p style="font-size:.81rem;color:var(--text);margin-bottom:.4rem">Save your <strong>secret management code</strong> — use it to view responses, edit, or delete.</p>
+        <p style="font-size:.81rem;color:var(--text);margin-bottom:.4rem">Save your <strong>secret management code</strong> - use it to view responses, edit, or delete.</p>
         <div class="code-display" id="codeDisplay" onclick="copyCode()"></div>
         <div class="code-warn">⚠️ Shown <strong>once</strong>. Screenshot it now. Click to copy.</div>
       </div>
@@ -485,7 +485,7 @@ header p{color:var(--muted);font-size:.86rem;margin-top:.3rem}
         </div>
         <div class="fg">
           <label for="fDesc" id="fDescLbl">What do you need? *</label>
-          <textarea id="fDesc" maxlength="800" placeholder="Be specific — what, when, where, any constraints."></textarea>
+          <textarea id="fDesc" maxlength="800" placeholder="Be specific - what, when, where, any constraints."></textarea>
           <p class="hint">Max 800 characters.</p>
         </div>
         <div class="fg" id="fUrgWrap">
@@ -525,7 +525,7 @@ header p{color:var(--muted);font-size:.86rem;margin-top:.3rem}
 
     <!-- MANAGE -->
     <div id="p-manage" style="display:none">
-      <p class="manage-intro">Enter the secret code from when you posted — view messages, edit, mark as done, or delete.</p>
+      <p class="manage-intro">Enter the secret code from when you posted - view messages, edit, mark as done, or delete.</p>
       <div class="code-search">
         <input type="text" id="codeIn" maxlength="8" placeholder="ABCD1234"
           oninput="this.value=this.value.toUpperCase()"
@@ -616,7 +616,7 @@ async function api(action,payload={}){
   const url=SCRIPT_URL+'?action='+encodeURIComponent(action)+'&payload='+encodeURIComponent(JSON.stringify(clean));
   const ctrl=new AbortController(),tid=setTimeout(()=>ctrl.abort(),20000);
   try{const r=await fetch(url,{redirect:'follow',signal:ctrl.signal});clearTimeout(tid);if(!r.ok)throw new Error('Server error '+r.status);return r.json();}
-  catch(e){clearTimeout(tid);if(e.name==='AbortError')throw new Error('Request timed out — please try again.');throw e;}
+  catch(e){clearTimeout(tid);if(e.name==='AbortError')throw new Error('Request timed out - please try again.');throw e;}
 }
 
 function setStatus(type,msg){const el=document.getElementById('statusBar');el.className='status-bar'+(type?' '+type:'');el.textContent=msg||'';el.style.display=msg?'block':'none';}
@@ -630,7 +630,7 @@ async function load(){
 
 function displayCat(p){return p.category==='Other'&&p.customCat?p.customCat:p.category;}
 
-// Normalize a ZIP value for reliable comparison — trim whitespace, force string
+// Normalize a ZIP value for reliable comparison - trim whitespace, force string
 function normZip(z){ return String(z||'').trim(); }
 
 // The ZIP filter to apply: what the user picked in the dropdown, defaulting to activeZip
@@ -717,7 +717,7 @@ function card(p,type){
   const done=p.status==='claimed';
   const msgs=(p.messages||[]).length;
   const isC=openContact===p.id,isM=openMsg===p.id;
-  const contactInner=p.privacy==='reveal'&&p.contact?`<strong>Contact:</strong> ${esc(p.contact)}`:p.privacy==='reveal'&&!p.contact?`<em>No contact left — try leaving a message below.</em>`:`<em>Poster chose full anonymity. Leave a private message and they'll read it with their secret code.</em>`;
+  const contactInner=p.privacy==='reveal'&&p.contact?`<strong>Contact:</strong> ${esc(p.contact)}`:p.privacy==='reveal'&&!p.contact?`<em>No contact left - try leaving a message below.</em>`:`<em>Poster chose full anonymity. Leave a private message and they'll read it with their secret code.</em>`;
   const helpBtn=type==='need'?'I can help':'I need this';
   const msgsSuffix=msgs?` · 💬 ${msgs}`:'';
   return`<div class="ncard${done?' fulfilled':''}${type==='offer'?' offer-card':''}" id="pc-${p.id}">
@@ -767,7 +767,7 @@ async function sendMsg(id){
 }
 
 /* Post form */
-function setPostType(t){postType=t;document.getElementById('optNeed').className='type-opt'+(t==='need'?' sel-need':'');document.getElementById('optOffer').className='type-opt'+(t==='offer'?' sel-offer':'');const lbl=document.getElementById('fDescLbl');if(lbl)lbl.textContent=t==='need'?'What do you need? *':'What can you help with? *';const ta=document.getElementById('fDesc');if(ta)ta.placeholder=t==='need'?'Be specific — what, when, where, any constraints.':'Describe what you can offer, your availability, and area.';document.getElementById('fUrgWrap').style.display=t==='need'?'':'none';showFormError('');}
+function setPostType(t){postType=t;document.getElementById('optNeed').className='type-opt'+(t==='need'?' sel-need':'');document.getElementById('optOffer').className='type-opt'+(t==='offer'?' sel-offer':'');const lbl=document.getElementById('fDescLbl');if(lbl)lbl.textContent=t==='need'?'What do you need? *':'What can you help with? *';const ta=document.getElementById('fDesc');if(ta)ta.placeholder=t==='need'?'Be specific - what, when, where, any constraints.':'Describe what you can offer, your availability, and area.';document.getElementById('fUrgWrap').style.display=t==='need'?'':'none';showFormError('');}
 function setPrivacy(v){privacy=v;document.getElementById('poptAnon').classList.toggle('sel',v==='anon');document.getElementById('poptReveal').classList.toggle('sel',v==='reveal');document.getElementById('fContactWrap').style.display=v==='reveal'?'block':'none';}
 function selUrg(v){urgency=v;document.querySelectorAll('.urg-opt').forEach(el=>{el.className='urg-opt';if(el.dataset.v===v)el.className='urg-opt sel-'+v;});showFormError('');}
 function onCatChange(){document.getElementById('fOtherWrap').style.display=document.getElementById('fCat').value==='Other'?'block':'none';showFormError('');}
@@ -808,7 +808,7 @@ async function lookupCode(){
 function renderManageCard(p,code){
   const dc=displayCat(p),c=cs(p.category);
   const msgs=p.messages||[];
-  const msgsHtml=msgs.length?msgs.map(m=>`<div class="msg-item"><div>${esc(m.text)}</div>${m.replyTo?`<div class="msg-reply">📧 ${esc(m.replyTo)}</div>`:''}<div class="msg-time">${timeAgo(m.timestamp)}</div></div>`).join(''):`<div class="no-msgs">No messages yet — share your post so neighbors can reach you.</div>`;
+  const msgsHtml=msgs.length?msgs.map(m=>`<div class="msg-item"><div>${esc(m.text)}</div>${m.replyTo?`<div class="msg-reply">📧 ${esc(m.replyTo)}</div>`:''}<div class="msg-time">${timeAgo(m.timestamp)}</div></div>`).join(''):`<div class="no-msgs">No messages yet - share your post so neighbors can reach you.</div>`;
   document.getElementById('manageCard').className='manage-card show';
   document.getElementById('manageCard').innerHTML=`
     <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:.4rem;margin-bottom:.5rem">
@@ -839,7 +839,7 @@ async function mDelete(id,code){if(!confirm('Delete this post permanently? This 
 
 function switchTab(t){['needs','offers','post','manage'].forEach(k=>{document.getElementById('p-'+k).style.display=k===t?'block':'none';document.getElementById('t-'+k).className='tab'+(k===t?' active':'');});showFormError('');}
 
-/* Lang helpers (minimal — static text only, portal already in one lang) */
+/* Lang helpers (minimal - static text only, portal already in one lang) */
 const LANG_NAMES={en:'English',es:'Español',fr:'Français',ru:'Русский',zh:'中文',hi:'हिन्दी',bn:'বাংলা',ht:'Kreyòl'};
 let lang=sessionStorage.getItem('lang')||'en';
 function toggleLangMenu(){document.getElementById('langMenu').classList.toggle('open');}

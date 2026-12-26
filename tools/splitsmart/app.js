@@ -316,7 +316,7 @@ function describeEvent(ev) {
   if (ev.type === 'leave') return `<b>${escapeHtml(ev.data.name || nameOf(ev.data.id))}</b> left the party`;
   if (ev.type === 'payment') {
     const who = ev.data.splitAmong.map(nameOf).join(', ');
-    return `<b>${escapeHtml(nameOf(ev.data.payerId))}</b> paid $${fmt(ev.data.amount)}${ev.data.note ? ' for ' + escapeHtml(ev.data.note) : ''} — split with ${escapeHtml(who)}`;
+    return `<b>${escapeHtml(nameOf(ev.data.payerId))}</b> paid $${fmt(ev.data.amount)}${ev.data.note ? ' for ' + escapeHtml(ev.data.note) : ''} - split with ${escapeHtml(who)}`;
   }
   if (ev.type === 'settle') {
     return `<b>${escapeHtml(nameOf(ev.data.fromId))}</b> settled $${fmt(ev.data.amount)} to <b>${escapeHtml(nameOf(ev.data.toId))}</b>${ev.data.note ? ' (' + escapeHtml(ev.data.note) + ')' : ''}`;

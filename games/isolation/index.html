@@ -747,7 +747,7 @@ body::before {
 
 <script>
 /* =========================================================
-   ISOLATION — full game logic
+   ISOLATION - full game logic
    ========================================================= */
 
 const ROWS = 8, COLS = 6;
@@ -1325,7 +1325,7 @@ function updatePhaseText() {
   const cls = 'phase p' + game.current;
   phaseEl.className = cls;
   const action = game.phase === 'move' ? 'Move your piece' : 'Remove a square';
-  phaseEl.innerHTML = `<span class="pname">${escapeHtml(name)}'s Turn</span><span class="sep">—</span><span class="action">${action}</span>`;
+  phaseEl.innerHTML = `<span class="pname">${escapeHtml(name)}'s Turn</span><span class="sep">-</span><span class="action">${action}</span>`;
 }
 
 function updateScoreActive() {
@@ -1409,7 +1409,7 @@ function triggerAITurn() {
         endGame(1);
         return;
       }
-      // Decision logic glitched but moves exist — play a safe random fallback
+      // Decision logic glitched but moves exist - play a safe random fallback
       const mv = verify[Math.floor(Math.random() * verify.length)];
       let rm = null;
       for (let r = 0; r < ROWS && !rm; r++) {

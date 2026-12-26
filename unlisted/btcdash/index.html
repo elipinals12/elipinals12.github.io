@@ -123,11 +123,11 @@
 <body>
 <header><div class="hwrap">
   <div class="brand"><h1 class="wordmark">₿itcoin Dashboard</h1></div>
-  <div class="stat-pill"><span class="k">Block</span><span class="v num" style="color:var(--c-health)" id="h-block">—</span></div>
-  <div class="stat-pill"><span class="k">Last block</span><span class="v num" id="h-since">—</span></div>
-  <div class="stat-pill"><span class="k">Hashrate</span><span class="v num" style="color:var(--c-sec)" id="h-hash">—</span></div>
-  <div class="stat-pill" id="pill-mcap"><span class="k">Market cap</span><span class="v num" style="color:var(--c-val)" id="h-mcap">—</span></div>
-  <div class="stat-pill" id="pill-price"><span class="k">Price</span><span class="v num" style="color:var(--btc)" id="h-price">—</span></div>
+  <div class="stat-pill"><span class="k">Block</span><span class="v num" style="color:var(--c-health)" id="h-block">-</span></div>
+  <div class="stat-pill"><span class="k">Last block</span><span class="v num" id="h-since">-</span></div>
+  <div class="stat-pill"><span class="k">Hashrate</span><span class="v num" style="color:var(--c-sec)" id="h-hash">-</span></div>
+  <div class="stat-pill" id="pill-mcap"><span class="k">Market cap</span><span class="v num" style="color:var(--c-val)" id="h-mcap">-</span></div>
+  <div class="stat-pill" id="pill-price"><span class="k">Price</span><span class="v num" style="color:var(--btc)" id="h-price">-</span></div>
   <div class="legend" id="legend">
     <button class="lg" data-cat="sec"><i style="background:var(--c-sec)"></i>security</button>
     <button class="lg" data-cat="health"><i style="background:var(--c-health)"></i>health</button>
@@ -143,7 +143,7 @@
 <footer id="ftr"></footer>
 
 <div id="focus"><div class="fpanel">
-  <div class="fhead"><div><h2 id="f-title">—</h2><div class="fbig num" id="f-big">—</div><div class="csub" id="f-sub"></div></div>
+  <div class="fhead"><div><h2 id="f-title">-</h2><div class="fbig num" id="f-big">-</div><div class="csub" id="f-sub"></div></div>
     <div class="fctrl"><button class="finfo" id="f-info" title="What is this?">i</button><button class="fclose" id="f-close">esc</button></div></div>
   <div class="fbody"><div class="frange" id="f-range"></div><div class="fchart"><canvas id="f-canvas"></canvas></div><div class="fnote" id="f-note"></div><div class="finfopanel" id="f-infopanel" style="display:none"></div></div>
 </div></div>
@@ -160,16 +160,16 @@ const $=s=>document.querySelector(s);
 const GENESIS=Date.UTC(2009,0,3), now=()=>Date.now();
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
-function fmtUSD(n,d){if(n==null||isNaN(n))return"—";return"$"+Number(n).toLocaleString("en-US",{maximumFractionDigits:d??0,minimumFractionDigits:d??0})}
-function compact(n,p){if(n==null||isNaN(n))return"—";const a=Math.abs(n);
+function fmtUSD(n,d){if(n==null||isNaN(n))return"-";return"$"+Number(n).toLocaleString("en-US",{maximumFractionDigits:d??0,minimumFractionDigits:d??0})}
+function compact(n,p){if(n==null||isNaN(n))return"-";const a=Math.abs(n);
   if(a>=1e12)return(n/1e12).toFixed(p??2)+"T";if(a>=1e9)return(n/1e9).toFixed(p??2)+"B";
   if(a>=1e6)return(n/1e6).toFixed(p??2)+"M";if(a>=1e3)return(n/1e3).toFixed(p??1)+"K";
   return(+n).toLocaleString("en-US",{maximumFractionDigits:p??0})}
-function fmtHash(h){if(h==null||isNaN(h))return"—";const u=["H","KH","MH","GH","TH","PH","EH","ZH"];let i=0,v=h;
+function fmtHash(h){if(h==null||isNaN(h))return"-";const u=["H","KH","MH","GH","TH","PH","EH","ZH"];let i=0,v=h;
   while(v>=1000&&i<u.length-1){v/=1000;i++}return v.toFixed(2)+" "+u[i]+"/s"}
-function timeAgo(ms){if(ms==null)return"—";const s=Math.max(0,Math.floor((now()-ms)/1000));
+function timeAgo(ms){if(ms==null)return"-";const s=Math.max(0,Math.floor((now()-ms)/1000));
   if(s<60)return s+"s";const m=Math.floor(s/60);if(m<60)return m+"m "+(s%60)+"s";const h=Math.floor(m/60);return h+"h "+(m%60)+"m"}
-function dur(sec){if(sec==null||sec<0)return"—";sec=Math.floor(sec);const d=Math.floor(sec/86400),h=Math.floor(sec%86400/3600),m=Math.floor(sec%3600/60);
+function dur(sec){if(sec==null||sec<0)return"-";sec=Math.floor(sec);const d=Math.floor(sec/86400),h=Math.floor(sec%86400/3600),m=Math.floor(sec%3600/60);
   if(d>0)return d+"d "+h+"h";if(h>0)return h+"h "+m+"m";return m+"m "+(sec%60)+"s"}
 async function getJSON(url,ms=12000){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
   try{const r=await fetch(url,{signal:c.signal,headers:{accept:"application/json"}});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(t)}}
@@ -282,37 +282,37 @@ function rPower(){const b=body("power");if(!b.dataset.i){b.dataset.i=1;b.innerHT
   const px=S.price?.usd??hist[hist.length-1].v,d=daysSince(now()),fair=plModel(d),dev=(px/fair-1)*100;
   $("#pl-s").innerHTML=`<span class="num" style="color:var(--ink)">${fmtUSD(px)}</span><span style="color:var(--btc)">fair ${fmtUSD(fair)}</span><span class="chip ${dev>=0?'up':'down'}">${dev>=0?'+':''}${dev.toFixed(0)}%</span>`;
   drawPowerChart($("#pl-c"),"power",false)}
-function rHash(){const b=body("hash");if(!b.dataset.i){b.dataset.i=1;b.innerHTML=`<div class="cmain num" id="hash-v">—</div><div class="csub" id="hash-s"></div><div class="spark"><canvas id="hash-c"></canvas></div>`}
+function rHash(){const b=body("hash");if(!b.dataset.i){b.dataset.i=1;b.innerHTML=`<div class="cmain num" id="hash-v">-</div><div class="csub" id="hash-s"></div><div class="spark"><canvas id="hash-c"></canvas></div>`}
   $("#hash-v").textContent=fmtHash(S.hashCurrent);
   if(S.hashSeries?.length){const yr=sliceDays(S.hashSeries,365),first=yr[0]?.v??S.hashSeries[0].v,chg=(S.hashCurrent/first-1)*100;
     $("#hash-s").innerHTML=`<span class="chip ${chg>=0?'up':'down'}">${chg>=0?'+':''}${chg.toFixed(0)}% / yr</span>`;
     upsertSpark("hash-c",vals(sliceDays(S.hashSeries,30)),C.sec)}}
-function rDiff(){const b=body("diff");if(!b.dataset.i){b.dataset.i=1;b.innerHTML=`<div class="cmain num" id="diff-v">—</div><div class="srow"><div class="s"><span class="k">Next</span><span class="v num" id="diff-chg">—</span></div><div class="s"><span class="k">Retarget</span><span class="v num" id="diff-eta">—</span></div></div><div class="spark"><canvas id="diff-c"></canvas></div>`}
+function rDiff(){const b=body("diff");if(!b.dataset.i){b.dataset.i=1;b.innerHTML=`<div class="cmain num" id="diff-v">-</div><div class="srow"><div class="s"><span class="k">Next</span><span class="v num" id="diff-chg">-</span></div><div class="s"><span class="k">Retarget</span><span class="v num" id="diff-eta">-</span></div></div><div class="spark"><canvas id="diff-c"></canvas></div>`}
   if(S.difficulty!=null)$("#diff-v").textContent=compact(S.difficulty,2);
   const a=S.diffAdj;if(a){const el=$("#diff-chg");el.textContent=(a.difficultyChange>=0?"+":"")+a.difficultyChange.toFixed(2)+"%";el.className="v num chip "+(a.difficultyChange>=0?"up":"down");
     const eta=a.estimatedRetargetDate?Math.floor((a.estimatedRetargetDate-now())/1000):a.remainingTime/1000;$("#diff-eta").textContent=dur(eta)}
   if(S.diffSeries?.length)upsertSpark("diff-c",vals(sliceDays(S.diffSeries,30)),C.sec)}
-function rBlocks(){const b=body("blocks");if(!b.dataset.i){b.dataset.i=1;b.innerHTML=`<div class="cmain num" id="blk-v">—</div><div class="csub" id="blk-s"></div><div class="blist" id="blk-list"></div>`}
+function rBlocks(){const b=body("blocks");if(!b.dataset.i){b.dataset.i=1;b.innerHTML=`<div class="cmain num" id="blk-v">-</div><div class="csub" id="blk-s"></div><div class="blist" id="blk-list"></div>`}
   if(S.tip!=null)$("#blk-v").textContent="#"+S.tip.toLocaleString();
-  $("#blk-s").innerHTML=`<span id="blk-since">—</span>`;
+  $("#blk-s").innerHTML=`<span id="blk-since">-</span>`;
   if(S.recentBlocks?.length)$("#blk-list").innerHTML=S.recentBlocks.slice(0,3).map(x=>`<div class="blk"><b>#${x.height.toLocaleString()}</b><span>${compact(x.tx_count||0,0)} tx</span><span>${timeAgo(x.timestamp*1000)}</span></div>`).join("")}
-function rMempool(){const b=body("mempool");if(!b.dataset.i){b.dataset.i=1;b.innerHTML=`<div class="cmain num" id="mp-v">—</div><div class="csub">unconfirmed tx</div><div class="srow"><div class="s"><span class="k">Size</span><span class="v num" id="mp-vs">—</span></div><div class="s"><span class="k">Fees</span><span class="v num" id="mp-fee">—</span></div><div class="s"><span class="k">Clear</span><span class="v num" id="mp-blk">—</span></div></div>`}
+function rMempool(){const b=body("mempool");if(!b.dataset.i){b.dataset.i=1;b.innerHTML=`<div class="cmain num" id="mp-v">-</div><div class="csub">unconfirmed tx</div><div class="srow"><div class="s"><span class="k">Size</span><span class="v num" id="mp-vs">-</span></div><div class="s"><span class="k">Fees</span><span class="v num" id="mp-fee">-</span></div><div class="s"><span class="k">Clear</span><span class="v num" id="mp-blk">-</span></div></div>`}
   const m=S.mp;if(!m)return;$("#mp-v").textContent=compact(m.count,0);$("#mp-vs").textContent=(m.vsize/1e6).toFixed(1)+" vMB";$("#mp-fee").textContent=(m.total_fee/1e8).toFixed(2)+"₿";$("#mp-blk").textContent=Math.ceil(m.vsize/1e6)+" blk"}
 function rFees(){const b=body("fees");if(!b.dataset.i){b.dataset.i=1;b.innerHTML=`<div class="fees" id="fee-g"></div>`}
   const f=S.fees;if(!f)return;$("#fee-g").innerHTML=[["Priority",f.fastestFee],["30 min",f.halfHourFee],["1 hour",f.hourFee],["Economy",f.economyFee]].map(([k,v])=>`<div class="fee"><div class="k">${k}</div><div class="v num">${v} <small>sat/vB</small></div></div>`).join("")}
-function rTx(){const b=body("tx");if(!b.dataset.i){b.dataset.i=1;b.innerHTML=`<div class="cmain num" id="tx-v">—</div><div class="csub">per day</div><div class="spark"><canvas id="tx-c"></canvas></div>`}
+function rTx(){const b=body("tx");if(!b.dataset.i){b.dataset.i=1;b.innerHTML=`<div class="cmain num" id="tx-v">-</div><div class="csub">per day</div><div class="spark"><canvas id="tx-c"></canvas></div>`}
   if(S.txSeries?.length){$("#tx-v").textContent=compact(S.txSeries[S.txSeries.length-1].v,0);upsertSpark("tx-c",vals(sliceDays(S.txSeries,30)),C.adopt)}}
-function rAddr(){const b=body("addr");if(!b.dataset.i){b.dataset.i=1;b.innerHTML=`<div class="cmain num" id="ad-v">—</div><div class="csub">active / day</div><div class="spark"><canvas id="ad-c"></canvas></div>`}
+function rAddr(){const b=body("addr");if(!b.dataset.i){b.dataset.i=1;b.innerHTML=`<div class="cmain num" id="ad-v">-</div><div class="csub">active / day</div><div class="spark"><canvas id="ad-c"></canvas></div>`}
   if(S.addrSeries?.length){$("#ad-v").textContent=compact(S.addrSeries[S.addrSeries.length-1].v,0);upsertSpark("ad-c",vals(sliceDays(S.addrSeries,30)),C.adopt)}}
-function rLN(){const b=body("ln");if(!b.dataset.i){b.dataset.i=1;b.innerHTML=`<div class="cmain num" id="ln-v">—</div><div class="csub">capacity</div><div class="srow"><div class="s"><span class="k">Channels</span><span class="v num" id="ln-ch">—</span></div><div class="s"><span class="k">Nodes</span><span class="v num" id="ln-nd">—</span></div></div><div class="spark"><canvas id="ln-c"></canvas></div>`}
+function rLN(){const b=body("ln");if(!b.dataset.i){b.dataset.i=1;b.innerHTML=`<div class="cmain num" id="ln-v">-</div><div class="csub">capacity</div><div class="srow"><div class="s"><span class="k">Channels</span><span class="v num" id="ln-ch">-</span></div><div class="s"><span class="k">Nodes</span><span class="v num" id="ln-nd">-</span></div></div><div class="spark"><canvas id="ln-c"></canvas></div>`}
   const l=S.ln;if(!l)return;$("#ln-v").textContent=(l.total_capacity/1e8).toFixed(0)+" ₿";$("#ln-ch").textContent=compact(l.channel_count,0);
   $("#ln-nd").textContent=compact((l.clearnet_nodes||0)+(l.tor_nodes||0)+(l.clearnet_tor_nodes||0)+(l.unannounced_nodes||0),0);
   if(S.lnSeries?.length)upsertSpark("ln-c",vals(sliceDays(S.lnSeries,30)).map(v=>v/1e8),C.adopt)}
-function rNodes(){const b=body("nodes");if(!b.dataset.i){b.dataset.i=1;b.innerHTML=`<div class="cmain num" id="nd-v">—</div><div class="csub" id="nd-s">reachable full nodes</div><div class="spark"><canvas id="nd-c"></canvas></div>`}
+function rNodes(){const b=body("nodes");if(!b.dataset.i){b.dataset.i=1;b.innerHTML=`<div class="cmain num" id="nd-v">-</div><div class="csub" id="nd-s">reachable full nodes</div><div class="spark"><canvas id="nd-c"></canvas></div>`}
   if(S.nodes!=null){$("#nd-v").textContent=compact(S.nodes,0);$("#nd-s").textContent="reachable full nodes";
     if(S.nodeSeries?.length)upsertSpark("nd-c",vals(sliceDays(S.nodeSeries,30)),C.adopt)}
   else if(S.nodesErr){$("#nd-s").innerHTML=`<span style="color:var(--faint)">temporarily unavailable</span>`}}
-function rMcap(){const b=body("mcap");if(!b.dataset.i){b.dataset.i=1;b.innerHTML=`<div class="cmain num" id="mc-v">—</div><div class="csub" id="mc-s">total value</div><div class="srow"><div class="s"><span class="k">Vol 24h</span><span class="v num" id="mc-vol">—</span></div><div class="s"><span class="k">vs ATH</span><span class="v num" id="mc-ath">—</span></div></div><div class="spark"><canvas id="mc-c"></canvas></div>`}
+function rMcap(){const b=body("mcap");if(!b.dataset.i){b.dataset.i=1;b.innerHTML=`<div class="cmain num" id="mc-v">-</div><div class="csub" id="mc-s">total value</div><div class="srow"><div class="s"><span class="k">Vol 24h</span><span class="v num" id="mc-vol">-</span></div><div class="s"><span class="k">vs ATH</span><span class="v num" id="mc-ath">-</span></div></div><div class="spark"><canvas id="mc-c"></canvas></div>`}
   if(S.mcap!=null)$("#mc-v").textContent="$"+compact(S.mcap,2);
   if(S.vol!=null)$("#mc-vol").textContent="$"+compact(S.vol,1);
   if(S.athPct!=null){const el=$("#mc-ath");el.textContent=S.athPct.toFixed(0)+"%";el.className="v num chip "+(S.athPct>=0?"up":"down")}
@@ -321,28 +321,28 @@ function rRelval(){const b=body("relval");if(!b.dataset.i){b.dataset.i=1;b.inner
   if(S.mcap==null)return;
   const rows=BENCH.map(([k,d])=>({k,pct:S.mcap/d*100})).sort((a,b)=>b.pct-a.pct);
   $("#rv-g").innerHTML=rows.map(({k,pct})=>`<div class="rvrow"><div class="rvtop"><span>% of ${k}</span><b class="num">${pct<1?pct.toFixed(2):pct.toFixed(1)}%</b></div><div class="rvbar"><i style="width:${Math.min(100,pct)}%"></i></div></div>`).join("")}
-function rGold(){const b=body("gold");if(!b)return;if(!b.dataset.i){b.dataset.i=1;b.innerHTML=`<div class="cmain num" id="gold-v">—</div><div class="csub">USD / oz</div><div class="spark"><canvas id="gold-c"></canvas></div>`}
+function rGold(){const b=body("gold");if(!b)return;if(!b.dataset.i){b.dataset.i=1;b.innerHTML=`<div class="cmain num" id="gold-v">-</div><div class="csub">USD / oz</div><div class="spark"><canvas id="gold-c"></canvas></div>`}
   const cur=S.goldSpot??S.goldHist?.[S.goldHist.length-1]?.v;if(cur)$("#gold-v").textContent="$"+compact(cur,0);
   if(S.goldHist?.length)upsertSpark("gold-c",vals(sliceDays(S.goldHist,30)),GOLD)}
-function rSP(){const b=body("sp500");if(!b)return;if(!b.dataset.i){b.dataset.i=1;b.innerHTML=`<div class="cmain num" id="sp-v">—</div><div class="csub">index level</div><div class="spark"><canvas id="sp-c"></canvas></div>`}
+function rSP(){const b=body("sp500");if(!b)return;if(!b.dataset.i){b.dataset.i=1;b.innerHTML=`<div class="cmain num" id="sp-v">-</div><div class="csub">index level</div><div class="spark"><canvas id="sp-c"></canvas></div>`}
   if(S.spSeries?.length){$("#sp-v").textContent=S.spSeries[S.spSeries.length-1].v.toLocaleString(undefined,{maximumFractionDigits:0});
     upsertSpark("sp-c",vals(sliceDays(S.spSeries,30)),MACRO)}}
-function rBtcGold(){const b=body("btcgold");if(!b)return;if(!b.dataset.i){b.dataset.i=1;b.innerHTML=`<div class="cmain num" id="bg-v">—</div><div class="csub" id="bg-s">gold oz per ₿</div><div class="spark"><canvas id="bg-c"></canvas></div>`}
+function rBtcGold(){const b=body("btcgold");if(!b)return;if(!b.dataset.i){b.dataset.i=1;b.innerHTML=`<div class="cmain num" id="bg-v">-</div><div class="csub" id="bg-s">gold oz per ₿</div><div class="spark"><canvas id="bg-c"></canvas></div>`}
   const gold=S.goldSpot??S.goldHist?.[S.goldHist.length-1]?.v,btc=S.price?.usd??S.priceHist?.[S.priceHist.length-1]?.v;
   if(gold&&btc){const r=btc/gold;$("#bg-v").textContent=r.toFixed(1)+" oz";
     if(S.btcGold?.length){const first=sliceDays(S.btcGold,365)[0]?.v;if(first){const chg=(r/first-1)*100;
       $("#bg-s").innerHTML=`<span class="chip ${chg>=0?'up':'down'}">${chg>=0?'+':''}${chg.toFixed(0)}% / yr</span><span style="color:var(--faint)">oz per ₿</span>`}}}
   if(S.btcGold?.length)upsertSpark("bg-c",vals(sliceDays(S.btcGold,30)),GOLD)}
-function rM2(){const b=body("m2");if(!b)return;if(!b.dataset.i){b.dataset.i=1;b.innerHTML=`<div class="cmain num" id="m2-v">—</div><div class="csub" id="m2-s">US money supply</div><div class="spark"><canvas id="m2-c"></canvas></div>`}
+function rM2(){const b=body("m2");if(!b)return;if(!b.dataset.i){b.dataset.i=1;b.innerHTML=`<div class="cmain num" id="m2-v">-</div><div class="csub" id="m2-s">US money supply</div><div class="spark"><canvas id="m2-c"></canvas></div>`}
   if(S.m2Series?.length){const cur=S.m2Series[S.m2Series.length-1].v;$("#m2-v").textContent="$"+compact(cur,2);
     const first=sliceDays(S.m2Series,365)[0]?.v;if(first){const chg=(cur/first-1)*100;$("#m2-s").innerHTML=`<span class="chip ${chg>=0?'up':'down'}">${chg>=0?'+':''}${chg.toFixed(1)}% / yr</span><span style="color:var(--faint)">US M2</span>`}
     upsertSpark("m2-c",vals(S.m2Series),MACRO)}}
-function rDebt(){const b=body("debt");if(!b)return;if(!b.dataset.i){b.dataset.i=1;b.innerHTML=`<div class="cmain num" id="dbt-v">—</div><div class="csub" id="dbt-s">US public debt</div><div class="spark"><canvas id="dbt-c"></canvas></div>`}
+function rDebt(){const b=body("debt");if(!b)return;if(!b.dataset.i){b.dataset.i=1;b.innerHTML=`<div class="cmain num" id="dbt-v">-</div><div class="csub" id="dbt-s">US public debt</div><div class="spark"><canvas id="dbt-c"></canvas></div>`}
   const cur=S.debtNow?.v??S.debtSeries?.[S.debtSeries.length-1]?.v;
   if(cur){$("#dbt-v").textContent="$"+compact(cur,2);
     if(S.debtSeries?.length){const first=sliceDays(S.debtSeries,365)[0]?.v;if(first){const chg=(cur/first-1)*100;$("#dbt-s").innerHTML=`<span class="chip ${chg>=0?'up':'down'}">${chg>=0?'+':''}${chg.toFixed(1)}% / yr</span><span style="color:var(--faint)">federal</span>`}
       upsertSpark("dbt-c",vals(S.debtSeries),MACRO)}}}
-function rPrice(){const b=body("price");if(!b.dataset.i){b.dataset.i=1;b.innerHTML=`<div class="cmain num" id="pr-v">—</div><div class="csub" id="pr-s"></div><div class="persat num" id="pr-sat"></div><div class="spark"><canvas id="pr-c"></canvas></div>`}
+function rPrice(){const b=body("price");if(!b.dataset.i){b.dataset.i=1;b.innerHTML=`<div class="cmain num" id="pr-v">-</div><div class="csub" id="pr-s"></div><div class="persat num" id="pr-sat"></div><div class="spark"><canvas id="pr-c"></canvas></div>`}
   if(S.priceDisplay!=null)$("#pr-v").textContent=fmtUSD(S.priceDisplay,0);
   if(S.chg24!=null)$("#pr-s").innerHTML=`<span class="chip ${S.chg24>=0?'up':'down'}">${S.chg24>=0?'+':''}${S.chg24.toFixed(2)}% · 24h</span>`;
   const px=S.price?.usd??S.priceDisplay;if(px)$("#pr-sat").textContent=`1 sat = $${(px/1e8).toFixed(6)}  ·  ${Math.round(1e8/px).toLocaleString()} sats / $1`;
@@ -436,11 +436,11 @@ function tick(){
 let focusId=null,focusChart=null,focusRange=30,infoOpen=false;
 const INFO={
   power:["<b>What it is:</b> a pattern showing Bitcoin's price has grown along a surprisingly steady curve ever since it launched in 2009.",
-    "Plot price and age on special \"log\" scales and Bitcoin's whole history roughly forms a straight line — that line is its <b>fair value</b>.",
+    "Plot price and age on special \"log\" scales and Bitcoin's whole history roughly forms a straight line - that line is its <b>fair value</b>.",
     "The orange band is a channel: price tends to travel between the lower edge (support) and upper edge (resistance).",
     "The white line is the actual price over time.",
     "<b>Why it matters:</b> instead of guessing if Bitcoin is \"expensive,\" you can see whether it sits above or below its long-term trend.",
-    "It's a historical pattern, not a promise — the future could break it."],
+    "It's a historical pattern, not a promise - the future could break it."],
   hash:["<b>What it is:</b> the total computing power all the world's miners aim at Bitcoin every second.",
     "Mining = computers making trillions of guesses to earn the right to add the next block of transactions.",
     "The number (e.g. \"600 EH/s\") counts those guesses per second. EH/s means quintillions of hashes per second.",
@@ -448,7 +448,7 @@ const INFO={
     "Rising hash rate signals miners are confident and committed."],
   diff:["<b>What it is:</b> an automatic dial that sets how hard it is to mine a block.",
     "Bitcoin aims for one new block roughly every 10 minutes. If miners speed up, difficulty rises to hold that pace; if they leave, it drops.",
-    "It readjusts every 2,016 blocks — about every two weeks.",
+    "It readjusts every 2,016 blocks - about every two weeks.",
     "\"Next\" estimates the coming adjustment; \"retarget\" counts down to it.",
     "<b>Why it matters:</b> it's Bitcoin regulating itself, keeping a steady heartbeat no matter how much mining power comes or goes."],
   blocks:["<b>What it is:</b> Bitcoin's ledger is a chain of \"blocks,\" each a bundle of confirmed transactions.",
@@ -461,10 +461,10 @@ const INFO={
     "\"Size\" is how much block space they'd fill; \"clear\" estimates how many blocks to process them all.",
     "<b>Why it matters:</b> a full mempool means high demand for block space (and higher fees); an empty one means it's cheap and quiet."],
   fees:["<b>What it is:</b> a small payment you attach to a transaction to reward miners for including it.",
-    "Measured in <b>sat/vB</b> — satoshis per virtual byte. A satoshi (\"sat\") is the smallest unit of a bitcoin.",
+    "Measured in <b>sat/vB</b> - satoshis per virtual byte. A satoshi (\"sat\") is the smallest unit of a bitcoin.",
     "Pay more and you confirm faster; pay less and you wait longer.",
     "The tiers show the going rate for priority vs. economy speed right now.",
-    "<b>Why it matters:</b> fees are how Bitcoin keeps paying miners as the new-coin reward shrinks over time — a sign of a self-sustaining economy."],
+    "<b>Why it matters:</b> fees are how Bitcoin keeps paying miners as the new-coin reward shrinks over time - a sign of a self-sustaining economy."],
   tx:["<b>What it is:</b> how many payments the network confirmed directly on the blockchain each day.",
     "Each one is a real transfer of value settled by Bitcoin itself.",
     "<b>Why it matters:</b> more transactions = more people actually using Bitcoin, not just holding it.",
@@ -479,61 +479,61 @@ const INFO={
     "Channels and nodes are the connections and computers that route those payments.",
     "<b>Why it matters:</b> it shows Bitcoin scaling for everyday spending, not just long-term saving."],
   nodes:["<b>What it is:</b> independent computers running Bitcoin's software and checking every rule themselves.",
-    "They each store the full ledger and reject anything invalid — no trust in anyone required.",
+    "They each store the full ledger and reject anything invalid - no trust in anyone required.",
     "The number is how many are publicly reachable right now.",
     "<b>Why it matters:</b> the more nodes, spread worldwide, the harder Bitcoin is to censor, control, or change. This is what \"decentralized\" really means."],
   mcap:["<b>What it is:</b> the total dollar value of every bitcoin in existence (price × number of coins).",
     "It lets you size Bitcoin against companies, gold, or other assets.",
     "\"Volume 24h\" is how many dollars traded in the last day; \"vs ATH\" is the distance from its all-time-high value.",
-    "<b>Why it matters:</b> it shows scale — but it's still built on price, which is just the market's current opinion."],
+    "<b>Why it matters:</b> it shows scale - but it's still built on price, which is just the market's current opinion."],
   relval:["<b>What it is:</b> Bitcoin's total value compared to the big things it competes with as money.",
-    "<b>Gold</b> — the classic store of value for thousands of years.",
-    "<b>Global wealth</b> — everything everyone on Earth owns, combined.",
-    "<b>M2</b> — the total US dollars in circulation and bank accounts.",
-    "<b>S&amp;P 500</b> — the combined value of America's 500 largest public companies.",
+    "<b>Gold</b> - the classic store of value for thousands of years.",
+    "<b>Global wealth</b> - everything everyone on Earth owns, combined.",
+    "<b>M2</b> - the total US dollars in circulation and bank accounts.",
+    "<b>S&amp;P 500</b> - the combined value of America's 500 largest public companies.",
     "<b>Why it matters:</b> it shows Bitcoin's room to grow. \"5% of gold\" means it could grow 20× just to match gold."],
   btcgold:["<b>What it is:</b> the price of one bitcoin measured in ounces of gold instead of dollars.",
     "Example: \"40 oz\" means one bitcoin buys 40 ounces of gold.",
     "Why measure this way: dollars lose value over time, so comparing to gold (hard money) shows real purchasing power.",
     "Rising = Bitcoin is beating gold; falling = gold is winning.",
     "<b>Why it matters:</b> a hard-money-vs-hard-money scoreboard that ignores fiat noise."],
-  m2:["<b>What it is:</b> a measure of how many US dollars exist — cash, checking, savings and similar.",
+  m2:["<b>What it is:</b> a measure of how many US dollars exist - cash, checking, savings and similar.",
     "When more dollars are created, this number climbs.",
-    "The curve almost always rises — that's \"money printing,\" or debasement.",
+    "The curve almost always rises - that's \"money printing,\" or debasement.",
     "<b>Why it matters:</b> more dollars chasing the same goods makes each dollar worth less. Bitcoin's supply is capped at 21 million, so it can't be inflated this way.",
     "This is the backdrop that makes a truly scarce asset appealing."],
   debt:["<b>What it is:</b> the total amount the US federal government owes.",
     "It grows whenever the government spends more than it collects in taxes.",
     "Shown to the penny; the line trends relentlessly upward.",
-    "<b>Why it matters:</b> big, rising debt often pushes governments to create more money (see M2) to manage it — which erodes the dollar.",
+    "<b>Why it matters:</b> big, rising debt often pushes governments to create more money (see M2) to manage it - which erodes the dollar.",
     "Many people buy Bitcoin as a hedge against exactly this."],
   gold:["<b>What it is:</b> the price of one ounce of gold in US dollars.",
-    "Gold has been humanity's store of value for thousands of years — the original \"hard money.\"",
+    "Gold has been humanity's store of value for thousands of years - the original \"hard money.\"",
     "<b>Why it's here:</b> Bitcoin is often called \"digital gold,\" so gold is its main benchmark.",
     "Compare this with the Bitcoin-in-Gold card to see which is winning over time."],
-  sp500:["<b>What it is:</b> an index tracking the 500 largest US public companies — the standard gauge of the US stock market.",
+  sp500:["<b>What it is:</b> an index tracking the 500 largest US public companies - the standard gauge of the US stock market.",
     "The number is the index \"level,\" not dollars; what matters is how it moves over time.",
     "<b>Why it's here:</b> stocks are where most people park savings, so Bitcoin competes with them for capital.",
     "Rising together can signal loose money; watch how Bitcoin performs relative to it."],
   price:["<b>What it is:</b> what one bitcoin costs in dollars at this moment.",
     "It's set by buyers and sellers on exchanges, second to second.",
     "\"1 sat = ...\" shows the value of a satoshi, the smallest unit (1 bitcoin = 100 million sats).",
-    "<b>Why it's hidden by default:</b> price is just today's crowd opinion — it swings on emotion and says little about the network's real health.",
+    "<b>Why it's hidden by default:</b> price is just today's crowd opinion - it swings on emotion and says little about the network's real health.",
     "The other cards measure actual strength; price is the noisy scoreboard."]};
 const RANGES=[["1M",30],["3M",90],["6M",180],["1Y",365],["5Y",1825],["All",null]];
 const RLABEL={30:"1 month",90:"3 months",180:"6 months",365:"1 year",1825:"5 years"};
 const rangeLabel=r=>r==null?"all time":RLABEL[r]||r+" days";
-const FNOTE={power:"Realized price against the log-log adoption model (kept full-history — a one-month power law is meaningless). Orange channel = model support → resistance.",
+const FNOTE={power:"Realized price against the log-log adoption model (kept full-history - a one-month power law is meaningless). Orange channel = model support → resistance.",
   hash:"Total work securing the chain. Miner conviction and 51%-attack cost.",diff:"Auto-retarget keeping blocks near ten minutes. Tracks hashrate with a lag.",
   blocks:"Roughly ten minutes of settlement finality per block.",mempool:"Unconfirmed demand for blockspace.",fees:"Cost per byte of blockspace, live.",
   tx:"On-chain settlement cleared per day.",addr:"Unique addresses transacting per day.",ln:"Layer-2 capacity, channels and nodes.",
-  nodes:"Independent validators — decentralization. History is short (recent snapshots only).",mcap:"Market dollar valuation and liquidity.",
+  nodes:"Independent validators - decentralization. History is short (recent snapshots only).",mcap:"Market dollar valuation and liquidity.",
   relval:"Market cap measured against the assets it competes with. Benchmarks are approximate, slow-moving.",
   btcgold:"One bitcoin priced in troy ounces of gold (via PAX Gold). Rising = bitcoin gaining on the oldest hard money.",
-  m2:"US M2 money supply — dollars in existence. The up-and-to-the-right curve bitcoin was built against.",
+  m2:"US M2 money supply - dollars in existence. The up-and-to-the-right curve bitcoin was built against.",
   debt:"US federal debt outstanding (to the penny). The other side of the printer.",
-  gold:"The price of one troy ounce of gold in dollars — Bitcoin's oldest rival as hard money.",
-  sp500:"The S&P 500 index level — a gauge of the US stock market Bitcoin competes with for capital.",price:"The crowd's live dollar guess."};
+  gold:"The price of one troy ounce of gold in dollars - Bitcoin's oldest rival as hard money.",
+  sp500:"The S&P 500 index level - a gauge of the US stock market Bitcoin competes with for capital.",price:"The crowd's live dollar guess."};
 const M=()=>({hash:{s:S.hashSeries,col:C.sec,f:fmtHash},diff:{s:S.diffSeries,col:C.sec,f:v=>compact(v,2)},
   tx:{s:S.txSeries,col:C.adopt,f:v=>compact(v,0)},addr:{s:S.addrSeries,col:C.adopt,f:v=>compact(v,0)},
   ln:{s:S.lnSeries,col:C.adopt,f:v=>(v/1e8).toFixed(0)+" ₿",tf:v=>v/1e8},price:{s:S.priceHist,col:C.btc,f:v=>fmtUSD(v)},
@@ -552,10 +552,10 @@ function openFocus(id){focusId=id;focusRange=(id==="m2"||id==="debt")?1825:(id==
   $("#focus").classList.add("on");buildRanges();renderFocus()}
 function renderFocus(){const id=focusId,big=$("#f-big"),sub=$("#f-sub"),cv=$("#f-canvas");
   if(focusChart){focusChart.destroy();focusChart=null}
-  if(id==="power"){const d=daysSince(now()),fair=plModel(d),px=S.price?.usd;big.textContent=px?fmtUSD(px):"—";
+  if(id==="power"){const d=daysSince(now()),fair=plModel(d),px=S.price?.usd;big.textContent=px?fmtUSD(px):"-";
     sub.innerHTML=`<span style="color:var(--btc)">fair ${fmtUSD(fair)}</span><span class="chip ${px>=fair?'up':'down'}">${px?((px/fair-1)*100).toFixed(0)+'%':''}</span>`;
     drawPowerChart(cv,"focus",true);focusChart=charts.focus;charts.focus=null;return}
-  if(id==="relval"){big.textContent=S.mcap!=null?"$"+compact(S.mcap,2):"—";sub.textContent="market cap vs benchmarks";clearCanvas(cv);
+  if(id==="relval"){big.textContent=S.mcap!=null?"$"+compact(S.mcap,2):"-";sub.textContent="market cap vs benchmarks";clearCanvas(cv);
     $("#f-note").textContent=FNOTE.relval+"  "+(S.mcap!=null?BENCH.map(([k,d])=>`${k} ${(S.mcap/d*100).toFixed(2)}%`).join(" · "):"");return}
   const m=M()[id];
   if(m&&m.s&&m.s.length){const sliced=sliceDays(m.s,focusRange),data=sliced.map(p=>m.tf?m.tf(p.v):p.v),latest=m.s[m.s.length-1].v;
@@ -563,12 +563,12 @@ function renderFocus(){const id=focusId,big=$("#f-big"),sub=$("#f-sub"),cv=$("#f
     focusChart=new Chart(cv,{type:"line",data:{labels:data.map((_,i)=>i),datasets:[{data,borderColor:m.col,borderWidth:2,pointRadius:0,tension:.3,fill:true,backgroundColor:ctx=>grad(ctx.chart.ctx,ctx.chart.chartArea,m.col)}]},
       options:{responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{display:false},tooltip:{mode:"index",intersect:false,callbacks:{title:()=>"",label:i=>compact(i.parsed.y,2)}}},
         scales:{x:{display:false},y:{grid:{color:C.line},ticks:{color:C.mute,callback:v=>compact(v,0)}}}}})}
-  else{const snap={blocks:S.tip!=null?"#"+S.tip.toLocaleString():"—",mempool:S.mp?compact(S.mp.count,0):"—",fees:S.fees?S.fees.fastestFee+" sat/vB":"—"}[id]||"—";
+  else{const snap={blocks:S.tip!=null?"#"+S.tip.toLocaleString():"-",mempool:S.mp?compact(S.mp.count,0):"-",fees:S.fees?S.fees.fastestFee+" sat/vB":"-"}[id]||"-";
     big.textContent=snap;sub.textContent="live snapshot";clearCanvas(cv)}}
 function toggleInfo(){infoOpen=!infoOpen;$("#f-info").classList.toggle("on",infoOpen);
   const ch=$(".fchart"),nt=$("#f-note"),ip=$("#f-infopanel"),rg=$("#f-range");
   if(infoOpen){rg.style.display="none";ch.style.display="none";nt.style.display="none";ip.style.display="block";
-    ip.innerHTML=`<div class="grp">${$("#f-title").textContent} — plain-English explainer</div><ul>${(INFO[focusId]||["No explainer yet."]).map(b=>`<li>${b}</li>`).join("")}</ul>`}
+    ip.innerHTML=`<div class="grp">${$("#f-title").textContent} - plain-English explainer</div><ul>${(INFO[focusId]||["No explainer yet."]).map(b=>`<li>${b}</li>`).join("")}</ul>`}
   else{ch.style.display="";nt.style.display="";ip.style.display="none";buildRanges()}}
 $("#f-info").addEventListener("click",toggleInfo);
 $("#f-close").addEventListener("click",closeFocus);

@@ -226,7 +226,7 @@ function onDragEnd() {
       if (c.pieceData.y >= ROWS - 1) winGame(c);
     }
   } else {
-    // No net movement — restore everything from snapshot
+    // No net movement - restore everything from snapshot
     restoreSnapshot(snapshot);
     c.x = startGrid.x * CELL; c.y = startGrid.y * CELL;
   }

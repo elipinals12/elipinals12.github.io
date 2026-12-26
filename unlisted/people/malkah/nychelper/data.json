@@ -8,19 +8,19 @@
     ],
     "healthcare": {
       "hiring": [
-        { "org": "VNS Health",               "note": "Home care & clinical — direct hire",    "url": "https://jobs.vnshealth.org/careers-home/jobs?categories=Home%20Health%20Aide&tags3=Brooklyn%7CQueens%7CManhattan%7CThe%20Bronx&page=1" },
-        { "org": "NYC Health + Hospitals",   "note": "Clinical & non-clinical — direct hire", "url": "https://www.nychealthandhospitals.org/careers" },
-        { "org": "VNSNY",                    "note": "Home & community care — direct hire",   "url": "https://www.vnsny.org/careers" }
+        { "org": "VNS Health",               "note": "Home care & clinical - direct hire",    "url": "https://jobs.vnshealth.org/careers-home/jobs?categories=Home%20Health%20Aide&tags3=Brooklyn%7CQueens%7CManhattan%7CThe%20Bronx&page=1" },
+        { "org": "NYC Health + Hospitals",   "note": "Clinical & non-clinical - direct hire", "url": "https://www.nychealthandhospitals.org/careers" },
+        { "org": "VNSNY",                    "note": "Home & community care - direct hire",   "url": "https://www.vnsny.org/careers" }
       ],
       "training": [
-        { "org": "NYS Free HHA Training List",   "note": "PDF — statewide program list",         "url": "https://www.health.ny.gov/facilities/home_care/docs/training_program_list.pdf" },
-        { "org": "Mosholu Montefiore CNA",       "note": "Free CNA training — Bronx",            "url": "https://www.mosholumontefiore.org" },
-        { "org": "Sunnyside Community Services", "note": "Free HHA training — Queens",           "url": "https://www.sunnysidecommservices.org/about-us/job-openings" }
+        { "org": "NYS Free HHA Training List",   "note": "PDF - statewide program list",         "url": "https://www.health.ny.gov/facilities/home_care/docs/training_program_list.pdf" },
+        { "org": "Mosholu Montefiore CNA",       "note": "Free CNA training - Bronx",            "url": "https://www.mosholumontefiore.org" },
+        { "org": "Sunnyside Community Services", "note": "Free HHA training - Queens",           "url": "https://www.sunnysidecommservices.org/about-us/job-openings" }
       ]
     },
     "food": [
       { "org": "Kommissary",               "note": "Kitchen & food service",     "url": "https://www.kommissary.com/careers" },
-      { "org": "Grubhub",                  "note": "Delivery — flexible",        "url": "https://careers.grubhub.com" },
+      { "org": "Grubhub",                  "note": "Delivery - flexible",        "url": "https://careers.grubhub.com" },
       { "org": "Union Square Hospitality", "note": "Front & back of house",      "url": "https://careers.ushgnyc.com" },
       { "org": "Compass Group",            "note": "Institutional food service", "url": "https://jobs.compass-usa.com" },
       { "org": "Delaware North",           "note": "Venue & stadium service",    "url": "https://www.delawarenorth.com/careers" }
@@ -33,11 +33,11 @@
       { "org": "NYC SBS Industrial",    "note": "Construction pipelines",    "url": "https://www.nyc.gov/site/sbs/industries/industrial-manufacturing.page" }
     ],
     "jobTraining": [
-      { "org": "Workforce1 — Manhattan",         "note": "Walk-in career center · 330 W 34th St",             "url": "https://www.nyc.gov/workforce1" },
-      { "org": "Workforce1 — Bronx",             "note": "Walk-in career center · 2396 Third Ave",            "url": "https://www.nyc.gov/workforce1" },
-      { "org": "Workforce1 — Brooklyn",          "note": "Walk-in career center · 9 Bond St",                 "url": "https://www.nyc.gov/workforce1" },
-      { "org": "Workforce1 — Queens",            "note": "Walk-in career center · 168-25 Jamaica Ave",        "url": "https://www.nyc.gov/workforce1" },
-      { "org": "Workforce1 — Staten Island",     "note": "Walk-in career center · 120 Stuyvesant Pl",         "url": "https://www.nyc.gov/workforce1" },
+      { "org": "Workforce1 - Manhattan",         "note": "Walk-in career center · 330 W 34th St",             "url": "https://www.nyc.gov/workforce1" },
+      { "org": "Workforce1 - Bronx",             "note": "Walk-in career center · 2396 Third Ave",            "url": "https://www.nyc.gov/workforce1" },
+      { "org": "Workforce1 - Brooklyn",          "note": "Walk-in career center · 9 Bond St",                 "url": "https://www.nyc.gov/workforce1" },
+      { "org": "Workforce1 - Queens",            "note": "Walk-in career center · 168-25 Jamaica Ave",        "url": "https://www.nyc.gov/workforce1" },
+      { "org": "Workforce1 - Staten Island",     "note": "Walk-in career center · 120 Stuyvesant Pl",         "url": "https://www.nyc.gov/workforce1" },
       { "org": "Per Scholas",                    "note": "Free IT & tech training",                            "url": "https://perscholas.org" },
       { "org": "Brooklyn Workforce Innovations", "note": "Free trade training · 621 Degraw St, Brooklyn",     "url": "https://www.brooklynworkforce.org" },
       { "org": "Mosholu Montefiore",             "note": "Job training programs · 3450 DeKalb Ave, Bronx",    "url": "https://www.mosholumontefiore.org" },
@@ -48,8 +48,8 @@
     ],
     "jobSupportOrgs": [
       { "org": "Phipps Neighborhoods",  "note": "Direct placement & career support", "url": "https://www.phippsny.org/career-network/" },
-      { "org": "Access VR",             "note": "Disability vocational rehab — apply online", "url": "https://www.acces.nysed.gov" },
-      { "org": "NYC AT WORK — MOPD",   "note": "Disability employment · 100 Gold St, 2nd Fl", "url": "https://www.nyc.gov/site/mopd/programs/at-work.page" },
+      { "org": "Access VR",             "note": "Disability vocational rehab - apply online", "url": "https://www.acces.nysed.gov" },
+      { "org": "NYC AT WORK - MOPD",   "note": "Disability employment · 100 Gold St, 2nd Fl", "url": "https://www.nyc.gov/site/mopd/programs/at-work.page" },
       { "org": "OPWDD",                "note": "IDD support services · 1-866-946-9733",        "url": "https://opwdd.ny.gov/get-started/front-door" },
       { "org": "NYC Carpenters Apprenticeship", "note": "Union construction training · 395 Hudson St", "url": "https://nycdistrictcouncil.com/apprenticeship" }
     ],
@@ -69,7 +69,7 @@
       "id":   "jobs-apply",
       "type": "job-listings",
       "title": "Jobs",
-      "sub":   "Direct hiring, job training, and support organizations — all in one place",
+      "sub":   "Direct hiring, job training, and support organizations - all in one place",
       "tags":  ["jobs", "work", "hiring", "hha", "cna", "construction", "food", "entry level", "trades", "training", "career"],
       "cats":  ["Jobs"],
       "notice": "",
@@ -90,7 +90,7 @@
         { "org": "Grand Central Food Program", "note": "Nightly street routes",     "addr": "8 Dey St",                    "url": "https://www.coalitionforthehomeless.org/grand-central-food-program/" },
         { "org": "YourPeer",                   "note": "Food for unhoused people",                                         "url": "https://yourpeer.nyc" },
         { "org": "FindHelp.org",               "note": "Search any service by zip",                                        "url": "https://www.findhelp.org" },
-        { "org": "ACCESS HRA — SNAP",          "note": "Apply online, avg ~$230/mo",                                       "url": "https://www.nyc.gov/accesshra" },
+        { "org": "ACCESS HRA - SNAP",          "note": "Apply online, avg ~$230/mo",                                       "url": "https://www.nyc.gov/accesshra" },
         { "org": "EV Loves",                   "note": "East Village mutual aid",                                          "url": "https://www.evloves.nyc/" }
       ]
     },
@@ -102,9 +102,9 @@
       "cats":  ["Basic Needs"],
       "notice": "",
       "resources": [
-        { "org": "Dress for Success NYC", "note": "Professional clothing — women", "addr": "32 E 31st St, 7th Fl",  "phone": "(212) 532-1922", "url": "https://www.dressforsuccess.org/affiliate/new-york-city/" },
-        { "org": "Bottomless Closet",     "note": "Professional clothing — women", "addr": "445 W 45th St",         "phone": "(212) 563-1500", "url": "https://www.bottomlesscloset.org" },
-        { "org": "Career Gear",           "note": "Professional clothing — men",   "addr": "15 W 39th St, 4th Fl", "phone": "(212) 577-6190", "url": "https://www.careergear.org" },
+        { "org": "Dress for Success NYC", "note": "Professional clothing - women", "addr": "32 E 31st St, 7th Fl",  "phone": "(212) 532-1922", "url": "https://www.dressforsuccess.org/affiliate/new-york-city/" },
+        { "org": "Bottomless Closet",     "note": "Professional clothing - women", "addr": "445 W 45th St",         "phone": "(212) 563-1500", "url": "https://www.bottomlesscloset.org" },
+        { "org": "Career Gear",           "note": "Professional clothing - men",   "addr": "15 W 39th St, 4th Fl", "phone": "(212) 577-6190", "url": "https://www.careergear.org" },
         { "org": "Bowery Mission",        "note": "Everyday clothing",             "addr": "227 Bowery",            "phone": "(212) 674-3456", "url": "https://www.bowery.org" },
         { "org": "New York Cares",        "note": "Coat drives & clothing",        "addr": "307 W 38th St",         "phone": "(212) 228-5000", "url": "https://www.newyorkcares.org" },
         { "org": "Salvation Army",        "note": "Clothing & household goods",    "phone": "1-800-728-7825",       "url": "https://www.salvationarmyusa.org" },
@@ -130,7 +130,7 @@
         { "org": "NYC Housing Lottery",        "note": "Affordable housing applications",                                                                  "url": "https://housingconnect.nyc.gov" },
         { "org": "HPD Affordable Re-Rentals",  "note": "Affordable rental listings",                    "addr": "100 Gold St",                             "phone": "(212) 863-8000", "url": "https://www.hpd.nyc.gov" },
         { "org": "StreetEasy",                 "note": "NYC rental search",                                                                                "url": "https://streeteasy.com" },
-        { "org": "Homebase",                   "note": "Eviction prevention — call 311",                                                                   "url": "https://www.nyc.gov/homebase" }
+        { "org": "Homebase",                   "note": "Eviction prevention - call 311",                                                                   "url": "https://www.nyc.gov/homebase" }
       ]
     },
     {
@@ -141,14 +141,14 @@
       "cats":  ["Benefits"],
       "notice": "",
       "resources": [
-        { "org": "ACCESS HRA",         "note": "SNAP, Medicaid, cash assistance — apply online",             "url": "https://www.nyc.gov/accesshra" },
+        { "org": "ACCESS HRA",         "note": "SNAP, Medicaid, cash assistance - apply online",             "url": "https://www.nyc.gov/accesshra" },
         { "org": "ACCESS NYC",         "note": "Benefits eligibility screener",                              "url": "https://access.nyc.gov" },
-        { "org": "HRA — Manhattan",    "note": "In-person HRA office", "addr": "109 E 16th St" },
-        { "org": "HRA — Brooklyn",     "note": "In-person HRA office", "addr": "15 MetroTech" },
-        { "org": "HRA — Bronx",        "note": "In-person HRA office", "addr": "1916 Monterey Ave" },
-        { "org": "HRA — Queens",       "note": "In-person HRA office", "addr": "165-08 88th Ave" },
-        { "org": "HRA — Staten Island","note": "In-person HRA office", "addr": "4 Teleport Dr" },
-        { "org": "SSA Benefits",       "note": "Social Security — find local office",                        "url": "https://www.ssa.gov" },
+        { "org": "HRA - Manhattan",    "note": "In-person HRA office", "addr": "109 E 16th St" },
+        { "org": "HRA - Brooklyn",     "note": "In-person HRA office", "addr": "15 MetroTech" },
+        { "org": "HRA - Bronx",        "note": "In-person HRA office", "addr": "1916 Monterey Ave" },
+        { "org": "HRA - Queens",       "note": "In-person HRA office", "addr": "165-08 88th Ave" },
+        { "org": "HRA - Staten Island","note": "In-person HRA office", "addr": "4 Teleport Dr" },
+        { "org": "SSA Benefits",       "note": "Social Security - find local office",                        "url": "https://www.ssa.gov" },
         { "org": "HASA",               "note": "HIV/AIDS services",    "phone": "(212) 971-0626" },
         { "org": "HEAP",               "note": "Home energy assistance",                                     "url": "https://otda.ny.gov/programs/heap/" },
         { "org": "YourPeer",           "note": "Benefits navigation tool",                                   "url": "https://yourpeer.nyc" }
@@ -168,7 +168,7 @@
         { "org": "Child Development Support Corp",   "note": "Childcare services",     "addr": "352 Classon Ave, Brooklyn",  "phone": "(718) 398-5348", "url": "https://www.cdscny.org" },
         { "org": "Day Care Council of NY",           "note": "Childcare resources",    "addr": "12 W 21st St",              "phone": "(212) 206-7818", "url": "https://www.daycarecouncil.org" },
         { "org": "University Settlement Child Care", "note": "Childcare programs",     "addr": "184 Eldridge St",           "phone": "(212) 674-9120", "url": "https://www.universitysettlement.org" },
-        { "org": "COMPASS — DYCD After School",      "note": "Free after-school programs citywide",                         "url": "https://www.nyc.gov/dycd" },
+        { "org": "COMPASS - DYCD After School",      "note": "Free after-school programs citywide",                         "url": "https://www.nyc.gov/dycd" },
         { "org": "Sunnyside Community Services",     "note": "Family support services","addr": "43-31 39th St, Queens",     "url": "https://www.sunnysidecommservices.org" }
       ]
     },
@@ -196,7 +196,7 @@
       "sub":   "Tenant rights, immigration, civil legal help, eviction defense",
       "tags":  ["legal", "tenant", "immigration", "eviction", "rights", "asylum"],
       "cats":  ["Legal"],
-      "notice": "⚖️ NYC has right to counsel for eviction — refer clients immediately if facing eviction.",
+      "notice": "⚖️ NYC has right to counsel for eviction - refer clients immediately if facing eviction.",
       "resources": [
         { "org": "Legal Aid Society",         "note": "Civil & criminal legal aid", "addr": "40 Worth St",                              "phone": "(212) 577-3300", "url": "https://legalaidnyc.org" },
         { "org": "NYLAG",                     "note": "Civil legal services",       "addr": "100 William St",                           "phone": "(212) 613-5000", "url": "https://www.nylag.org" },
@@ -212,7 +212,7 @@
       "sub":   "NYC Well, peer connectors, NAMI, warmlines, FQHCs",
       "tags":  ["mental health", "therapy", "peer", "wellness", "crisis", "warmline", "nami"],
       "cats":  ["Health"],
-      "notice": "ℹ️ This navigator refers — it does not provide therapy directly.",
+      "notice": "ℹ️ This navigator refers - it does not provide therapy directly.",
       "resources": [
         { "org": "NYC Well",       "note": "Free counseling, 24/7",            "phone": "1-888-NYC-WELL (text WELL to 65173)", "url": "https://nycwell.cityofnewyork.us" },
         { "org": "NAMI NYC Metro", "note": "Mental health support & education","addr": "505 Eighth Ave, Suite 1103",          "phone": "(212) 684-3264", "url": "https://www.naminycmetro.org" },
@@ -266,16 +266,16 @@
     {
       "id":    "anchors",
       "title": "Other Social Service Agencies",
-      "sub":   "Multi-service orgs across NYC — good MOU partners",
+      "sub":   "Multi-service orgs across NYC - good MOU partners",
       "tags":  ["community", "anchor", "bronx", "brooklyn", "queens", "ymca", "settlement"],
       "cats":  ["Community"],
       "notice": "",
       "resources": [
-        { "org": "BronxWorks",             "note": "Multi-service — Bronx",      "addr": "60 E Tremont Ave, Bronx",    "phone": "(718) 293-3134", "url": "https://www.bronxworks.org" },
-        { "org": "University Settlement",  "note": "Multi-service — Manhattan",  "addr": "184 Eldridge St",            "phone": "(212) 674-9120", "url": "https://www.universitysettlement.org" },
-        { "org": "CAMBA",                  "note": "Multi-service — Brooklyn",   "addr": "875 Atlantic Ave, Brooklyn", "phone": "(718) 287-0010", "url": "https://www.camba.org" },
-        { "org": "Fifth Avenue Committee", "note": "Multi-service — Brooklyn",   "addr": "621 Degraw St, Brooklyn",   "phone": "(718) 237-2017", "url": "https://www.fifthave.org" },
-        { "org": "Sunnyside Community Svcs","note": "Multi-service — Queens",    "addr": "43-31 39th St, Queens",     "phone": "(718) 784-6173", "url": "https://www.sunnysidecommservices.org" },
+        { "org": "BronxWorks",             "note": "Multi-service - Bronx",      "addr": "60 E Tremont Ave, Bronx",    "phone": "(718) 293-3134", "url": "https://www.bronxworks.org" },
+        { "org": "University Settlement",  "note": "Multi-service - Manhattan",  "addr": "184 Eldridge St",            "phone": "(212) 674-9120", "url": "https://www.universitysettlement.org" },
+        { "org": "CAMBA",                  "note": "Multi-service - Brooklyn",   "addr": "875 Atlantic Ave, Brooklyn", "phone": "(718) 287-0010", "url": "https://www.camba.org" },
+        { "org": "Fifth Avenue Committee", "note": "Multi-service - Brooklyn",   "addr": "621 Degraw St, Brooklyn",   "phone": "(718) 237-2017", "url": "https://www.fifthave.org" },
+        { "org": "Sunnyside Community Svcs","note": "Multi-service - Queens",    "addr": "43-31 39th St, Queens",     "phone": "(718) 784-6173", "url": "https://www.sunnysidecommservices.org" },
         { "org": "YMCA of Greater NY",     "note": "Community programs citywide",                                     "phone": "(212) 630-9600", "url": "https://www.ymcanyc.org" },
         { "org": "Grace Institute",        "note": "Women's job training",       "addr": "1233 Second Ave",           "phone": "(212) 832-7605", "url": "https://www.graceinstitute.org" },
         { "org": "FindHelp.org",           "note": "Search any service by zip",                                                            "url": "https://www.findhelp.org" }
@@ -287,7 +287,7 @@
       "sub":   "Structure, onboarding, tools for 50 volunteers",
       "tags":  ["volunteer", "coordination", "management", "onboarding", "team leads"],
       "cats":  ["Operations"],
-      "notice": "📋 4–6 team leads → 8–10 volunteers each. Every volunteer needs: signed agreement, confidentiality acknowledgment, role description. Log hours — 50 × 4 hrs/week = ~$6,200/week in-kind value.",
+      "notice": "📋 4–6 team leads → 8–10 volunteers each. Every volunteer needs: signed agreement, confidentiality acknowledgment, role description. Log hours - 50 × 4 hrs/week = ~$6,200/week in-kind value.",
       "resources": [
         { "org": "TechSoup",  "note": "Free Google Workspace for nonprofits", "url": "https://www.techsoup.org" },
         { "org": "Airtable",  "note": "Intake & referral tracking",           "url": "https://airtable.com" },

@@ -358,7 +358,7 @@ function onWorker(e){
       const crash=/^\d+$/.test(raw.trim())||/Aborted|out of memory|OOM|memory access|RuntimeError/i.test(raw);
       empty.style.display="grid";
       empty.querySelector("p").innerHTML = crash
-        ? (ff ? "The model crashed. <b>Firefox can't run this reliably</b> — use Chrome or Edge."
+        ? (ff ? "The model crashed. <b>Firefox can't run this reliably</b> - use Chrome or Edge."
               : "Ran out of GPU memory or hit a limit. Try <b>q4</b> precision, <b>1 image</b>, close tabs, or use Chrome/Edge.")
           + "<br><span style='color:var(--faint);font-size:11px'>"+raw+"</span>"
         : "Couldn't generate that. Try again or lower precision."

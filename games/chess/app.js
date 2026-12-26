@@ -649,7 +649,7 @@ const tog = (k, label) => `<label class="tog"><input type="checkbox" data-act="t
 // ---------- help ----------
 function showHelp() {
   openModal(`<div class="mhead"><b>How to play</b><button class="x" data-act="close">✕</button></div><div class="help">
-  <p>Two players, White moves first, then take turns. Goal: <b>checkmate</b> the enemy king — it's attacked and has no escape.</p>
+  <p>Two players, White moves first, then take turns. Goal: <b>checkmate</b> the enemy king - it's attacked and has no escape.</p>
   <h4>Pieces</h4><ul>
   <li>${pi('K')}<b>King</b> one square any direction. Can never move into check.</li>
   <li>${pi('Q')}<b>Queen</b> any distance straight or diagonal.</li>
@@ -659,7 +659,7 @@ function showHelp() {
   <li>${pi('P')}<b>Pawn</b> one forward (two on its first move), captures one diagonally forward.</li></ul>
   <h4>Special moves</h4><ul>
   <li><b>Castling</b> king moves two toward a rook, rook hops over. Only if neither moved, nothing between, and king isn't in, passing through, or landing in check.</li>
-  <li><b>En passant</b> a pawn that just moved two squares can be captured by an enemy pawn beside it, as if it moved one — only on the very next move.</li>
+  <li><b>En passant</b> a pawn that just moved two squares can be captured by an enemy pawn beside it, as if it moved one - only on the very next move.</li>
   <li><b>Promotion</b> a pawn reaching the far end becomes a queen, rook, bishop or knight.</li></ul>
   <h4>Check &amp; endings</h4><ul>
   <li><b>Check</b> king attacked; you must get out of it.</li>

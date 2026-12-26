@@ -6,7 +6,7 @@ var backsound;
 var cnv, cnvx, cnvy;
 
 // no preload(): p5 shows "Loading..." until preload assets finish (the mp3 is big).
-// load in background instead — banana appears as soon as the png arrives
+// load in background instead - banana appears as soon as the png arrives
 function setup() {
   windowResized();
   frameRate(20);

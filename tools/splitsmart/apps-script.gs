@@ -1,5 +1,5 @@
 /*
-SplitSmart backend — Google Apps Script.
+SplitSmart backend - Google Apps Script.
 
 SETUP:
 1. Create a new Google Sheet (any name), e.g. "SplitSmart Data".
@@ -8,23 +8,23 @@ SETUP:
    - This WIPES every existing sheet in the spreadsheet and rebuilds a single
      "wordsource" sheet of the 5000 shortest, simplest unique words (fetched
      from the EFF passphrase wordlist). It'll ask you to authorize (needs
-     permission to fetch a URL) — click through Advanced -> Go to project -> Allow.
+     permission to fetch a URL) - click through Advanced -> Go to project -> Allow.
 4. Deploy -> New deployment -> type "Web app".
    - Execute as: Me
    - Who has access: Anyone
 5. Copy the Web app URL it gives you and paste it into API_URL at the top of app.js.
 6. Re-deploy (Deploy -> Manage deployments -> edit -> New version -> Deploy) any
-   time you change this file — saving alone does not update the live URL.
+   time you change this file - saving alone does not update the live URL.
 
 Each "party" is one sheet tab named by a human-readable 3-word code, mushed
 together with no separators (e.g. "coralmarblequiver"), drawn from the
-"wordsource" sheet. That code IS the ledger's name — it's row 1 of the party
+"wordsource" sheet. That code IS the ledger's name - it's row 1 of the party
 sheet in large text; row 2 is the column header; data starts row 3. Rows are
 an append-only event log: [type, timestamp, jsonData]. Client rebuilds all
 state from this log.
 
 IMPORTANT: saving this file in the Apps Script editor does NOT update the
-live Web App — you must redeploy (Deploy -> Manage deployments -> edit ->
+live Web App - you must redeploy (Deploy -> Manage deployments -> edit ->
 New version -> Deploy) every time you change it, or the URL keeps serving
 old behavior (e.g. old-format codes).
 */
@@ -61,7 +61,7 @@ var WORDSOURCE_SHEET = 'wordsource';
 
 // One-time (re-runnable) setup: wipes the whole spreadsheet and rebuilds the
 // wordsource sheet with 3000 unique words. Run manually from the Apps Script
-// editor — never called by the web app itself.
+// editor - never called by the web app itself.
 function setupWordSource() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
 
@@ -103,7 +103,7 @@ function setupWordSource() {
   wsSheet.setFrozenRows(1);
   wsSheet.getRange(2, 1, chosen.length, 1).setValues(chosen.map(function (w) { return [w]; }));
 
-  // single summary box: count of words appearing more than once — should read 0
+  // single summary box: count of words appearing more than once - should read 0
   var counts = {};
   chosen.forEach(function (w) { counts[w] = (counts[w] || 0) + 1; });
   var dupes = 0;
@@ -117,9 +117,9 @@ function setupWordSource() {
 function getWordList() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = ss.getSheetByName(WORDSOURCE_SHEET);
-  if (!sheet) throw new Error('wordsource sheet missing — run setupWordSource() once from the script editor.');
+  if (!sheet) throw new Error('wordsource sheet missing - run setupWordSource() once from the script editor.');
   var lastRow = sheet.getLastRow();
-  if (lastRow < 2) throw new Error('wordsource sheet is empty — run setupWordSource() once from the script editor.');
+  if (lastRow < 2) throw new Error('wordsource sheet is empty - run setupWordSource() once from the script editor.');
   return sheet.getRange(2, 1, lastRow - 1, 1).getValues().map(function (r) { return r[0]; }).filter(String);
 }
 

@@ -1,4 +1,4 @@
-/* homepage only — subpages use style.css */
+/* homepage only - subpages use style.css */
 *,
 *::before,
 *::after {
@@ -340,7 +340,7 @@ html:not(.cube-back) #cube-cover {
   height: clamp(25px, 4.6vmin, 80px);
 }
 
-/* hidden "unlisted" link — invisible until hover/focus */
+/* hidden "unlisted" link - invisible until hover/focus */
 .unlisted {
   position: fixed;
   left: 0;

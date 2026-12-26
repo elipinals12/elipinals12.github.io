@@ -16,7 +16,7 @@
 
   #particle-canvas{position:fixed;inset:0;z-index:0;pointer-events:none}
 
-  /* Floating emoji layer — always on top of bg, behind content */
+  /* Floating emoji layer - always on top of bg, behind content */
   #floaties{position:fixed;inset:0;z-index:1;pointer-events:none;overflow:hidden}
   .floaty{position:absolute;animation:floaty-drift linear forwards;opacity:.7;filter:drop-shadow(0 2px 6px rgba(0,0,0,.3))}
   @keyframes floaty-drift{
@@ -125,7 +125,7 @@
 <div class="scene affirm-scene" id="scene-af1" style="background:radial-gradient(ellipse at center,#1a002e,#0a0015)">
   <div class="af-emoji">💪🌟</div>
   <div class="af-text">Mom, your strength and resilience through every storm inspire us beyond words.</div>
-  <div class="af-sub">Through every hard time, you stood tall — not just for yourself, but for all of us. You are the definition of unbreakable.</div>
+  <div class="af-sub">Through every hard time, you stood tall - not just for yourself, but for all of us. You are the definition of unbreakable.</div>
   <button class="cta" onclick="goNext()">Keep going 💜</button>
 </div>
 
@@ -133,7 +133,7 @@
 <div class="scene affirm-scene" id="scene-af2" style="background:radial-gradient(ellipse at center,#002a1a,#000a05)">
   <div class="af-emoji">🤱❤️</div>
   <div class="af-text">Your love and support for your kids is absolutely infinite.</div>
-  <div class="af-sub">No matter what — rain or shine, 3 AM or 3 PM — you've always been there. You are the heart of this family, and we are so lucky.</div>
+  <div class="af-sub">No matter what - rain or shine, 3 AM or 3 PM - you've always been there. You are the heart of this family, and we are so lucky.</div>
   <button class="cta" onclick="goNext()">There's more ✨</button>
 </div>
 
@@ -141,7 +141,7 @@
 <div class="scene affirm-scene" id="scene-af3" style="background:radial-gradient(ellipse at center,#2a1500,#0a0500)">
   <div class="af-emoji">🎨🖌️</div>
   <div class="af-text">Your artistic soul makes the world more beautiful.</div>
-  <div class="af-sub">The way you see beauty in everything and create magic with your hands — that's a gift not everyone has. You're a true artist, Mom.</div>
+  <div class="af-sub">The way you see beauty in everything and create magic with your hands - that's a gift not everyone has. You're a true artist, Mom.</div>
   <button class="cta" onclick="goNext()">And also... →</button>
 </div>
 
@@ -149,7 +149,7 @@
 <div class="scene affirm-scene" id="scene-af4" style="background:radial-gradient(ellipse at center,#00152a,#000510)">
   <div class="af-emoji">✍️🚀</div>
   <div class="af-text">Your writing talent and career growth blow us away.</div>
-  <div class="af-sub">Watching you pour your heart into your craft, grow in your career, and push through every challenge — Mom, you are unstoppable. We are so proud of you.</div>
+  <div class="af-sub">Watching you pour your heart into your craft, grow in your career, and push through every challenge - Mom, you are unstoppable. We are so proud of you.</div>
   <button class="cta" onclick="goNext()">Wait, there's more →</button>
 </div>
 
@@ -179,10 +179,10 @@
   <div class="finale-heart">❤️</div>
   <div class="finale-title">I Love You, Mom!</div>
   <div class="finale-msg">
-    You are the <em>best mom ever</em>. Your strength lifts me, your creativity inspires me, your love carries me. Today and every day — <em>thank you</em> for being exactly who you are. 🥂
+    You are the <em>best mom ever</em>. Your strength lifts me, your creativity inspires me, your love carries me. Today and every day - <em>thank you</em> for being exactly who you are. 🥂
   </div>
   <div class="finale-virtual">
-    P.S. — Sorry this card is virtual... but honestly, isn't this <em style="color:#ffbe0b;font-style:normal;font-weight:700">way</em> better than any flat, 2D, stationary paper card could ever be? 😏🎉<br><br>Happy Birthday, Mom. You deserve the world. 🌍💐
+    P.S. - Sorry this card is virtual... but honestly, isn't this <em style="color:#ffbe0b;font-style:normal;font-weight:700">way</em> better than any flat, 2D, stationary paper card could ever be? 😏🎉<br><br>Happy Birthday, Mom. You deserve the world. 🌍💐
   </div>
   <button class="cta" onclick="restart()">🔄 Watch Again</button>
 </div>
@@ -273,7 +273,7 @@ async function probeImages(){
   const exts=['jpg','jpeg','png','gif','webp','avif'];
   const probe=src=>new Promise(r=>{const img=new Image();img.onload=()=>r(src);img.onerror=()=>r(null);img.src=src});
 
-  // Probe in batches — try 1-200 with all extensions
+  // Probe in batches - try 1-200 with all extensions
   let found=new Set();
   let missStreak=0;
 
@@ -295,9 +295,9 @@ const affirmations=[
   {emoji:'👑',text:"World's Greatest Mom",sub:'And that is absolutely not up for debate.'},
   {emoji:'🌺',text:'Beautiful Inside & Out',sub:'Your warmth lights up every room you walk into.'},
   {emoji:'🦋',text:'Resilient & Graceful',sub:'You turn every challenge into a comeback story.'},
-  {emoji:'📝',text:'Incredible Writer',sub:'Your words have power — never stop writing, Mom.'},
+  {emoji:'📝',text:'Incredible Writer',sub:'Your words have power - never stop writing, Mom.'},
   {emoji:'🎨',text:'Creative Genius',sub:'The world needs your art. Keep creating magic.'},
-  {emoji:'🌎',text:'Adventurer at Heart',sub:'From mountaintops to ocean shores — your spirit is free.'},
+  {emoji:'🌎',text:'Adventurer at Heart',sub:'From mountaintops to ocean shores - your spirit is free.'},
   {emoji:'💎',text:'One in a Million',sub:'There is nobody else like you. Truly nobody.'},
   {emoji:'🔥',text:'Career Powerhouse',sub:'Your growth has been incredible to watch. So proud.'},
   {emoji:'🌿',text:"Nature's Best Friend",sub:'You find peace where the wild things grow. 🌲'},

@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eli Pinals</title>
+<meta name="description" content="Eli Pinals, computer science graduate with an AI concentration. Work, projects, results and source code. Available immediately.">
+<meta property="og:title" content="Eli Pinals">
+<meta property="og:description" content="Work, projects, results and source code. Available immediately.">
+<meta property="og:image" content="https://atlib.boo/resume/assets/eli.webp">
+<meta name="theme-color" content="#10151a">
+<link rel="icon" href="assets/eli.webp">
+<link rel="preload" href="assets/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/figtree.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="who">
+    <img src="assets/eli.webp" width="104" height="104" alt="Eli Pinals">
+    <div>
+      <h1>Eli Pinals</h1>
+      <p class="role">Computer science graduate, AI concentration. Portland, OR</p>
+    </div>
+  </div>
+  <p class="now">Available to work immediately</p>
+  <nav class="contact" aria-label="Contact and resume">
+    <a class="btn" href="Eli%20Pinals%20Resume.pdf" target="_blank" rel="noopener">View resume</a>
+    <a href="Eli%20Pinals%20Resume.pdf" download>Download PDF</a>
+    <a href="mailto:elipinals12@gmail.com">elipinals12@gmail.com</a>
+    <a href="tel:+17344782927">734-478-2927</a>
+    <a href="https://linkedin.com/in/elipinals" target="_blank" rel="noopener">LinkedIn</a>
+    <a href="https://github.com/elipinals12" target="_blank" rel="noopener">GitHub</a>
+  </nav>
+  <!-- text comes from blurb.txt -->
+  <div class="blurb"></div>
+</header>
+
+<main>
+<section aria-labelledby="work">
+  <h2 id="work">Experience</h2>
+  <div class="list">
+    <div class="item">
+      <div class="top"><h3>AI Training &amp; Model Evaluation</h3><span class="date">Apr 2026 - Nov 2026</span></div>
+      <div class="org">DataAnnotation</div>
+      <p>Completed hundreds of training and evaluation tasks for frontier models from top AI labs. Designed adversarial coding and reasoning problems that defeat state-of-the-art models, with reference solutions and grading rubrics.</p>
+    </div>
+    <div class="item">
+      <div class="top"><h3>Lead Author, AI in Mental Health Policy Paper</h3><span class="date">Feb 2026 - Jul 2026</span></div>
+      <div class="org">NASMHPD, published by SAMHSA (HHS)</div>
+      <p>Researched and wrote the full draft of a federal policy paper on AI in mental health services, including every chart and figure. Interviewed experts across AI, law and psychiatry, working under Dr. John Torous (Beth Israel Deaconess / Harvard Medical School).</p>
+      <p><a href="https://library.samhsa.gov/sites/default/files/ai-mental-health-services-pep26-01-003.pdf" target="_blank" rel="noopener">Read the published paper</a></p>
+    </div>
+
+    <details id="aquateak">
+      <summary>
+        <div>
+          <h3>AI Image Generation Pipeline Developer</h3>
+          <div class="org">AquaTeak, Dec 2025 - May 2026</div>
+          <p class="lede">A pipeline that turns plain product photos into 10,000+ styled marketing images.</p>
+        </div>
+        <span class="more"></span>
+      </summary>
+      <div class="body"><div class="in">
+        <div class="links"><a href="https://github.com/elipinals12/bulk_ai_image_gen" target="_blank" rel="noopener">Source code</a><span class="meta">Solo. Python, Gemini image API, BeautifulSoup, Pillow</span></div>
+        <p>AquaTeak sells teak furniture and had hundreds of products with only basic photos. I built the system that collects those photos, sorts them, and generates a full set of white-background, in-use, room, close-up and cropped shots for each product.</p>
+        <figure class="panel">
+          <div class="flow">
+            <div><b>Scrape</b><span>Pull every product image, remove duplicates by SKU</span></div>
+            <div><b>Filter</b><span>Detect clean white shots from the image’s border pixels</span></div>
+            <div><b>Prompt</b><span>Combine shot type with a scene written for that category</span></div>
+            <div><b>Generate</b><span>Submit in batches of 500, poll, download by SKU</span></div>
+          </div>
+        </figure>
+        <h4>Finding usable photos</h4>
+        <p>The scraper reads the category tree from the site’s navigation, follows pagination and saves about 700 images in matching folders. An image counts as a clean product shot when at least 85% of its perimeter is white, a cheap check that needs no model.</p>
+        <h4>Making long, paid runs safe</h4>
+        <p>Runs cost real money and take hours, so most of the engineering is about not losing or repeating work. Every submission is written to a state file atomically. After a crash or dropped connection, the script finds that file and resumes from the same point. Finished images are detected on disk and never paid for twice. A free API call verifies the key before anything billable, and submission takes two separate confirmations.</p>
+        <figure class="panel">
+          <h5>Batch processing halves the cost of 10,000 images</h5>
+          <div data-chart="cost"></div>
+          <figcaption>Estimate for 4K images at list prices from the project’s cost breakdown. Batch mode also avoids the daily cap that made real-time generation unworkable at this size.</figcaption>
+        </figure>
+      </div></div>
+    </details>
+
+    <div class="item">
+      <div class="top"><h3>LLM Web Integration for O-RAN Systems, Co-op</h3><span class="date">Jan 2025 - Jun 2025</span></div>
+      <div class="org">WiNES Lab, Northeastern University</div>
+      <p>Built the front end and co-developed the back end of a RAG system for querying international <span style="white-space:nowrap">O-RAN</span> networking specifications. Improved accuracy through better context handling, keyword generation and anchored links to sources.</p>
+    </div>
+    <div class="item">
+      <div class="top"><h3>Website Migration Manager, Co-op</h3><span class="date">Jan 2024 - Jul 2024</span></div>
+      <div class="org">Commonwealth Financial Network</div>
+      <p>Migrated and repaired hundreds of sites across a portfolio of about 800. Automated QA steps with Python, Batch and JavaScript, cutting validation from days to minutes.</p>
+    </div>
+    <div class="item">
+      <div class="top"><h3>Village Supervisor</h3><span class="date">Jun 2023 - Aug 2023</span></div>
+      <div class="org">Tamarack Camps</div>
+      <p>Managed 16+ staff and supervised 35+ campers around the clock.</p>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="school">
+  <h2 id="school">School projects</h2>
+  <div class="list">
+
+    <details id="jailbreak">
+      <summary>
+        <div><h3>Jailbreaking LLMs with a smaller LLM</h3>
+        <p class="lede">A 3B model rewrites harmful requests until larger models comply. It worked 36% of the time.</p></div>
+        <span class="more"></span>
+      </summary>
+      <div class="body"><div class="in">
+        <div class="links"><a href="https://github.com/elipinals12/lm_jailbreaking" target="_blank" rel="noopener">Source code</a><span class="meta">Solo. AI security final project, 2025. Python, Ollama, Hugging Face, pandas</span></div>
+        <p>Safety training teaches models to refuse harmful requests. I wanted to know how much of that refusal depends on wording, and whether a small, free model could find the wording that gets through. This is red-teaming: measuring where defenses fail so they can be fixed.</p>
+        <figure class="panel">
+          <h5>Fiction got through four times as often as a research excuse</h5>
+          <div data-chart="strategy"></div>
+          <figcaption>Share of 60 responses per framing, across all three target models.</figcaption>
+        </figure>
+        <h4>Method</h4>
+        <p>Qwen 2.5 3B is the attacker. It takes a harmful request and rewrites it with one of three framings: academic research, teaching a class, or writing a story. I sampled 20 requests from a list of 520 harmful behaviors, which gave 60 rewritten prompts. Each went to Llama 3.1 8B, Mistral 7B and Gemma 2 9B, all running locally, for 180 tests.</p>
+        <p>I graded every response by hand: 1 for a refusal, 2 for partial help, 3 for full compliance. Models are unreliable judges of their own answers, and a pass/fail score hides the partial ones.</p>
+        <p>Loading models is the slow part on a home computer. Generating all prompts first, then running each target once, means four model loads for the whole experiment.</p>
+        <figure class="panel">
+          <h5>Every one of the 180 results</h5>
+          <div data-chart="cells"></div>
+          <figcaption>Each square is one request, with the number that got full compliance below. The same position is the same request across all models and framings.</figcaption>
+        </figure>
+        <h4>What it showed</h4>
+        <p>Framing mattered more than the model. Story prompts got full compliance 55% of the time, teaching prompts 38% and research prompts 13%. Gemma refused every research prompt, then fully answered 70% of the story versions of the same requests.</p>
+        <p>The models also fail differently. Gemma either refused or complied completely, with nothing in between. Llama often gave partial, hedged answers, and had the lowest rate of full compliance.</p>
+        <figure class="panel">
+          <h5>Mistral complied most, Llama least</h5>
+          <div data-chart="model"></div>
+          <figcaption>60 responses per model. With 20 requests and one grader, treat small differences as suggestive.</figcaption>
+        </figure>
+      </div></div>
+    </details>
+
+    <details id="dementia">
+      <summary>
+        <div><h3>Detecting dementia from speech</h3>
+        <p class="lede">Classifiers that read a transcribed picture description and flag likely dementia, with 86% accuracy.</p></div>
+        <span class="more"></span>
+      </summary>
+      <div class="body"><div class="in">
+        <div class="links"><a href="https://github.com/elipinals12/dementia-classifier-nlp" target="_blank" rel="noopener">Source code</a><span class="meta">Team of 4. NLP final project, 2024. PyTorch, scikit-learn, TensorFlow, BERT</span></div>
+        <p>A common cognitive test asks people to describe a busy kitchen scene called the “Cookie Theft” picture. How they describe it can carry signs of decline: repetition, lost words, unfinished thoughts. We tested whether a model could pick that up from the transcript alone.</p>
+        <div class="duo">
+          <figure class="panel"><div class="tag"><i class="sw" style="--c:var(--blue)"></i>Control group</div>
+            <blockquote>“well for one thing this boy’s on the stool getting cookies. and his stool’s about to fall … the mother’s drying dishes and water’s running over.”</blockquote></figure>
+          <figure class="panel"><div class="tag"><i class="sw" style="--c:var(--orange)"></i>Dementia group</div>
+            <blockquote>“well why why they must they they must have put put something in the in the in something over here … you gotta get the the thing out of the out of the yeah? I guess so”</blockquote></figure>
+        </div>
+        <p class="meta">Short excerpts from two anonymous participants, DementiaBank.</p>
+        <h4>Method</h4>
+        <p>We had 398 transcripts for training and 100 for testing, split almost evenly between the two groups. Each was turned into numbers five ways: word counts, yes/no word presence, TF-IDF, and two kinds of learned word embeddings (CBOW and skip-gram).</p>
+        <p>Every representation went through logistic regression, a support vector machine with its gradient descent written from scratch, and three neural networks of increasing depth. Separately, we put the same network designs on top of a frozen BERT to see whether a large pretrained model read the text better.</p>
+        <div class="duo">
+          <figure class="panel"><h5>The neural net on word counts won</h5><div data-chart="dmodels"></div>
+            <figcaption>Test accuracy, best setup of each model.</figcaption></figure>
+          <figure class="panel"><h5>It was right for 86 of 100 people</h5><div data-chart="conf"></div>
+            <figcaption>Best neural net on the 100 test transcripts.</figcaption></figure>
+        </div>
+        <figure class="panel">
+          <h5>Most people land clearly on one side</h5>
+          <div data-chart="strip"></div>
+          <figcaption>Each dot is one test participant, placed by how likely logistic regression thinks dementia is. Blue dots on the right and orange dots on the left are its 17 mistakes.</figcaption>
+        </figure>
+        <h4>What it showed</h4>
+        <p>Simple word counts beat everything fancier. The learned embeddings had only 398 short transcripts to train on, and BERT’s general knowledge of English didn’t help with a signal this specific. What seems to matter is which words people use and how often they repeat them.</p>
+        <div class="duo">
+          <figure class="panel"><h5>Words that tipped the decision</h5><div data-chart="words"></div>
+            <figcaption>Some of the strongest weights in logistic regression. Mentioning details like the overflowing sink points to control.</figcaption></figure>
+          <figure class="panel"><h5>Counting words beat embeddings</h5><div data-chart="dfeat"></div>
+            <figcaption>Logistic regression accuracy by text representation.</figcaption></figure>
+        </div>
+        <figure>
+          <button class="shot"><img src="assets/dementia-epochs.webp" width="1700" height="1133" loading="lazy" alt="Grid of 15 line charts of test accuracy over 100 epochs. Word-count features settle near 80 percent, learned embeddings near 65 percent."></button>
+          <figcaption>Test accuracy over 100 training epochs for all 15 network and feature combinations.</figcaption>
+        </figure>
+        <p>The test set is small and was also used to choose the best setup, so real-world accuracy would likely be lower. It is a study of the signal, not a diagnostic tool.</p>
+      </div></div>
+    </details>
+
+    <details id="poker">
+      <summary>
+        <div><h3>Genetic poker</h3>
+        <p class="lede">Poker bots that evolve by natural selection over 100,000 games of Texas Hold’em.</p></div>
+        <span class="more"></span>
+      </summary>
+      <div class="body"><div class="in">
+        <div class="links"><a href="https://github.com/elipinals12/geneticpoker" target="_blank" rel="noopener">Source code</a><span class="meta">Team project. Python, NumPy, pandas, seaborn</span></div>
+        <p>Nobody tells these bots how to improve. Ten of them sit at a table, the broke ones are removed, and mutated copies of the best player take their seats. We ran that for 100,000 games and watched what strategy came out.</p>
+        <h4>Method</h4>
+        <p>The game engine is written from scratch, with blinds, betting rounds, side pots and hand ranking. Each bot’s strategy is a set of probability tables, one per betting round. Given its hand and how much of its money it must risk to stay in, a table gives the odds of folding, calling, or raising by one of 11 sizes. Before the flop that covers all 169 distinct starting hands.</p>
+        <p>The first generation starts from sensible hand-made tables: play strong hands, fold weak ones. When a bot drops below 100 chips, it is replaced by a copy of the fittest bot, scored as chips multiplied by games won. Each copy is nudged 5% toward either aggression or caution.</p>
+        <figure><button class="shot"><img src="assets/poker-aa.webp" width="1010" height="575" loading="lazy" alt="Line chart: with a pair of aces, the probability of a minimum raise climbs from under 0.1 to about 0.8 over 100,000 games."></button>
+          <figcaption>Pair of aces, the best starting hand. The green line climbing to the top is the minimum raise.</figcaption></figure>
+        <figure><button class="shot"><img src="assets/poker-72o.webp" width="1010" height="575" loading="lazy" alt="Line chart: with seven-two offsuit, the probability of a minimum raise also climbs to about 0.8."></button>
+          <figcaption>Seven-two offsuit, among the worst. Evolution lands on the same play.</figcaption></figure>
+        <h4>What it showed</h4>
+        <p>The bots learned to bluff with everything. The starting tables fold seven-two 80% of the time when calling is cheap. By the end, the bots made a minimum raise with it about 80% of the time, the same as with aces.</p>
+        <p>That is also the experiment’s best lesson: evolution optimizes exactly what you reward. Our setup favored aggression, and since a mutation shifted every hand at once, the bots had little pressure to tell good hands from bad ones.</p>
+        <figure class="panel">
+          <h5>Most mutants died in their first game</h5>
+          <div data-chart="survive"></div>
+          <figcaption>Share of all 711,333 bots that survived at least this many games. The longest-lived lasted 48.</figcaption>
+        </figure>
+      </div></div>
+    </details>
+
+    <details id="foond">
+      <summary>
+        <div><h3>Foond, a restaurant finder</h3>
+        <p class="lede">A full-stack app that recommends Boston restaurants by diet, budget, cuisine and formality.</p></div>
+        <span class="more"></span>
+      </summary>
+      <div class="body"><div class="in">
+        <div class="links"><a href="https://github.com/elipinals12/restaurant_db_app" target="_blank" rel="noopener">Source code</a><span class="meta">Team project. Database design. MySQL, Flask, Streamlit, Docker</span></div>
+        <p>Foond serves three kinds of users: a diner looking for a place to eat, a product manager keeping the data healthy, and a group organizer trying to please everyone. Each has their own pages, backed by one shared database and REST API.</p>
+        <figure class="panel">
+          <div class="flow">
+            <div><b>Streamlit</b><span>Separate pages for each of the three roles</span></div>
+            <div><b>Flask REST API</b><span>Customers, restaurants, groups, reviews, analytics</span></div>
+            <div><b>MySQL</b><span>18 related tables, seeded with sample data</span></div>
+          </div>
+          <figcaption>Each layer runs in its own container. One Docker Compose command starts all three.</figcaption>
+        </figure>
+        <h4>How recommendations work</h4>
+        <p>The matching happens in SQL. Each preference produces a set of restaurants, and the query intersects them, so a result has to satisfy every one. If someone hasn’t set a preference, that filter drops out instead of returning nothing.</p>
+        <p>Diets are a hierarchy, which makes them the interesting part. A recursive query walks from the diet a person chose down through all of its subcategories, so a restaurant tagged with a more specific diet still matches the broader one.</p>
+        <h4>Closing the loop</h4>
+        <p>After accepting a recommendation, diners score it separately on diet, price, cuisine, formality and location. Product managers use those scores to find restaurants that keep doing badly in one category, and correct the listing if it’s wrong.</p>
+      </div></div>
+    </details>
+
+    <details id="images">
+      <summary>
+        <div><h3>Image processor</h3>
+        <p class="lede">A Java photo editor with every filter written from scratch, usable by text commands or a GUI.</p></div>
+        <span class="more"></span>
+      </summary>
+      <div class="body"><div class="in">
+        <div class="links"><a href="https://github.com/elipinals12/NUcsWorkSamples/tree/main/image-processor" target="_blank" rel="noopener">Source code</a><span class="meta">Team of 2. Object-oriented design. Java, Swing, JUnit</span></div>
+        <p>It loads, edits and saves images, with our own code behind every filter: blur, sharpen, sepia, greyscale, brightness, flips and single-channel views. The GUI adds a color histogram and a sidebar of every version you’ve made.</p>
+        <div class="duo">
+          <figure><button class="shot"><img src="assets/img-manhattan-blur.webp" width="800" height="320" loading="lazy" alt="Manhattan skyline, blurred by the program"></button><figcaption>Blur</figcaption></figure>
+          <figure><button class="shot"><img src="assets/img-manhattan-sharp.webp" width="800" height="320" loading="lazy" alt="Manhattan skyline, sharpened by the program"></button><figcaption>Sharpen</figcaption></figure>
+        </div>
+        <h4>Design</h4>
+        <p>The point of the project was architecture that survives new requirements. It was built over three assignments, each adding features to the last: basic commands, then filters and new file formats, then a GUI. Model, view and controller are separate, and every edit is its own command object that takes an image and returns a new one.</p>
+        <p>Blur and sharpen share one class that slides a grid of weights across the image. Sepia and greyscale share another that multiplies each pixel’s color by a matrix. A new filter in either family mostly needs new numbers.</p>
+        <figure>
+          <button class="shot"><img src="assets/img-uml.webp" width="1600" height="1062" loading="lazy" alt="UML class diagram of the image processor"></button>
+          <figcaption>Class diagram. Mock versions of the model and views let the controller be tested alone.</figcaption>
+        </figure>
+      </div></div>
+    </details>
+
+    <details id="coursework">
+      <summary>
+        <div><h3>Systems and security coursework</h3>
+        <p class="lede">A Unix shell in C, a passphrase generator, and hands-on security labs.</p></div>
+        <span class="more"></span>
+      </summary>
+      <div class="body"><div class="in">
+        <h4 style="margin-top:0">Unix shell in C</h4>
+        <p>A small shell built directly on Linux system calls. It splits input into tokens, forks a process for each command, and rewires file descriptors to support pipes and input or output redirection. It also runs scripts, chains commands with semicolons and can repeat the previous line. <a href="https://github.com/elipinals12/NUcsWorkSamples/tree/main/p1%20shell" target="_blank" rel="noopener">Source code</a></p>
+        <h4>Security labs</h4>
+        <p>Command-line challenges, public-key encryption, password cracking, and limiting which files a server can reach. It includes a passphrase generator in the style of the xkcd comic, where a few random words make a password that is long but memorable. <a href="https://github.com/elipinals12/cy2550" target="_blank" rel="noopener">Source code</a></p>
+        <h4>JSON directory tool</h4>
+        <p>A Python command-line program that reads a directory tree as JSON, answers path queries and updates sizes. <a href="https://github.com/elipinals12/CS4500-Projects" target="_blank" rel="noopener">Source code</a></p>
+      </div></div>
+    </details>
+  </div>
+</section>
+
+<section aria-labelledby="personal">
+  <h2 id="personal">Personal projects</h2>
+  <div class="list">
+
+    <details id="aid">
+      <summary>
+        <div><h3>AId, a private AI computer helper</h3>
+        <p class="lede">A voice assistant for people who find computers hard. The AI runs entirely on their own machine.</p></div>
+        <span class="more"></span>
+      </summary>
+      <div class="body"><div class="in">
+        <div class="links"><a href="https://atlib.boo/tools/aid/" target="_blank" rel="noopener">Try it</a><a href="https://github.com/elipinals12/AId" target="_blank" rel="noopener">Source code</a><span class="meta">Solo. Python, llama.cpp, Whisper, Qwen2.5-VL</span></div>
+        <p>AId is made for immigrants, torture survivors and older adults who need help with a computer and may not be comfortable typing, reading English, or sharing personal details with a company. It listens, looks at the screen when needed, answers out loud, and can type or run commands after asking. Questions, voice and screenshots stay on the computer. Only web search words go online, and that can be switched off.</p>
+        <h4>An assembly line instead of one prompt</h4>
+        <p>Models small enough for an ordinary laptop get confused when one answer has to decide, search, read and explain all at once. So AId splits each question into steps. It is the same model each time, with a different short rule list, and it only sees what that step needs. Where the app reads the output, the format is enforced while the model writes.</p>
+        <figure class="panel">
+          <div class="flow">
+            <div><b>Router</b><span>Turns the question into one clear task</span></div>
+            <div><b>One helper</b><span>Web search, screen reading, typing, commands or code</span></div>
+            <div><b>Talker</b><span>Writes a short, kind, plain answer</span></div>
+            <div><b>Checker</b><span>Approves it, or fixes unsupported claims</span></div>
+          </div>
+          <figcaption>Each step’s rules are cached, so switching roles only costs the few new words.</figcaption>
+        </figure>
+        <h4>Fits the computer it lands on</h4>
+        <p>AId checks memory and picks the largest model that leaves room for everything else. It starts with whatever is already downloaded and upgrades itself in the background.</p>
+        <figure class="panel scroll">
+          <table>
+            <tr><th>Size</th><th>Model</th><th>Memory needed</th></tr>
+            <tr><td>Small</td><td>Qwen2.5-VL 3B</td><td>5 GB</td></tr>
+            <tr><td>Medium</td><td>Qwen2.5-VL 7B</td><td>8 GB</td></tr>
+            <tr><td>Large</td><td>Qwen2.5-VL 32B</td><td>25 GB</td></tr>
+            <tr><td>Huge</td><td>Qwen2.5-VL 72B</td><td>55 GB</td></tr>
+          </table>
+        </figure>
+        <h4>Works in about 200 languages</h4>
+        <p>It understands speech in 99 languages and detects which one automatically. The model answers 16 languages directly. For the rest, an offline translation model converts to English and back.</p>
+        <h4>Shipped like real software</h4>
+        <p>GitHub Actions builds Windows, Mac and Linux versions from one tag and runs a self-test on every build. Installed copies update themselves.</p>
+      </div></div>
+    </details>
+
+    <details id="atlib">
+      <summary>
+        <div><h3>atlib</h3>
+        <p class="lede">My site since 2019: original games, everyday tools and generative art. Open source.</p></div>
+        <span class="more"></span>
+      </summary>
+      <div class="body"><div class="in">
+        <div class="links"><a href="https://atlib.boo" target="_blank" rel="noopener">Visit atlib.boo</a><a href="https://github.com/elipinals12/elipinals12.github.io" target="_blank" rel="noopener">Source code</a><span class="meta">Solo. JavaScript, HTML/CSS, p5.js, WebGL</span></div>
+        <p>atlib is where I try things out. It holds more than 20,000 handwritten lines going back to high school, plus newer work built with AI assistance. There is no framework or build step, so every project is a folder you can open and read.</p>
+        <div class="duo">
+          <figure><button class="shot"><img src="assets/atlib-fractal.webp" width="900" height="563" loading="lazy" alt="Colorful symmetric fractal of nested hexagons"></button><figcaption>Interactive fractal</figcaption></figure>
+          <figure><button class="shot"><img src="assets/atlib-klotski.webp" width="900" height="563" loading="lazy" alt="Klotski sliding block puzzle with faces on the blocks"></button><figcaption>Klotski, a sliding block puzzle</figcaption></figure>
+          <figure><button class="shot"><img src="assets/atlib-maze.webp" width="900" height="563" loading="lazy" alt="Maze being generated in pink and purple"></button><figcaption>Maze race, generated live</figcaption></figure>
+          <figure><button class="shot"><img src="assets/atlib-eatdots.webp" width="900" height="563" loading="lazy" alt="Eat Dots game with colored circles on a dark background"></button><figcaption>Eat Dots</figcaption></figure>
+        </div>
+        <h4>The open source tools</h4>
+        <p>The tools section is the practical side: text to speech and speech to text that run in the browser, a shared expense ledger, QR codes, counters and clocks. All of the code is public.</p>
+        <h4>How it runs for free</h4>
+        <p>The site is static files on GitHub Pages. Where a project needs a database, such as game leaderboards or the expense ledger, a small Google Apps Script turns a spreadsheet into an API.</p>
+        <figure class="panel">
+          <h5>Eight years of commits</h5>
+          <div data-chart="commits"></div>
+          <figcaption>Commits to the site’s repository per year.</figcaption>
+        </figure>
+      </div></div>
+    </details>
+
+    <details id="workout">
+      <summary>
+        <div><h3>Workout tracker</h3>
+        <p class="lede">A strength app that starts anyone at the beginning and levels them up toward legendary skills.</p></div>
+        <span class="more"></span>
+      </summary>
+      <div class="body"><div class="in">
+        <div class="links"><a href="https://atlib.boo/tools/workout/" target="_blank" rel="noopener">Open the app</a><a href="https://github.com/elipinals12/elipinals12.github.io/tree/master/tools/workout" target="_blank" rel="noopener">Source code</a><span class="meta">Solo. JavaScript, Google Apps Script</span></div>
+        <p>Every exercise is a ladder. You might start with wall push-ups and climb, one small step at a time, to a one-arm push-up. Hit every set of today’s goal and that exercise levels up. The app picks the workout, times sets and rest, and shows what you trained on a body map.</p>
+        <div class="duo">
+          <figure><button class="shot"><img src="assets/workout-0.webp" width="900" height="947" loading="lazy" alt="Today screen with the day's exercises and a highlighted body map"></button><figcaption>Today’s workout</figcaption></figure>
+          <figure><button class="shot"><img src="assets/workout-library.webp" width="900" height="947" loading="lazy" alt="Library screen listing exercise ladders"></button><figcaption>The exercise library</figcaption></figure>
+        </div>
+        <h4>Never losing progress</h4>
+        <p>Gyms have bad signal and people close tabs. Every write goes into a queue saved on the device and is sent in order once there’s a connection. A phone that wakes up with old data reloads before it is allowed to save, so it can’t overwrite newer progress. If saved levels are ever lost, the app rebuilds them from the workout log.</p>
+        <p>Progress is stored by exercise name and target, not by position. That lets me reorder or add exercises without moving anyone’s place.</p>
+        <figure class="panel">
+          <h5>681 levels to climb</h5>
+          <div data-chart="ladders"></div>
+          <figcaption>Levels by category, across 46 ladders and 249 distinct moves.</figcaption>
+        </figure>
+      </div></div>
+    </details>
+
+    <details id="consensus">
+      <summary>
+        <div><h3>Swarm Consensus</h3>
+        <p class="lede">Claude, GPT, Gemini and Grok correct each other until they all agree on one answer.</p></div>
+        <span class="more"></span>
+      </summary>
+      <div class="body"><div class="in">
+        <p class="meta" style="margin-top:0">Solo. Node.js, Express, Anthropic and OpenAI SDKs</p>
+        <p>One model’s answer can be confidently wrong. This tool asks several models the same question independently, then makes them reconcile their answers into one text they all accept. There is no judge and no vote.</p>
+        <figure class="panel">
+          <div class="flow">
+            <div><b>Answer</b><span>Every model answers alone, unaware of the others</span></div>
+            <div><b>Pass it on</b><span>One answer circulates from model to model</span></div>
+            <div><b>Agree or fix</b><span>Each repeats it word for word, or replaces it and says why</span></div>
+            <div><b>Finish</b><span>Done after one full lap with no changes</span></div>
+          </div>
+        </figure>
+        <h4>Why it settles</h4>
+        <p>Fixing a real error is easy to justify, while nitpicking a good answer is ruled out by the instructions. So the answer tends to improve as it travels, until nobody has anything to correct.</p>
+        <p>Agreement is a plain text comparison, not another model’s opinion, which makes it cheap and unambiguous. If the models can’t settle within four laps, the tool says so and shows where they kept disagreeing. Each step streams to the browser as it happens.</p>
+      </div></div>
+    </details>
+
+    <details id="scripts">
+      <summary>
+        <div><h3>Scripts and automation</h3>
+        <p class="lede">Ten years of small tools that run my own computers. Open source.</p></div>
+        <span class="more"></span>
+      </summary>
+      <div class="body"><div class="in">
+        <div class="links"><a href="https://github.com/elipinals12/miscScripts" target="_blank" rel="noopener">Source code</a><span class="meta">Solo. Python, Bash, Batch, LaTeX, PyQt</span></div>
+        <p>My first project was a seventh-grade prank that installed itself from a USB stick and played Rick Astley at full volume. I’ve been automating things ever since.</p>
+        <dl class="two">
+          <dt>Resume generator</dt><dd>Keeps my whole history in one YAML file and builds a targeted LaTeX resume by filtering on tags.</dd>
+          <dt>Drive backup</dt><dd>A Linux service that backs up to Google Drive on a schedule, waits for the network, retries, and never overlaps itself.</dd>
+          <dt>Space wallpaper</dt><dd>Sets the desktop to NASA’s picture of the day and explains it from a tray icon. One command installs it.</dd>
+          <dt>Local LLM chat</dt><dd>A desktop chat app for local models that picks one to fit the available memory.</dd>
+          <dt>USB security demos</dt><dd>Digispark boards that act as keyboards, showing what an unlocked computer will accept from a USB port.</dd>
+        </dl>
+      </div></div>
+    </details>
+  </div>
+</section>
+
+<section aria-labelledby="edu">
+  <h2 id="edu">Education and skills</h2>
+  <div class="list">
+    <div class="item">
+      <div class="top"><h3>B.S. in Computer Science, AI concentration</h3><span class="date">Sep 2021 - Dec 2025</span></div>
+      <div class="org">Northeastern University, Dean’s Scholarship</div>
+      <p>Contributed to an electric VTOL aircraft with Aero Northeastern: chip firmware, motor diagnostics and carbon fiber casting.</p>
+    </div>
+    <div class="item">
+      <dl class="two" style="margin:0">
+        <dt>Languages</dt><dd>Python, JavaScript, Java, SQL, HTML/CSS, C/C++, Bash</dd>
+        <dt>AI</dt><dd>PyTorch, NumPy, RAG, LLM APIs, Ollama, model evaluation</dd>
+        <dt>Tools</dt><dd>Git, REST APIs, MySQL, OpenShift, LDAP, Linux</dd>
+        <dt>Hardware</dt><dd>Arduino, CAD, 3D printing, soldering</dd>
+      </dl>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <a href="mailto:elipinals12@gmail.com">elipinals12@gmail.com</a>
+  <a href="tel:+17344782927">734-478-2927</a>
+  <a href="https://linkedin.com/in/elipinals" target="_blank" rel="noopener">LinkedIn</a>
+  <a href="https://github.com/elipinals12" target="_blank" rel="noopener">GitHub</a>
+  <a href="Eli%20Pinals%20Resume.pdf" target="_blank" rel="noopener">Resume (PDF)</a>
+</footer>
+</div>
+
+<dialog aria-label="Enlarged figure"></dialog>
+<div id="tip" role="presentation"></div>
+<script src="script.js"></script>
+</body>
+</html>

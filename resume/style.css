@@ -27,9 +27,9 @@ header { padding: 88px 0 40px; animation: rise .7s var(--ease) both; }
 .who img { width: 104px; height: 104px; border-radius: 50%; flex: none; }
 h1 { font-size: clamp(46px, 8vw, 84px); line-height: 1; letter-spacing: -.025em; }
 .role { color: var(--dim); margin-top: 10px; font-size: 18px; }
-.now { display: flex; align-items: center; gap: 10px; margin-top: 32px; font-size: 19px; font-weight: 500; }
-.now::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--ok); }
-.contact { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 26px; margin-top: 22px; }
+.now { display: inline-flex; align-items: center; gap: 8px; margin-left: 14px; font-size: 15px; white-space: nowrap; }
+.now::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+.contact { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 26px; margin-top: 32px; }
 .btn {
   display: inline-block; padding: 9px 20px; border-radius: 8px; background: var(--text); color: var(--bg);
   font-weight: 600; text-decoration: none; transition: background .2s;
@@ -165,6 +165,8 @@ footer { padding: 40px 0 72px; border-top: 1px solid var(--line); display: flex;
   .wrap { padding: 0 20px; }
   header { padding: 48px 0 28px; }
   .who { gap: 18px; }
+  .role { font-size: 16px; line-height: 1.5; }
+  .now { margin-left: 0; }
   .who img { width: 76px; height: 76px; }
   .top { flex-direction: column; gap: 0; }
   summary { grid-template-columns: minmax(0, 1fr); }

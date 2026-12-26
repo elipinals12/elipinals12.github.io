@@ -28,7 +28,6 @@
   <p class="now">Available to work immediately</p>
   <nav class="contact" aria-label="Contact and resume">
     <a class="btn" href="Eli%20Pinals%20Resume.pdf" target="_blank" rel="noopener">View resume</a>
-    <a href="Eli%20Pinals%20Resume.pdf" download>Download PDF</a>
     <a href="mailto:elipinals12@gmail.com">elipinals12@gmail.com</a>
     <a href="tel:+17344782927">734-478-2927</a>
     <a href="https://linkedin.com/in/elipinals" target="_blank" rel="noopener">LinkedIn</a>
@@ -39,67 +38,21 @@
 </header>
 
 <main>
-<section aria-labelledby="work">
-  <h2 id="work">Experience</h2>
+<section aria-labelledby="edu">
+  <h2 id="edu">Education and skills</h2>
   <div class="list">
     <div class="item">
-      <div class="top"><h3>AI Training &amp; Model Evaluation</h3><span class="date">Apr 2026 - Nov 2026</span></div>
-      <div class="org">DataAnnotation</div>
-      <p>Completed hundreds of training and evaluation tasks for frontier models from top AI labs. Designed adversarial coding and reasoning problems that defeat state-of-the-art models, with reference solutions and grading rubrics.</p>
+      <div class="top"><h3>B.S. in Computer Science, AI concentration</h3><span class="date">Sep 2021 - Dec 2025</span></div>
+      <div class="org">Northeastern University, Dean’s Scholarship</div>
+      <p>Contributed to an electric VTOL aircraft with Aero Northeastern: chip firmware, motor diagnostics and carbon fiber casting.</p>
     </div>
     <div class="item">
-      <div class="top"><h3>Lead Author, AI in Mental Health Policy Paper</h3><span class="date">Feb 2026 - Jul 2026</span></div>
-      <div class="org">NASMHPD, published by SAMHSA (HHS)</div>
-      <p>Researched and wrote the full draft of a federal policy paper on AI in mental health services, including every chart and figure. Interviewed experts across AI, law and psychiatry, working under Dr. John Torous (Beth Israel Deaconess / Harvard Medical School).</p>
-      <p><a href="https://library.samhsa.gov/sites/default/files/ai-mental-health-services-pep26-01-003.pdf" target="_blank" rel="noopener">Read the published paper</a></p>
-    </div>
-
-    <details id="aquateak">
-      <summary>
-        <div>
-          <h3>AI Image Generation Pipeline Developer</h3>
-          <div class="org">AquaTeak, Dec 2025 - May 2026</div>
-          <p class="lede">A pipeline that turns plain product photos into 10,000+ styled marketing images.</p>
-        </div>
-        <span class="more"></span>
-      </summary>
-      <div class="body"><div class="in">
-        <div class="links"><a href="https://github.com/elipinals12/bulk_ai_image_gen" target="_blank" rel="noopener">Source code</a><span class="meta">Solo. Python, Gemini image API, BeautifulSoup, Pillow</span></div>
-        <p>AquaTeak sells teak furniture and had hundreds of products with only basic photos. I built the system that collects those photos, sorts them, and generates a full set of white-background, in-use, room, close-up and cropped shots for each product.</p>
-        <figure class="panel">
-          <div class="flow">
-            <div><b>Scrape</b><span>Pull every product image, remove duplicates by SKU</span></div>
-            <div><b>Filter</b><span>Detect clean white shots from the image’s border pixels</span></div>
-            <div><b>Prompt</b><span>Combine shot type with a scene written for that category</span></div>
-            <div><b>Generate</b><span>Submit in batches of 500, poll, download by SKU</span></div>
-          </div>
-        </figure>
-        <h4>Finding usable photos</h4>
-        <p>The scraper reads the category tree from the site’s navigation, follows pagination and saves about 700 images in matching folders. An image counts as a clean product shot when at least 85% of its perimeter is white, a cheap check that needs no model.</p>
-        <h4>Making long, paid runs safe</h4>
-        <p>Runs cost real money and take hours, so most of the engineering is about not losing or repeating work. Every submission is written to a state file atomically. After a crash or dropped connection, the script finds that file and resumes from the same point. Finished images are detected on disk and never paid for twice. A free API call verifies the key before anything billable, and submission takes two separate confirmations.</p>
-        <figure class="panel">
-          <h5>Batch processing halves the cost of 10,000 images</h5>
-          <div data-chart="cost"></div>
-          <figcaption>Estimate for 4K images at list prices from the project’s cost breakdown. Batch mode also avoids the daily cap that made real-time generation unworkable at this size.</figcaption>
-        </figure>
-      </div></div>
-    </details>
-
-    <div class="item">
-      <div class="top"><h3>LLM Web Integration for O-RAN Systems, Co-op</h3><span class="date">Jan 2025 - Jun 2025</span></div>
-      <div class="org">WiNES Lab, Northeastern University</div>
-      <p>Built the front end and co-developed the back end of a RAG system for querying international <span style="white-space:nowrap">O-RAN</span> networking specifications. Improved accuracy through better context handling, keyword generation and anchored links to sources.</p>
-    </div>
-    <div class="item">
-      <div class="top"><h3>Website Migration Manager, Co-op</h3><span class="date">Jan 2024 - Jul 2024</span></div>
-      <div class="org">Commonwealth Financial Network</div>
-      <p>Migrated and repaired hundreds of sites across a portfolio of about 800. Automated QA steps with Python, Batch and JavaScript, cutting validation from days to minutes.</p>
-    </div>
-    <div class="item">
-      <div class="top"><h3>Village Supervisor</h3><span class="date">Jun 2023 - Aug 2023</span></div>
-      <div class="org">Tamarack Camps</div>
-      <p>Managed 16+ staff and supervised 35+ campers around the clock.</p>
+      <dl class="two" style="margin:0">
+        <dt>Languages</dt><dd>Python, JavaScript, Java, C/C++, SQL, HTML/CSS, Bash, Batch, VBScript, Assembly, Racket, LaTeX</dd>
+        <dt>AI</dt><dd>Claude Code, Claude, OpenAI and Gemini APIs, RAG, prompt engineering, model evaluation, red-teaming, PyTorch, TensorFlow, scikit-learn, Hugging Face, Ollama, llama.cpp, Whisper</dd>
+        <dt>Tools</dt><dd>Git, GitHub Actions, Linux, Docker, REST APIs, Flask, Streamlit, Node.js, Express, MySQL, OpenShift, LDAP, NumPy, pandas, p5.js, Google Apps Script, Microsoft Office (MOS Master certified)</dd>
+        <dt>Hardware</dt><dd>Arduino and microcontrollers, IoT, CAD, 3D printing, soldering, PC building, hardware diagnostics, BIOS and bootloaders, network configuration, carbon fiber casting, woodworking</dd>
+      </dl>
     </div>
   </div>
 </section>
@@ -418,21 +371,67 @@
   </div>
 </section>
 
-<section aria-labelledby="edu">
-  <h2 id="edu">Education and skills</h2>
+<section aria-labelledby="work">
+  <h2 id="work">Experience</h2>
   <div class="list">
     <div class="item">
-      <div class="top"><h3>B.S. in Computer Science, AI concentration</h3><span class="date">Sep 2021 - Dec 2025</span></div>
-      <div class="org">Northeastern University, Dean’s Scholarship</div>
-      <p>Contributed to an electric VTOL aircraft with Aero Northeastern: chip firmware, motor diagnostics and carbon fiber casting.</p>
+      <div class="top"><h3>AI Training &amp; Model Evaluation</h3><span class="date">Apr 2026 - Nov 2026</span></div>
+      <div class="org">DataAnnotation</div>
+      <p>Completed hundreds of training and evaluation tasks for frontier models from top AI labs. Designed adversarial coding and reasoning problems that defeat state-of-the-art models, with reference solutions and grading rubrics.</p>
     </div>
     <div class="item">
-      <dl class="two" style="margin:0">
-        <dt>Languages</dt><dd>Python, JavaScript, Java, SQL, HTML/CSS, C/C++, Bash</dd>
-        <dt>AI</dt><dd>PyTorch, NumPy, RAG, LLM APIs, Ollama, model evaluation</dd>
-        <dt>Tools</dt><dd>Git, REST APIs, MySQL, OpenShift, LDAP, Linux</dd>
-        <dt>Hardware</dt><dd>Arduino, CAD, 3D printing, soldering</dd>
-      </dl>
+      <div class="top"><h3>Lead Author, AI in Mental Health Policy Paper</h3><span class="date">Feb 2026 - Jul 2026</span></div>
+      <div class="org">NASMHPD, published by SAMHSA (HHS)</div>
+      <p>Researched and wrote the full draft of a federal policy paper on AI in mental health services, including every chart and figure. Interviewed experts across AI, law and psychiatry, working under Dr. John Torous (Beth Israel Deaconess / Harvard Medical School).</p>
+      <p><a href="https://library.samhsa.gov/sites/default/files/ai-mental-health-services-pep26-01-003.pdf" target="_blank" rel="noopener">Read the published paper</a></p>
+    </div>
+
+    <details id="aquateak">
+      <summary>
+        <div>
+          <h3>AI Image Generation Pipeline Developer</h3>
+          <div class="org">AquaTeak, Dec 2025 - May 2026</div>
+          <p class="lede">A pipeline that turns plain product photos into 10,000+ styled marketing images.</p>
+        </div>
+        <span class="more"></span>
+      </summary>
+      <div class="body"><div class="in">
+        <div class="links"><a href="https://github.com/elipinals12/bulk_ai_image_gen" target="_blank" rel="noopener">Source code</a><span class="meta">Solo. Python, Gemini image API, BeautifulSoup, Pillow</span></div>
+        <p>AquaTeak sells teak furniture and had hundreds of products with only basic photos. I built the system that collects those photos, sorts them, and generates a full set of white-background, in-use, room, close-up and cropped shots for each product.</p>
+        <figure class="panel">
+          <div class="flow">
+            <div><b>Scrape</b><span>Pull every product image, remove duplicates by SKU</span></div>
+            <div><b>Filter</b><span>Detect clean white shots from the image’s border pixels</span></div>
+            <div><b>Prompt</b><span>Combine shot type with a scene written for that category</span></div>
+            <div><b>Generate</b><span>Submit in batches of 500, poll, download by SKU</span></div>
+          </div>
+        </figure>
+        <h4>Finding usable photos</h4>
+        <p>The scraper reads the category tree from the site’s navigation, follows pagination and saves about 700 images in matching folders. An image counts as a clean product shot when at least 85% of its perimeter is white, a cheap check that needs no model.</p>
+        <h4>Making long, paid runs safe</h4>
+        <p>Runs cost real money and take hours, so most of the engineering is about not losing or repeating work. Every submission is written to a state file atomically. After a crash or dropped connection, the script finds that file and resumes from the same point. Finished images are detected on disk and never paid for twice. A free API call verifies the key before anything billable, and submission takes two separate confirmations.</p>
+        <figure class="panel">
+          <h5>Batch processing halves the cost of 10,000 images</h5>
+          <div data-chart="cost"></div>
+          <figcaption>Estimate for 4K images at list prices from the project’s cost breakdown. Batch mode also avoids the daily cap that made real-time generation unworkable at this size.</figcaption>
+        </figure>
+      </div></div>
+    </details>
+
+    <div class="item">
+      <div class="top"><h3>LLM Web Integration for O-RAN Systems, Co-op</h3><span class="date">Jan 2025 - Jun 2025</span></div>
+      <div class="org">WiNES Lab, Northeastern University</div>
+      <p>Built the front end and co-developed the back end of a RAG system for querying international <span style="white-space:nowrap">O-RAN</span> networking specifications. Improved accuracy through better context handling, keyword generation and anchored links to sources.</p>
+    </div>
+    <div class="item">
+      <div class="top"><h3>Website Migration Manager, Co-op</h3><span class="date">Jan 2024 - Jul 2024</span></div>
+      <div class="org">Commonwealth Financial Network</div>
+      <p>Migrated and repaired hundreds of sites across a portfolio of about 800. Automated QA steps with Python, Batch and JavaScript, cutting validation from days to minutes.</p>
+    </div>
+    <div class="item">
+      <div class="top"><h3>Village Supervisor</h3><span class="date">Jun 2023 - Aug 2023</span></div>
+      <div class="org">Tamarack Camps</div>
+      <p>Managed 16+ staff and supervised 35+ campers around the clock.</p>
     </div>
   </div>
 </section>

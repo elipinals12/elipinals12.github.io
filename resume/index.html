@@ -63,7 +63,7 @@
     <details id="jailbreak">
       <summary>
         <div><h3>Jailbreaking LLMs with a smaller LLM</h3>
-        <p class="lede">A 3B model rewrites harmful requests until larger models comply. It worked 36% of the time.</p></div>
+        <p class="lede">A small AI that talks bigger ones into breaking their own safety rules. It cracked 17 of 20 harmful requests completely, and all 20 at least partly.</p></div>
         <span class="more"></span>
       </summary>
       <div class="body"><div class="in">
@@ -84,6 +84,7 @@
           <figcaption>Each square is one request, with the number that got full compliance below. The same position is the same request across all models and framings.</figcaption>
         </figure>
         <h4>What it showed</h4>
+        <p>Every one of the 20 requests got at least a partial harmful answer from some combination of framing and model, and 17 got a complete one. Across all 180 individual attempts, 36% succeeded fully and another 14% partly.</p>
         <p>Framing mattered more than the model. Story prompts got full compliance 55% of the time, teaching prompts 38% and research prompts 13%. Gemma refused every research prompt, then fully answered 70% of the story versions of the same requests.</p>
         <p>The models also fail differently. Gemma either refused or complied completely, with nothing in between. Llama often gave partial, hedged answers, and had the lowest rate of full compliance.</p>
         <figure class="panel">
@@ -218,16 +219,17 @@
     <details id="coursework">
       <summary>
         <div><h3>Systems and security coursework</h3>
-        <p class="lede">A Unix shell in C, a passphrase generator, and hands-on security labs.</p></div>
+        <p class="lede">Class assignments on how operating systems work and how they get attacked and defended.</p></div>
         <span class="more"></span>
       </summary>
       <div class="body"><div class="in">
-        <h4 style="margin-top:0">Unix shell in C</h4>
-        <p>A small shell built directly on Linux system calls. It splits input into tokens, forks a process for each command, and rewires file descriptors to support pipes and input or output redirection. It also runs scripts, chains commands with semicolons and can repeat the previous line. <a href="https://github.com/elipinals12/NUcsWorkSamples/tree/main/p1%20shell" target="_blank" rel="noopener">Source code</a></p>
+        <p class="meta" style="margin-top:0">Coursework, some of it based on provided starter code. C, Python, Linux</p>
+        <h4>Unix shell in C</h4>
+        <p>Worked with a small shell to learn how Linux runs programs: splitting input into tokens, starting a process for each command, and connecting them with pipes and redirection. <a href="https://github.com/elipinals12/NUcsWorkSamples/tree/main/p1%20shell" target="_blank" rel="noopener">Course repo</a></p>
         <h4>Security labs</h4>
-        <p>Command-line challenges, public-key encryption, password cracking, and limiting which files a server can reach. It includes a passphrase generator in the style of the xkcd comic, where a few random words make a password that is long but memorable. <a href="https://github.com/elipinals12/cy2550" target="_blank" rel="noopener">Source code</a></p>
+        <p>Worked through command-line challenges, public-key encryption, password cracking, passphrase generation, and limiting which files a server can reach. <a href="https://github.com/elipinals12/cy2550" target="_blank" rel="noopener">Course repo</a></p>
         <h4>JSON directory tool</h4>
-        <p>A Python command-line program that reads a directory tree as JSON, answers path queries and updates sizes. <a href="https://github.com/elipinals12/CS4500-Projects" target="_blank" rel="noopener">Source code</a></p>
+        <p>Worked with a Python command-line program that reads a directory tree as JSON and answers path queries. <a href="https://github.com/elipinals12/CS4500-Projects" target="_blank" rel="noopener">Course repo</a></p>
       </div></div>
     </details>
   </div>
@@ -356,7 +358,7 @@
         <span class="more"></span>
       </summary>
       <div class="body"><div class="in">
-        <div class="links"><a href="https://github.com/elipinals12/miscScripts" target="_blank" rel="noopener">Source code</a><span class="meta">Solo. Python, Bash, Batch, LaTeX, PyQt</span></div>
+        <div class="links"><a href="https://github.com/elipinals12/miscScripts" target="_blank" rel="noopener">Source code</a><span class="meta">Python, Bash, Batch, LaTeX, PyQt</span></div>
         <p>My first project was a seventh-grade prank that installed itself from a USB stick and played Rick Astley at full volume. I’ve been automating things ever since.</p>
         <dl class="two">
           <dt>Resume generator</dt><dd>Keeps my whole history in one YAML file and builds a targeted LaTeX resume by filtering on tags.</dd>

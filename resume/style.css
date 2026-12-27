@@ -80,8 +80,8 @@ h3 { font-size: 20px; font-weight: 600; line-height: 1.35; }
 /* expandable projects */
 summary .lede { color: var(--dim); transition: color .2s; }
 summary:hover .lede { color: var(--text); }
-.pm.sm { width: 32px; height: 32px; }
-.pm.sm::before, .pm.sm::after { left: 10px; top: 14.25px; width: 10px; }
+.pm.sm { width: 29px; height: 29px; }
+.pm.sm::before, .pm.sm::after { left: 9px; top: 12.75px; width: 9px; }
 .body { overflow: hidden; overflow: clip; overflow-clip-margin: 8px; }
 .in { padding: 4px 0 44px; }
 .in > p { max-width: 68ch; margin-top: 16px; }

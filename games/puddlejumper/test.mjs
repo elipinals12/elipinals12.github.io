@@ -1,0 +1,43 @@
+// an autopilot flies every mission, and the plane's key speeds are checked. run: node test.mjs
+import * as F from './js/fdm.js';
+import * as M from './js/missions.js';
+import { SKILLS, BANK } from './js/skills.js';
+let bad=0;const check=(ok,t)=>{if(!ok){bad++;console.log('FAIL',t)}};
+const {clamp}=F, R=F.D2R;
+// envelope facts
+{ let vs={};for(const fl of [0,3]){const s=F.newState({y:900,V:45,thr:0,flaps:fl});let k;for(let i=0;i<120*60&&!s.stalled;i++){const t=F.tele(s);F.step(s,{pitch:clamp((-t.fpm)/300+.0,-1,1),roll:0},1/120);k=F.tele(s).kt}vs[fl]=k.toFixed(1)}console.log('stall kt',vs);check(Math.abs(vs[0]-50)<2&&vs[3]<vs[0],'stall speed')
+ let best=[];for(let kt=50;kt<=90;kt+=4){const V=kt/F.KT,q=.5*1.225*V*V*F.P.S,CL=F.P.m*9.81/q,cd=F.P.CD0+.012+F.P.k*CL*CL;best.push(kt+':'+(CL/cd).toFixed(1))}console.log('glide',best.join(' '))
+ best=[];for(let kt=55;kt<=95;kt+=5){const V=kt/F.KT,q=.5*1.225*V*V*F.P.S,CL=F.P.m*9.81/q,D=q*(F.P.CD0+F.P.k*CL*CL);best.push(kt+':'+((Math.min(2300,85000/V)-D)*V/(F.P.m*9.81)*196.85).toFixed(0))}console.log('climb fpm',best.join(' '))}
+// simple human-ish autopilot
+function fly(id,S){const m=M.start(id,S),s=m.s;let c={pitch:0,roll:0},n=0,integ=0;
+ const pitchTo=d=>c.pitch=clamp((d*R-s.th)*8,-1,1), rollTo=d=>c.roll=clamp((d*R-s.phi)*4,-1,1);
+ const vsTo=f=>pitchTo(clamp((s.gam+s.a*Math.cos(s.phi))/R+(f-m.t.fpm)/150,-12,18));
+ const altTo=a=>vsTo(clamp((a-m.t.ft)*6,-700,700));
+ const hdgTo=h=>{let d=((h-m.t.hdg+540)%360)-180;rollTo(clamp(d*1.3,-30,30))};
+ const spd=k=>s.thr=clamp(s.thr+((k-m.t.kt)*.03-((s.V-(s.pv??s.V))*120)*.05)*.02,0,1);
+ while(!m.done&&n<120*900){ if(n%2==0){const g=m.steps[m.i].goal,t=m.t; s.brake=false;
+  if(/rings/.test(g)){const G=m.gates[m.gi];if(G){hdgTo(Math.atan2(G.x-s.x,-(G.z-s.z))/R);altTo(G.y*3.28084);spd(95)}}
+  else if(/ft at/.test(g)){const [,a,k]=g.match(/(\d+) ft at (\d+)/);altTo(+a);spd(+k);rollTo(0)}
+  else if(/all the way up/.test(g)){s.thr=1}
+  else if(/55 knots/.test(g)){s.thr=1;c.roll=clamp(-(s.x*.02+s.psi*3),-1,1);pitchTo(t.kt>55?8:0)}
+  else if(/climb at 74|reach 800|climb to/.test(g)){s.thr=1;hdgTo(0);pitchTo(clamp(s.th/R+(t.kt-74)*.25,2,14))}
+  else if(/45°/.test(g)){const d=/left/.test(g)?-1:1;rollTo(m.v.turn>5.95?0:45*d);altTo(m.v.alt);spd(100)}
+  else if(/idle power/.test(g)){s.thr=0;altTo(m.v.top||3000);rollTo(0)}
+  else if(/until she stalls/.test(g)){c.pitch=.6;rollTo(0)}
+  else if(/fly away/.test(g)){s.thr=1;rollTo(0);t.aoa>10?c.pitch=-1:(t.kt>58?pitchTo(6):pitchTo(-6))}
+  else if(/settle down/.test(g)){altTo(3000);s.thr=.6;rollTo(0)}
+  else if(/66/.test(g)){pitchTo(clamp(s.th/R+(t.kt-66)*.25,-8,8));hdgTo(Math.atan2(-s.x,s.z-330)/R)}
+  else if(/glide to/.test(g)){const d=s.z-400,ang=Math.atan2(s.y,d)/R;hdgTo(d>300?Math.atan2(-s.x,d*.6)/R:0);if(ang>9&&n%240==0)s.flaps=Math.min(3,s.flaps+1);if(s.y<9)vsTo(-60-s.y*30);else pitchTo(clamp(s.th/R+(t.kt-66)*.25,-10,8))}
+  else if(/big|ring south/.test(g)){const north=s.z>5200||m.v.nb;if(north)m.v.nb=1;const tx=m.v.nb?0:2500,tz=m.v.nb?4000:6500;hdgTo(m.v.nb&&s.z>4000?Math.atan2(-s.x*1.5,s.z-4000)/R:Math.atan2(tx-s.x,s.z-tz)/R);if(s.z<3900)m.v.nb=0;altTo(m.v.nb?700:1000);spd(80)}
+  else if(/ride the lights/.test(g)){s.flaps=2;hdgTo(clamp(-s.x*.12,-25,25));const des=(s.z-330)*Math.tan(3*R);vsTo(clamp(-s.V*Math.sin(3*R)*196.85+(des-s.y)*20,-800,0));spd(65)}
+  else if(/touch softly/.test(g)){s.thr=s.y>8?.15:0;hdgTo(clamp(-s.x*.3,-8,8));vsTo(s.y>8?-350:-60-s.y*28)}
+  else if(/stop/.test(g)){s.brake=true;c.pitch=0;c.roll=0;s.thr=0}
+  }
+  if(m.dead)s.thr=0; s.pv=s.V;F.step(s,c,1/120);M.tickMission(m,1/120);n++}
+ check(m.done&&!m.failed&&M.score(m)>=.6,id+(S?' strict':''));
+ console.log(id,S?'strict':'learn',m.done?'done':'TIMEOUT@'+m.steps[m.i]?.goal,m.failed||'ok',(m.time|0)+'s','score',M.score(m).toFixed(2),m.note,m.slips.map(x=>x.text).join('|'), m.failed?JSON.stringify(s.touch):'')}
+for(const id of Object.keys(M.MISSIONS))for(const S of id=='checkride'?[true]:[false,true])fly(id,S);
+
+check(new Set(BANK.map(q=>q.id)).size===BANK.length,'question ids unique');
+for(const k of SKILLS){check(k.needs.every(n=>SKILLS.some(x=>x.id===n)),k.id+' needs');check(k.id==='checkride'||BANK.filter(q=>q.skill===k.id).length>=4,k.id+' questions')}
+console.log(bad?bad+' failed':'all good');process.exit(bad?1:0);

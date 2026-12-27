@@ -25,13 +25,17 @@ const steep = (dir, S) => ({
   init(m) { m.v.turn = 0; m.v.last = m.s.psi; m.v.alt = m.t.ft; m.v.h0 = m.s.psi; m.v.bad = 0; },
   tick(m, dt) {
     const d = m.s.psi - m.v.last; m.v.last = m.s.psi;
-    const b = m.t.bank * dir, inBank = near(b, 45, S ? 7 : 12);
+    const b = m.t.bank * dir, inBank = near(b, 45, S ? 5 : 12);
     if (b > 20) m.v.turn += d * dir;
     if (m.v.turn > .5 && m.v.turn < 5.7) { m.v.bad += inBank ? 0 : dt; if (m.v.bad > 3) { m.v.bad = 0; m.slip('bank wandered from 45°', 'turns'); } }
     if (!near(m.t.ft, m.v.alt, S ? 100 : 150)) { m.slip('altitude slid off', 'turns'); m.v.alt = m.t.ft; }
     return Math.min(.97, m.v.turn / (Math.PI * 2)) + (m.v.turn > 6.0 && Math.abs(m.t.bank) < 8 ? 1 : 0);
   }
 });
+// power-on version: full power, nose way up, like climbing out too steep
+const powerStall = S => [
+  { say: 'Now the sneaky kind: full power, like climbing out too steep. Raise the nose and keep raising it.', goal: 'full power, pull until she lets go', tick: m => m.s.thr < .85 ? 0 : m.s.stalled ? 1 : Math.min(.9, m.t.aoa / 16) },
+  stallSteps(S)[2]];
 const stallSteps = S => [
   { say: 'Throttle to idle. Hold her level as she slows... keep raising the nose.', goal: 'idle power, hold altitude, let her slow', tick: m => m.s.thr < .1 ? (m.t.kt < 62 ? 1 : (85 - m.t.kt) / 23) : 0 },
   { say: 'Keep pulling. Hear the horn? The wing is running out of angle...', goal: 'pull until she stalls', init: m => m.v.top = m.t.ft,
@@ -79,7 +83,7 @@ export const MISSIONS = {
     level(2000, 95, S ? 8 : 5, S, 'See how high the nose was? Slow = big angle. Speed back up!')] }),
   takeoff: S => ({ s: newState({ ground: true, y: 0, z: 470, V: 0, thr: 0, th: 0 }), eq: 'climb', arrows: false,
     steps: [...takeoffSteps(S), { say: 'Look at you! Keep going.', goal: 'reach 800 ft', tick: m => m.t.ft / 800 }] }),
-  stall: S => ({ s: air(3000, 85, { z: 2000 }), eq: 'aoa', arrows: !S, steps: [...stallSteps(S), { say: 'Again, and lose less height this time.', goal: 'level off, settle down', ...hold(3, t => Math.abs(t.fpm) < 500 && t.kt > 70) }, ...stallSteps(S)] }),
+  stall: S => ({ s: air(3000, 85, { z: 2000 }), eq: 'aoa', arrows: !S, steps: [...stallSteps(S), { say: 'Again, and lose less height this time.', goal: 'level off, settle down', ...hold(3, t => Math.abs(t.fpm) < 500 && t.kt > 70) }, ...powerStall(S)] }),
   turns: S => ({ s: air(2000, 100, { thr: .68 }), eq: 'turn', arrows: !S, steps: [
     { say: 'Tilt her to 45° and hold. Lift is leaning sideways now, so you need extra: ease back, add a touch of power.', ...steep(-1, S) },
     { say: 'Lovely. Other way!', ...steep(1, S) }] }),
@@ -90,6 +94,33 @@ export const MISSIONS = {
         m.note = m.s.touch.on ? 'right on the runway!' : 'safe in a field'; if (S && !m.s.touch.on) m.slip('missed the runway', 'glide'); return 1; } },
     { say: 'Everybody\'s fine. Brakes!', goal: 'stop', tick: m => m.s.V < 1.5 ? 1 : .5 }] }),
   landing: S => ({ s: air(570, 75, { z: 3600, thr: .3, x: S ? 180 : 0 }), eq: 'land', arrows: false, steps: landSteps(S) }),
+  slow: S => ({ s: air(2500, 80, { z: 2500, thr: .45 }), eq: 'aoa', arrows: !S, steps: [
+    { say: 'Slow her to 55, same height. Nose up bit by bit, then power to stop the sink.', goal: '2500 ft at 55 knots', ...hold(S ? 12 : 7, t => near(t.ft, 2500, S ? 100 : 170) && t.kt > 51 && t.kt < (S ? 62 : 66)) },
+    { say: 'Feel how mushy? Now a gentle turn. Too much bank and she quits.', goal: 'turn right to 090 at 55 knots', init: m => m.v.b = 0,
+      tick(m, dt) { if (m.t.kt > 70) { m.v.b += dt; if (m.v.b > 3) { m.v.b = 0; m.slip('sped up', 'slow'); } } if (!near(m.t.ft, 2500, S ? 150 : 250)) { m.v.b += dt; if (m.v.b > 3) { m.v.b = 0; m.slip('height wandered', 'slow'); } }
+        return near(m.t.hdg, 90, 10) && Math.abs(m.t.bank) < 6 ? 1 : Math.min(.95, m.t.hdg / 90); } },
+    { say: 'Good. Power up, nose down, back to normal.', goal: '2500 ft at 90 knots', ...hold(4, t => near(t.ft, 2500, S ? 120 : 200) && near(t.kt, 90, 12)) }] }),
+  goaround: S => ({ s: air(400, 66, { z: 2650, flaps: 3, thr: .42, gam: -.05 }), eq: 'climb', arrows: false, steps: [
+    { say: 'Nice and steady. Looking good...', goal: 'fly the approach', tick: m => m.t.ft < (S ? 60 : 95) ? 1 : (400 - m.t.ft) / 300 },
+    { say: 'COW ON THE RUNWAY! Full power, nose up a bit, go!', goal: 'full power → climb', init: m => { m.v.c = 0; m.events.push(['cow']); },
+      tick(m, dt) { m.v.c += dt; if (m.v.c > (S ? 3 : 5) && m.s.thr < .9 && !m.v.late) { m.v.late = 1; m.slip('waited too long', 'goaround'); } if (m.s.ground) m.slip('touched down', 'goaround'), m.v.c = -99; if (m.s.flaps === 0 && m.t.kt < 65 && !m.v.dump) { m.v.dump = 1; m.slip('dumped the flaps', 'goaround'); } return m.s.thr > .9 && m.t.fpm > 200 ? 1 : .4; } },
+    { say: 'Climbing! Now flaps up, one notch at a time.', goal: 'flaps to 0°, climb to 700 ft', tick(m) { return m.s.flaps > 0 ? .3 : m.t.ft / 700; } }] }),
+  circle: S => { const T = { x: 1300, y: 25, z: 900 }, R = 600; return { s: air(900, 90, { x: T.x - R, z: T.z, thr: .6, wind: [S ? 9 : 6.5, 0] }), eq: 'turn', arrows: false, pole: { ...T, r: R }, steps: [
+    { say: 'Wind from the left. Keep the tree the same distance off your right wing, all the way around.', goal: 'circle the tree, follow the ring', init: m => { m.v.ang = 0; m.v.la = Math.atan2(m.s.x - T.x, -(m.s.z - T.z)); m.v.bad = 0; },
+      tick(m, dt) { const a = Math.atan2(m.s.x - T.x, -(m.s.z - T.z)); let d = a - m.v.la; d = Math.atan2(Math.sin(d), Math.cos(d)); m.v.la = a; m.v.ang += d; const e = Math.hypot(m.s.x - T.x, m.s.z - T.z) - R, tol = S ? 110 : 170;
+        if (Math.abs(e) > tol || !near(m.t.ft, 900, S ? 100 : 170)) { m.v.bad += dt; if (m.v.bad > 5) { m.v.bad = 0; m.slip(Math.abs(e) > tol ? (e > 0 ? 'drifted out' : 'drifted in') : 'height wandered', 'circle'); } } return m.v.ang / 6.2; } }] }; },
+  hood: S => { const att = (m, phi, gam, V) => { m.s.phi = phi * D2R; m.s.gam = gam * D2R; m.s.th = m.s.gam + .03; m.s.V = V; m.events.push(['jolt']); }; return { s: air(3000, 95, { thr: .62 }), eq: null, arrows: false, fog: true, steps: [
+    { say: 'Gone! Nothing but white. Small moves. Wings level, trust the gauges.', goal: 'hold 3000 ft, heading 360', ...hold(S ? 12 : 7, t => near(t.ft, 3000, 200) && Math.cos(t.hdg * D2R) > .966) },
+    { say: 'Gentle turn right to 090. Peek at every gauge, not just one.', goal: 'turn to heading 090', ...hold(3, t => near(t.hdg, 90, S ? 10 : 15) && Math.abs(t.bank) < 8) },
+    { say: 'Climb to 3,300 and stop there.', goal: 'climb to 3300 ft', ...hold(3, t => near(t.ft, 3300, S ? 100 : 160)) },
+    { say: 'I closed my eyes and... oops. We\'re diving! Power back, wings level, THEN ease up.', goal: 'power idle → wings level → ease up', init: m => { att(m, 52, -14, 62); m.v.of = 0; }, tick(m) { if (m.t.kt > 150 && !m.v.of) { m.v.of = 1; m.slip('went too fast', 'hood'); } return Math.abs(m.t.bank) < 10 && m.t.fpm > -400 && m.t.kt < 135 ? 1 : .4; } },
+    { say: 'Now the other way: nose way up, slowing! Full power, nose down, level.', goal: 'full power → nose down → wings level', init: m => att(m, -32, 22, 36), tick: m => Math.abs(m.t.bank) < 10 && Math.abs(m.t.fpm) < 700 && m.t.kt > 65 ? 1 : .4 },
+    { say: 'Best trick of all: turn around, go back where it was clear.', goal: 'turn to heading 270', ...hold(2, t => near(t.hdg, 270, 14) && Math.abs(t.bank) < 10) }] }; },
+  dive: S => ({ s: air(5000, 100, { z: 1500, thr: .65 }), eq: 'turn', arrows: false, steps: [
+    { say: 'Smoke! Power idle, bank 30 to 45, nose down. Stay out of the yellow arc!', goal: 'get to 1500 ft, fast', init: m => { m.v.t = 0; m.v.f = 0; m.v.b = 0; },
+      tick(m, dt) { m.v.t += dt; m.v.f += m.t.kt > 130 ? dt : 0; if (m.v.f > 3) { m.v.f = 0; m.slip('into the yellow arc', 'dive'); } const b = Math.abs(m.t.bank); m.v.b += m.v.t > 6 && m.t.ft > 2000 && (b < 22 || b > 52) ? dt : 0; if (m.v.b > 6) { m.v.b = 0; m.slip('keep 30 to 45° of bank', 'dive'); }
+        if (m.v.t > (S ? 130 : 170) && !m.v.sl) { m.v.sl = 1; m.slip('too slow getting down', 'dive'); } return m.t.ft < 1750 ? 1 : (5000 - m.t.ft) / 3400; } },
+    { say: 'Level off now. Power back up.', goal: 'level at 1500 ft', ...hold(3, t => near(t.ft, 1500, S ? 150 : 250) && Math.abs(t.fpm) < 500 && Math.abs(t.bank) < 12) }] }),
   checkride: () => { const S = true; return { s: newState({ ground: true, y: 0, z: 470, V: 0, thr: 0, th: 0 }), eq: null, arrows: false, steps: [
     ...takeoffSteps(S), { say: 'Take us up to two thousand.', goal: 'climb to 2000 ft', tick: m => m.t.ft / 1950 },
     level(2000, 95, 6, S, 'Level off and settle.'), { say: 'Steep turn to the left, please.', ...steep(-1, S) },
@@ -112,7 +143,7 @@ export function tickMission(m, dt) {
   if (m.done) return;
   m.time += dt; m.t = tele(m.s);
   if (m.s.crashed) { m.done = true; m.failed = m.s.crashed; m.slips.push({ text: 'crash', skill: 'landing' }); return; }
-  if (m.s.stalled && !m.v.st && !['stall'].includes(m.id) && !(m.id === 'checkride' && /stall|fly away/.test(m.steps[m.i].goal))) m.slip('stalled!', 'stall');
+  if (m.s.stalled && !m.v.st && !['stall'].includes(m.id) && !(m.id === 'hood' && /nose down/.test(m.steps[m.i].goal)) && !(m.id === 'checkride' && /stall|fly away/.test(m.steps[m.i].goal))) m.slip('stalled!', 'stall');
   m.v.st = m.s.stalled;
   m.p = m.steps[m.i].tick(m, dt);
   if (m.s.crashed) return;

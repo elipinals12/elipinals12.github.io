@@ -40,7 +40,7 @@ h1 { font-size: clamp(44px, 9vw, 76px); line-height: .95; font-weight: 700; colo
 .fly #thr { display: block; position: fixed; right: 18px; bottom: calc(18px + var(--b)); width: 54px; height: 170px; border-radius: 20px; background: var(--card); overflow: hidden; touch-action: none; cursor: ns-resize; } #thrF { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(#ffb52e, #ffd23f); } #thrT { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; font-weight: 700; font-size: 15px; } .dead #thr { opacity: .55; }
 .fly #tools { display: flex; flex-direction: column; gap: 8px; position: fixed; right: 84px; bottom: calc(18px + var(--b)); } #tools button { background: var(--card); border-radius: 14px; min-height: 44px; padding: 0 14px; font-weight: 600; font-size: 15px; touch-action: none; }
 .touch #stick { display: block; position: fixed; left: 16px; bottom: calc(18px + var(--b)); width: 136px; height: 136px; border-radius: 50%; background: rgba(255,255,255,.45); border: 3px solid #fff; touch-action: none; } #nub { position: absolute; inset: 36px; border-radius: 50%; background: var(--pink); }
-.fly #keys.on { display: block; position: fixed; left: 14px; bottom: calc(150px + var(--b)); width: 150px; background: var(--card); border-radius: 16px; padding: 10px 14px; font-size: 15px; line-height: 1.75; } #keys b { color: var(--blue); }
+.fly #keys.on { display: block; position: fixed; left: 14px; bottom: calc(150px + var(--b)); white-space: pre-line; background: var(--card); border-radius: 16px; padding: 10px 14px; font-size: 15px; line-height: 1.75; } #keys b { color: var(--blue); }
 .mini #choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; position: fixed; left: 12px; right: 12px; bottom: calc(20px + var(--b)); z-index: 7; pointer-events: none; } .bub { pointer-events: auto; background: #fff; border-radius: 24px; min-height: 48px; padding: 8px 20px; font-weight: 600; font-size: 17px; box-shadow: 0 4px 0 #c5d6ee; animation: pop .25s backwards; } .bub:hover { background: #fff3c4; } .bub.go { background: var(--blue); color: #fff; box-shadow: 0 4px 0 #2438b8; font-size: 20px; padding: 8px 32px; }
 
 /* balloons */
@@ -51,5 +51,7 @@ h1 { font-size: clamp(44px, 9vw, 76px); line-height: .95; font-weight: 700; colo
 
 @media (max-width: 1100px) { #eq { top: calc(84px + var(--t)); height: 66px; } #gus { top: calc(160px + var(--t)); } }
 @media (max-width: 640px) { #eq { gap: 4px; padding: 6px 10px; font-size: 14px; max-width: calc(100vw - 16px); } .chip { min-width: 34px; } .chip b { font-size: calc(15px * var(--k, 1)); line-height: 28px; height: 28px; } .chip i { font-size: 12px; } #gus { font-size: 16px; } .touch.fly #panel { bottom: calc(202px + var(--b)); } .node { width: 104px; } .orb { width: 72px; height: 72px; font-size: 33px; } .nodes { gap: 18px 12px; } }
+#eq:not(.on) ~ #gus { top: calc(14px + var(--t)); max-width: min(560px, calc(100vw - 480px)); }
+@media (max-width: 1100px) { #eq:not(.on) ~ #gus { top: calc(84px + var(--t)); max-width: min(560px, calc(100vw - 24px)); } }
 @media (max-height: 480px) { #gus { top: auto; bottom: calc(140px + var(--b)); } .fly #thr { height: 130px; } .touch #stick { width: 116px; height: 116px; } #nub { inset: 30px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } }

@@ -1,7 +1,9 @@
 // an autopilot flies every mission, and the plane's key speeds are checked. run: node test.mjs
 import * as F from './js/fdm.js';
 import * as M from './js/missions.js';
+import fs from 'node:fs';
 import { SKILLS, BANK } from './js/skills.js';
+import { MINIS } from './js/minis.js';
 let bad=0;const check=(ok,t)=>{if(!ok){bad++;console.log('FAIL',t)}};
 const {clamp}=F, R=F.D2R;
 // envelope facts
@@ -16,7 +18,20 @@ function fly(id,S){const m=M.start(id,S),s=m.s;let c={pitch:0,roll:0},n=0,integ=
  const hdgTo=h=>{let d=((h-m.t.hdg+540)%360)-180;rollTo(clamp(d*1.3,-30,30))};
  const spd=k=>s.thr=clamp(s.thr+((k-m.t.kt)*.03-((s.V-(s.pv??s.V))*120)*.05)*.02,0,1);
  while(!m.done&&n<120*900){ if(n%2==0){const g=m.steps[m.i].goal,t=m.t; s.brake=false;
-  if(/rings/.test(g)){const G=m.gates[m.gi];if(G){hdgTo(Math.atan2(G.x-s.x,-(G.z-s.z))/R);altTo(G.y*3.28084);spd(95)}}
+  if(/turn right to 090/.test(g)){let d=90-t.hdg;rollTo(clamp(d*1.3,-14,14));altTo(2500);spd(56)}
+  else if(/fly the approach/.test(g)){vsTo(-330);spd(65);rollTo(0)}
+  else if(/full power → climb/.test(g)){s.thr=1;rollTo(0);pitchTo(clamp(s.th/R+(t.kt-62)*.2,2,12))}
+  else if(/flaps to 0/.test(g)){s.thr=1;pitchTo(clamp(s.th/R+(t.kt-72)*.25,2,12));if(n%360==0&&t.kt>64)s.flaps=Math.max(0,s.flaps-1)}
+  else if(/circle the tree/.test(g)){const dx=s.x-m.pole.x,dz=s.z-m.pole.z,d=Math.hypot(dx,dz),e=d-m.pole.r,vx=s.V*Math.sin(s.psi)+s.wind[0],vz=-s.V*Math.cos(s.psi)+s.wind[1],gs=Math.hypot(vx,vz),trk=Math.atan2(vx,-vz),want=Math.atan2(dx,-dz)+Math.PI/2+clamp(e/250,-.6,.6),er=Math.atan2(Math.sin(want-trk),Math.cos(want-trk));rollTo(clamp(Math.atan(gs*gs/9.81/m.pole.r)/R+er*60,-10,50));altTo(900);spd(90)}
+  else if(/heading 360/.test(g)){hdgTo(0);altTo(3000);spd(95)}
+  else if(/to heading (\d+)/.test(g)){hdgTo(+g.match(/heading (\d+)/)[1]);altTo(/270/.test(g)?t.ft:3000);spd(95)}
+  else if(/climb to 3300/.test(g)){hdgTo(90);altTo(3300);spd(90)}
+  else if(/power idle → wings/.test(g)){s.thr=0;rollTo(0);if(Math.abs(t.bank)<15)pitchTo(4);else c.pitch=0}
+  else if(/nose down → wings level/.test(g)){s.thr=1;rollTo(0);pitchTo(t.kt<70?-3:2)}
+  else if(/1500 ft, fast/.test(g)){s.thr=0;rollTo(38);pitchTo(clamp(s.th/R+(t.kt-120)*.2,-20,5))}
+  else if(/level at 1500/.test(g)){rollTo(0);altTo(1500);spd(95)}
+  else if(/lets go/.test(g)){s.thr=1;c.pitch=.35;rollTo(0)}
+  else if(/rings/.test(g)){const G=m.gates[m.gi];if(G){hdgTo(Math.atan2(G.x-s.x,-(G.z-s.z))/R);altTo(G.y*3.28084);spd(95)}}
   else if(/ft at/.test(g)){const [,a,k]=g.match(/(\d+) ft at (\d+)/);altTo(+a);spd(+k);rollTo(0)}
   else if(/all the way up/.test(g)){s.thr=1}
   else if(/55 knots/.test(g)){s.thr=1;c.roll=clamp(-(s.x*.02+s.psi*3),-1,1);pitchTo(t.kt>55?8:0)}
@@ -40,4 +55,11 @@ for(const id of Object.keys(M.MISSIONS))for(const S of id=='checkride'?[true]:[f
 
 check(new Set(BANK.map(q=>q.id)).size===BANK.length,'question ids unique');
 for(const k of SKILLS){check(k.needs.every(n=>SKILLS.some(x=>x.id===n)),k.id+' needs');check(k.id==='checkride'||BANK.filter(q=>q.skill===k.id).length>=4,k.id+' questions')}
+for(const k of SKILLS)check(k.kind==='fly'?M.MISSIONS[k.id]:MINIS[k.id],k.id+' exists');
+for(const q of BANK)check(q.q&&q.a&&q.why&&q.wrong.length===2&&new Set([q.a,...q.wrong]).size===3,'question shape: '+q.q);
+// every knowledge + risk item in the FAA private pilot test standards (acs.json, FAA-S-ACS-6C, land airplanes) needs a question
+{const A=JSON.parse(fs.readFileSync(new URL('./acs.json',import.meta.url))),K=Object.keys(A),hit=new Set();
+ for(const q of BANK)for(const t of q.acs||[]){const m=K.filter(k=>t[0]==='~'?A[k].toLowerCase().startsWith(t.slice(1).toLowerCase()):new RegExp('^'+t.replace(/\./g,'\\.').replace(/\*/g,'[A-Z]')+'$').test(k));check(m.length,'tag matches nothing: '+t);m.forEach(k=>hit.add(k))}
+ const parent=k=>K.some(j=>j!==k&&j.startsWith(k)&&/[a-z]$/.test(j)),leaf=K.filter(k=>!parent(k)),miss=leaf.filter(k=>!hit.has(k));
+ console.log(`FAA items covered: ${leaf.length-miss.length} / ${leaf.length}, questions: ${BANK.length}`);miss.forEach(k=>check(0,'no question for '+k+' '+A[k]))}
 console.log(bad?bad+' failed':'all good');process.exit(bad?1:0);

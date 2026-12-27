@@ -29,20 +29,23 @@
 <canvas id="panel"></canvas>
 <div id="stick"><div id="nub"></div></div>
 <div id="thr"><div id="thrF"></div><span id="thrT"></span></div>
-<div id="tools"><button id="brakeB">brakes</button><button id="flapB">flaps 0°</button><button id="viewB">view</button></div>
+<div id="tools"><button id="brakeB">brakes</button><button id="flapU">flaps up ▲</button><button id="flapB">flaps 0° ▼</button><button id="viewB">view</button></div>
 <button id="pauseB" class="rnd" aria-label="Pause">❚❚</button>
-<div id="keys"><b>↑ ↓</b> nose <b>← →</b> tilt <b>W S</b> power <b>F</b> flaps <b>B</b> brakes <b>C</b> view</div>
+<div id="keys"><b>↑ ↓</b> nose <b>← →</b> tilt
+<b>W S</b> power
+<b>F R</b> flaps
+<b>B</b> brakes <b>C</b> view</div>
 <div id="pause" class="veil"><div class="card"><h2>Paused</h2><div class="btns"><button class="btn go" id="resume">Keep flying</button><button class="btn" id="quit">Map</button></div></div></div>
 
 <!-- question balloons -->
-<div id="pop"><button id="popX" class="rnd" aria-label="Back to map">✕</button><p id="popQ"></p><div id="balloons"></div><p id="popWhy"></p><button class="btn go" id="popN">Next</button></div>
+<div id="pop"><button id="popX" class="rnd" aria-label="Back to map">✕</button><b id="popC"></b><p id="popQ"></p><div id="balloons"></div><p id="popWhy"></p><button class="btn go" id="popN">Next</button></div>
 
 <!-- map -->
 <div id="map">
   <header><a id="back" href="../index.html#back" title="back to games">🠔</a><div class="opts"><button id="invB" title="flip up and down"></button><button id="sndB" title="sound"></button></div>
     <h1>Puddle <span>Jumper</span></h1><p>Learn to fly by flying.</p>
     <div class="prog"><div class="bar"><i id="pctB"></i></div><b id="pct"></b></div>
-    <div class="btns"><button class="btn go" id="goBtn"></button><button class="btn" id="popBtn">🎈 Pop quiz</button></div></header>
+    <div class="btns"><button class="btn go" id="goBtn"></button><button class="btn" id="popBtn">🎈 Pop quiz</button><button class="btn" id="mockBtn">📝 Mock test</button></div></header>
   <div class="wrap"><svg id="lines" aria-hidden="true"></svg><div id="path"></div></div>
   <footer>A study buddy, not a flight instructor. Real flying needs a real one. <a href="https://github.com/elipinals12/elipinals12.github.io/tree/master/games/puddlejumper">Free, no ads, open source</a></footer>
 </div>

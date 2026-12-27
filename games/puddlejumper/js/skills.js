@@ -1,5 +1,6 @@
 // the skill map + the question balloons. kind: 'fly' = 3d mission, 'mini' = 2d toy. needs = what it builds on.
-export const CHAPTERS = [['Air', 'make it fly'], ['Edge', 'where wings quit'], ['Home', 'coming back down'], ['Brains', 'think like a captain'], ['Checkride', 'show off']];
+import { BANK2 } from './bank.js';
+export const CHAPTERS = [['Air', 'make it fly'], ['Edge', 'where wings quit'], ['Home', 'coming back down'], ['Machine', 'know your plane'], ['Sky', 'read the weather'], ['Trip', 'go somewhere'], ['Goose', 'know yourself'], ['Uh-oh', 'when it goes wrong'], ['Checkride', 'show off']];
 export const SKILLS = [
   { id: 'lift', ch: 0, icon: '🪁', name: 'Hold up a goose', kind: 'mini', needs: [], why: 'Tilt a wing, feel the air push back.', big: 'Speed counts twice. Angle does the rest.' },
   { id: 'stick', ch: 0, icon: '🎯', name: 'Ring chase', kind: 'fly', needs: ['lift'], why: 'Tilt to turn, nose to climb.', big: 'Wings turn the plane, not the wheel.' },
@@ -7,15 +8,32 @@ export const SKILLS = [
   { id: 'takeoff', ch: 0, icon: '🛫', name: 'Up we go', kind: 'fly', needs: ['power'], why: 'Runway to sky.', big: 'Extra thrust becomes height.' },
   { id: 'stall', ch: 1, icon: '🫨', name: 'Fall on purpose', kind: 'fly', needs: ['lift', 'power'], why: 'Break the wing\'s grip, then catch it.', big: 'A stall is too much angle. Fix: less angle.' },
   { id: 'turns', ch: 1, icon: '🌀', name: 'Lean hard', kind: 'fly', needs: ['stick', 'stall'], why: '45° of tilt without sinking.', big: 'Steeper turn = heavier plane = faster stall.' },
+  { id: 'slow', ch: 1, icon: '🐌', name: 'Hang on the edge', kind: 'fly', needs: ['power', 'stall'], why: 'Fly as slow as she\'ll go, on purpose.', big: 'Slow means mushy, nose high, and more power.' },
   { id: 'glide', ch: 2, icon: '🤫', name: 'Engine nap', kind: 'fly', needs: ['power', 'stall'], why: 'The engine quits. You don\'t.', big: 'Height is distance you already own.' },
   { id: 'wind', ch: 2, icon: '🦀', name: 'Crab walk', kind: 'mini', needs: ['stick'], why: 'Point into the wind to go straight.', big: 'You move with the air, and the air moves too.' },
   { id: 'landing', ch: 2, icon: '🛬', name: 'Kiss the runway', kind: 'fly', needs: ['glide', 'takeoff'], why: 'Two red, two white, squeak.', big: 'A good landing is a steady approach.' },
+  { id: 'goaround', ch: 2, icon: '🐄', name: 'Cow on the runway', kind: 'fly', needs: ['landing', 'slow'], why: 'The best landing is sometimes no landing.', big: 'Power, pitch, then clean up slowly.' },
+  { id: 'engine', ch: 3, icon: '🩺', name: 'Engine doctor', kind: 'mini', needs: ['takeoff'], why: 'She coughs. What\'s wrong?', big: 'Engines want air, fuel, spark and oil.' },
+  { id: 'gauges', ch: 3, icon: '🕵️', name: 'Which one\'s lying?', kind: 'mini', needs: ['engine'], why: 'Catch the bad gauge.', big: 'Two that agree beat one that doesn\'t.' },
+  { id: 'perf', ch: 3, icon: '🏜️', name: 'Hot, high, heavy', kind: 'mini', needs: ['takeoff', 'balance'], why: 'Will she make it off this runway?', big: 'Thin air steals from engine, prop and wing.' },
+  { id: 'legal', ch: 3, icon: '🧾', name: 'Is she legal?', kind: 'mini', needs: ['engine'], why: 'Spot the expired sticker.', big: 'Calendar months end on the last day.' },
   { id: 'balance', ch: 3, icon: '🧳', name: 'Pack the plane', kind: 'mini', needs: ['lift', 'stall'], why: 'Where you put the watermelon matters.', big: 'Tail heavy = hard to un-stall.' },
-  { id: 'weather', ch: 3, icon: '🌦️', name: 'Weather mail', kind: 'mini', needs: ['wind'], why: 'Turn robot gibberish into a sky.', big: 'Every code is a picture.' },
-  { id: 'clouds', ch: 3, icon: '☁️', name: 'Cloud bubble', kind: 'mini', needs: ['weather'], why: 'Leave room for whatever pops out.', big: 'The rules are just reaction time.' },
-  { id: 'lights', ch: 3, icon: '🌙', name: 'Night lights', kind: 'mini', needs: ['stick'], why: 'Red, green, white: who\'s going where?', big: 'Red is always their left wing.' },
-  { id: 'radio', ch: 3, icon: '📻', name: 'Say it like a pilot', kind: 'mini', needs: ['takeoff'], why: 'Who, me, where, what.', big: 'Same four beats every time.' },
-  { id: 'checkride', ch: 4, icon: '🎓', name: 'The Big Flight', kind: 'fly', needs: ['landing', 'turns', 'balance', 'clouds', 'lights', 'radio'], why: 'Everything, one flight, no hints.', big: 'You just flew like a pilot.' },
+  { id: 'makers', ch: 4, icon: '⛈️', name: 'Name that sky', kind: 'mini', needs: ['lift'], why: 'What is that cloud up to?', big: 'Lift, moisture and temperature make it all.' },
+  { id: 'weather', ch: 4, icon: '🌦️', name: 'Weather mail', kind: 'mini', needs: ['wind'], why: 'Turn robot gibberish into a sky.', big: 'Every code is a picture.' },
+  { id: 'clouds', ch: 4, icon: '☁️', name: 'Cloud bubble', kind: 'mini', needs: ['weather'], why: 'Leave room for whatever pops out.', big: 'The rules are just reaction time.' },
+  { id: 'airspace', ch: 5, icon: '🎂', name: 'Slice the sky cake', kind: 'mini', needs: ['clouds'], why: 'Whose air is this?', big: 'Busier air, more rules.' },
+  { id: 'signs', ch: 5, icon: '🪧', name: 'Taxi detective', kind: 'mini', needs: ['takeoff'], why: 'Read the ground.', big: 'Red means runway. Stop.' },
+  { id: 'nav', ch: 5, icon: '🗺️', name: 'Plan the hop', kind: 'mini', needs: ['wind', 'perf'], why: 'Heading, time, height, fuel.', big: 'Two miles a minute, and never skimp on fuel.' },
+  { id: 'circle', ch: 5, icon: '🌳', name: 'Round the tree', kind: 'fly', needs: ['turns', 'wind'], why: 'A perfect circle, in wind.', big: 'Faster over the ground = steeper bank.' },
+  { id: 'body', ch: 6, icon: '🤒', name: 'Gus feels funny', kind: 'mini', needs: ['lift'], why: 'Diagnose the goose.', big: 'You are part of the airplane too.' },
+  { id: 'choices', ch: 6, icon: '😈', name: 'Bad idea goose', kind: 'mini', needs: ['weather', 'body'], why: 'Catch the bad thought.', big: 'Most crashes start with a decision.' },
+  { id: 'night', ch: 6, icon: '🕳️', name: 'Don\'t be fooled', kind: 'mini', needs: ['landing', 'lights'], why: 'Your eyes lie at night.', big: 'Trust the lights, not the feeling.' },
+  { id: 'hood', ch: 7, icon: '🌫️', name: 'Inside the cloud', kind: 'fly', needs: ['turns', 'gauges'], why: 'No outside. Just gauges.', big: 'Level the wings, trust the gauges, turn around.' },
+  { id: 'dive', ch: 7, icon: '🚒', name: 'Down, now!', kind: 'fly', needs: ['turns', 'glide'], why: 'Smoke! Get low, fast, without breaking her.', big: 'Idle, bank, and mind the yellow arc.' },
+  { id: 'uhoh', ch: 7, icon: '🧯', name: 'First things first', kind: 'mini', needs: ['glide', 'engine'], why: 'Right steps, right order.', big: 'Fly, steer, talk.' },
+  { id: 'lights', ch: 6, icon: '🌙', name: 'Night lights', kind: 'mini', needs: ['stick'], why: 'Red, green, white: who\'s going where?', big: 'Red is always their left wing.' },
+  { id: 'radio', ch: 5, icon: '📻', name: 'Say it like a pilot', kind: 'mini', needs: ['takeoff'], why: 'Who, me, where, what.', big: 'Same four beats every time.' },
+  { id: 'checkride', ch: 8, icon: '🎓', name: 'The Big Flight', kind: 'fly', needs: ['goaround', 'circle', 'hood', 'dive', 'uhoh', 'airspace', 'nav', 'signs', 'legal', 'choices', 'night', 'radio'], why: 'Everything, one flight, no hints.', big: 'You just flew like a pilot.' },
 ];
 // q, right answer, wrong answers, why
 const Q = (skill, q, a, wrong, why) => ({ skill, q, a, wrong, why });
@@ -70,7 +88,7 @@ export const BANK = [
   Q('weather', '"27015G25KT" means wind...', 'from the west, 15 gusting 25', ['to the west, 15 gusting 25', 'from the east, 27 knots'], 'Wind is named by where it comes from.'),
   Q('weather', 'Temperature and dew point nearly equal. Expect...', 'fog or low cloud', ['clear skies', 'strong wind'], 'The air is full. Any cooling and it turns to cloud.'),
   Q('weather', 'Flying from high pressure to low without resetting the altimeter...', 'you are lower than it says', ['you are higher than it says', 'no effect'], '"High to low, look out below."'),
-  Q('weather', 'Thunderstorm ahead. Stay away at least...', '20 miles', ['5 miles', '1 mile'], 'Hail and violent air reach far outside the cloud.'),
+  Q('weather', 'Severe thunderstorm ahead. Stay away at least...', '20 miles', ['5 miles', '1 mile'], 'Hail and violent air reach far outside the cloud.'),
   Q('clouds', 'Day, Class E, below 10,000 ft. Minimum visibility?', '3 miles', ['1 mile', '5 miles'], 'And 500 below, 1,000 above, 2,000 sideways.'),
   Q('clouds', 'Why more room above clouds than below?', 'planes climbing out come up fast', ['the air is thinner', 'it is prettier'], 'You need time to see each other.'),
   Q('clouds', 'To enter Class B you need...', 'to hear "cleared into Class Bravo"', ['just radio contact', 'nothing'], 'Class C and D only need two-way radio with your callsign said back.'),
@@ -83,4 +101,4 @@ export const BANK = [
   Q('radio', 'Tower says "hold short runway 36". You...', 'read it back and stop before it', ['say "roger" and go', 'cross quickly'], 'Hold short always gets a read back.'),
   Q('radio', 'Radio dies. Tower shines steady green while you fly. That is...', 'cleared to land', ['go away', 'keep circling'], 'Steady red: give way and keep circling. Flashing green: come back to land.'),
   Q('radio', 'Emergency frequency?', '121.5', ['122.8', '123.45'], 'Someone is always listening.'),
-].map((q, i) => ({ id: q.skill + '-' + q.q.replace(/[^a-z0-9]/gi, '').slice(0, 28).toLowerCase(), ...q }));
+  ...BANK2].map((q, i) => ({ id: q.skill + '-' + q.q.replace(/[^a-z0-9]/gi, '').slice(0, 28).toLowerCase(), ...q }));

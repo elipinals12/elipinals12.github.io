@@ -68,6 +68,9 @@ export function makeWorld(canvas) {
   const setArrow = (p, dir, len) => { p.visible = len > .15; p.position.copy(plane.position); p.quaternion.setFromUnitVectors(new V3(0, 1, 0), dir); p.s.scale.y = len; p.s.position.y = len / 2; p.h.position.y = len + .4; };
   const ringG = new THREE.TorusGeometry(1, .07, 10, 36), rings = [];
 
+  const pole = new THREE.Group(); scene.add(pole); pole.visible = false; add(CYL, flat(0xff5c8a, { transparent: true, opacity: .55, fog: false }), 0, 120, 0, 7, 240, 7, pole); add(CONE, toon(0x2e8b57), 0, 45, 0, 30, 90, 30, pole); const loop = add(new THREE.TorusGeometry(1, .012, 6, 90), flat(0xffd23f, { fog: false }), 0, 3, 0, 1, 1, 1, pole); loop.rotation.x = Math.PI / 2;
+  const cow = new THREE.Group(); cow.visible = false; scene.add(cow); add(BOX, toon(0xffffff), 0, 3, 0, 6, 3, 3, cow); add(BOX, toon(0x24305e), 1, 3.2, 0, 2, 2.8, 3.1, cow); add(BOX, toon(0xffffff), 4, 4.5, 0, 2, 2, 2, cow); add(SPH, toon(0xffb3c6), 5, 4, 0, .8, .7, 1, cow); for (const a of [-2, 2]) for (const b of [-1, 1]) add(BOX, toon(0x24305e), a, .8, b, .7, 1.6, .7, cow); cow.position.set(0, 0, 330); cow.scale.setScalar(4);
+  const FOG = [scene.fog.near, scene.fog.far];
   // confetti / feathers / splash
   const PN = 260, pp = new Float32Array(PN * 3).fill(-9999), pc = new Float32Array(PN * 3), pv = Array.from({ length: PN }, () => [0, 0, 0, 0]); const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pp, 3)); pg.setAttribute('color', new THREE.BufferAttribute(pc, 3));
   const pts = new THREE.Points(pg, new THREE.PointsMaterial({ size: 1.1, vertexColors: true })); pts.frustumCulled = false; scene.add(pts); let pi = 0; const tc = new THREE.Color();
@@ -77,6 +80,8 @@ export function makeWorld(canvas) {
   const api = {
     renderer, scene, camera, burst, reset() { first = true; }, view: 0,
     gates(list) { rings.forEach(x => scene.remove(x)); rings.length = 0; list.forEach(q => { const m = add(ringG, flat(0xffd23f, { fog: false }), q.x, q.y, q.z, q.r || 45); m.rotation.y = -q.h; rings.push(m); }); },
+    pole(p) { pole.visible = !!p; if (p) { pole.position.set(p.x, 0, p.z); loop.scale.set(p.r, p.r, 40); } }, cow(v) { cow.visible = v; },
+    fog(v) { scene.fog.near = v ? 1 : FOG[0]; scene.fog.far = v ? 60 : FOG[1]; scene.fog.color.set(v ? 0xe6ecf2 : HAZE); sky.visible = !v; scene.background = v ? new THREE.Color(0xe6ecf2) : null; },
     size() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 74 : 60; if (w < h) camera.setViewOffset(w, h, 0, h * .17, w, h); else camera.clearViewOffset(); camera.updateProjectionMatrix(); },
     project(p) { tmp.set(p.x, p.y, p.z).project(camera); const behind = tmp.z > 1; return { x: (behind ? -tmp.x : tmp.x), y: behind ? -1 : tmp.y, behind }; },
     render(s, c, dt, t, o = {}) {

@@ -1,4 +1,5 @@
 // 2d toys. each: (kit, strict) => sets kit.draw(dt). kit handles canvas, pointer, text, and scoring.
+import { vor } from './vor.js';
 import { CARDS } from './cards.js';
 const D = Math.PI / 180, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.random() * a.length | 0];
 const INK = '#24305e', BLUE = '#3b5bff', PINK = '#ff5c8a', GREEN = '#17a673', GOLD = '#ffb52e';
@@ -23,7 +24,7 @@ function arrow(g, x, y, dx, dy, col, w = 6) {
 function cloud(g, x, y, r, col = '#fff') { g.fillStyle = col; for (const [a, b, c] of [[-.8, .15, .55], [0, -.15, .8], [.8, .15, .55], [0, .3, .7]]) { g.beginPath(); g.arc(x + a * r, y + b * r, c * r, 0, 7); g.fill(); } }
 
 export const MINIS = {
-  ...CARDS,
+  ...CARDS, vor,
   // ---- lift: balance L against weight. last round can't be done with angle alone → meet the stall
   lift(k, S) {
     const CL = a => a <= 16 ? .3 + a * .0803 : Math.max(.7, 1.585 - (a - 16) * .1);

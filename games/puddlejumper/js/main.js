@@ -4,6 +4,9 @@ import { SKILLS, CHAPTERS, BANK } from './skills.js';
 import { Mastery } from './mastery.js';
 import { start, tickMission, score } from './missions.js';
 import { MINIS } from './minis.js';
+import { figure } from './fig.js';
+import { FINDS, PAPERS, paperSet, paperMix } from './papers.js';
+import { ORAL } from './oral.js';
 import { makeWorld } from './world.js';
 const $ = id => document.getElementById(id), touch = matchMedia('(pointer:coarse)').matches;
 let mem = {}; const store = (() => { try { localStorage.getItem('x'); return localStorage; } catch (e) { return { getItem: k => mem[k] || null, setItem: (k, v) => mem[k] = v }; } })();
@@ -92,15 +95,29 @@ function stepMini(dt) { const { kit, cv, g } = mini, r = Math.min(devicePixelRat
 
 // ---------- question balloons ----------
 let popRun = 0;
-async function balloons(qs, exam) { let right = 0, n = 0; const me = ++popRun; mode = 'pop'; document.body.className = 'pop'; showEq(null); hush();
-  for (const q of qs) { if (me !== popRun) return null; $('popC').textContent = exam ? `${++n} / ${qs.length}` : ''; await new Promise(next => { const opts = [q.a, ...q.wrong].sort(() => Math.random() - .5), box = $('balloons'); $('popQ').textContent = q.q; $('popWhy').textContent = ''; $('popN').style.visibility = 'hidden'; box.innerHTML = ''; opts.forEach((o, i) => { const b = document.createElement('button'); b.className = 'balloon b' + i; b.innerHTML = '<span></span>'; b.firstChild.textContent = o; b.onclick = () => { if (box.dataset.done) return; box.dataset.done = 1; const ok = o === q.a; right += ok; M.answer(q, ok); if (exam) { (exam[q.skill] ??= [0, 0])[1]++; exam[q.skill][0] += ok; sfx.blip(); delete box.dataset.done; next(); return; } ok ? sfx.good() : sfx.bad(); b.classList.add(ok ? 'yes' : 'no'); [...box.children].forEach((c, j) => { if (c !== b) c.classList.add(opts[j] === q.a ? 'yes' : 'fly'); }); $('popWhy').textContent = (ok ? '' : 'Nope! ') + q.why; $('popN').style.visibility = ''; $('popN').focus({ preventScroll: true }); $('popN').onclick = () => { delete box.dataset.done; next(); }; }; box.append(b); }); }); }
-  return right; }
+// q.fig = show the real FAA figure. q.at = tap the spot instead of picking an answer
+async function balloons(qs, exam) { let right = 0, n = 0; const me = ++popRun; mode = 'pop'; showEq(null); hush();
+  for (const q of qs) { if (me !== popRun) return null; const isF = !!q.fig; document.body.className = isF ? 'pop fig' : 'pop'; $('popC').textContent = qs.length > 2 ? `${++n} / ${qs.length}` : ''; $('popQ').textContent = q.q; $('popWhy').textContent = ''; $('popN').textContent = 'Next'; $('popN').style.visibility = 'hidden'; const box = $('balloons'); box.innerHTML = ''; $('figB').innerHTML = '';
+    await new Promise(next => { let F, done = false, tries = 0; const go = () => { if (F) F = null; next(); };
+      const finish = (ok, why) => { done = true; right += ok; ok ? sfx.good() : sfx.bad(); $('popWhy').textContent = why; $('popN').style.visibility = ''; $('popN').focus({ preventScroll: true }); $('popN').onclick = go; };
+      const show = m => { if (!F || !m) return; const p = m.at ? [m.at] : m.path, z = m.at ? Math.max(F.z, D_big(q.fig[0]) ? .95 : .7) : F.z; F.go(p.reduce((a, c) => a + c[0], 0) / p.length, p.reduce((a, c) => a + c[1], 0) / p.length, z, true); F.mark(m); };
+      if (isF) { F = figure($('figB'), q.fig, q.at && ((u, v) => { if (done) return; const d = F.near(q.at, u, v); if (d < 48) { F.mark({ at: q.at }, '#17a673'); finish(tries < 2 ? 1 : .5, q.why); } else if (++tries > 3) { show({ at: q.at }); finish(0, 'Here! ' + q.why); } else { sfx.bad(); const e = q.at[0] - u, s = (q.at[1] - v) * F.H / 1000; $('popWhy').textContent = `${d < 150 ? 'Warmer!' : 'Cold.'} Try ${Math.abs(s) > Math.abs(e) ? (s > 0 ? 'lower' : 'higher') : e > 0 ? 'more right' : 'more left'}.`; } }));
+        // big charts: start close to the right area, unless it's an exam
+        if (!q.at && !exam && q.mark?.at && D_big(q.fig[0])) F.go(q.mark.at[0], q.mark.at[1], Math.max(F.z, .7)); }
+      if (q.at) { $('popWhy').textContent = 'Zoom in, then tap it.'; return; }
+      const opts = [q.a, ...q.wrong].sort(() => Math.random() - .5); opts.forEach((o, i) => { const b = document.createElement('button'); b.className = 'balloon b' + i; b.innerHTML = '<span></span>'; b.firstChild.textContent = o; b.onclick = () => { if (done) return; const ok = o === q.a; M.answer(q, ok);
+        if (exam) { done = true; right += ok; (exam[q.skill] ??= [0, 0])[1]++; exam[q.skill][0] += ok; if (!ok) (exam.miss ??= []).push(q); sfx.blip(); go(); return; }
+        b.classList.add(ok ? 'yes' : 'no'); [...box.children].forEach((c, j) => { if (c !== b) c.classList.add(opts[j] === q.a ? 'yes' : 'fly'); }); finish(ok, (ok ? '' : 'Nope! ') + q.why); show(q.mark); }; box.append(b); }); }); }
+  $('figB').innerHTML = ''; return right; }
+const D_big = n => n >= 20 && n <= 26 || n === 78 || n === 31 || n === 52;
+// paper skills: fresh questions on the real figures. charts start as a treasure hunt
+async function paper(id, strict) { const n = strict ? 7 : 5, qs = paperSet(M, id, n); if (id === 'chart') { const f = [...FINDS].sort(() => Math.random() - .5); qs.splice(0, 2, ...f.slice(0, 2)); } const r = await balloons(qs); return r === null ? null : { score: r / qs.length, slips: [] }; }
 
 // ---------- one run: play → a couple of balloons → stars ----------
 async function run(id, strict) {
-  closeSheet(); $('map').classList.remove('on'); const sk = by(id); wake(); const r = await (sk.kind === 'fly' ? fly(id, strict) : play(id, strict)); quiet(); if (!r) return showMap();
+  closeSheet(); $('map').classList.remove('on'); const sk = by(id); wake(); const r = await (sk.kind === 'fly' ? fly : sk.kind === 'paper' ? paper : play)(id, strict); quiet(); if (!r) return sk.kind === 'paper' ? 0 : showMap();
   for (const sl of new Set(r.slips.map(x => x.skill))) if (sl && sl !== id) M.ding(sl);
-  let sc = r.score; if (!r.failed) { const big = id === 'checkride', pool = big ? SKILLS.map(s => s.id) : [id, ...sk.needs], n = big ? 10 : strict ? 4 : 2, main = M.pick(big ? n : n - 1, big ? pool : [id]), qs = big ? main : [...main, ...M.pick(1, sk.needs.filter(x => M.get(x).n), new Set(main.map(q => q.id)))]; if (qs.length < n && !big) qs.push(...M.pick(n - qs.length, [id], new Set(qs.map(q => q.id)))); const right = await balloons(qs); if (right === null) return; if (qs.length) sc = sc * .75 + right / qs.length * .25; }
+  let sc = r.score; if (!r.failed && sk.kind !== 'paper') { const big = id === 'checkride', pool = big ? SKILLS.map(s => s.id) : [id, ...sk.needs], n = big ? 10 : strict ? 4 : 2, main = M.pick(big ? n : n - 1, big ? pool : [id]), qs = big ? main : [...main, ...M.pick(1, sk.needs.filter(x => M.get(x).n), new Set(main.map(q => q.id)))]; if (qs.length < n && !big) qs.push(...M.pick(n - qs.length, [id], new Set(qs.map(q => q.id)))); const right = await balloons(qs); if (right === null) return; if (qs.length) sc = sc * .75 + right / qs.length * .25; }
   const cred = M.done(id, sc, strict); showResult(id, strict, r, sc, cred);
 }
 function quiet() { hush(); showEq(null); $('keys').classList.remove('on'); if (ac && engG) { engG.gain.setTargetAtTime(0, ac.currentTime, .1); horn.gain.setTargetAtTime(0, ac.currentTime, .02); } }
@@ -122,10 +139,17 @@ function showMap(next) {
 }
 function lines() { const sv = $('lines'), o = $('path').getBoundingClientRect(); sv.setAttribute('width', o.width); sv.setAttribute('height', o.height); const c = id => { const b = document.querySelector(`[data-id=${id}] .orb`).getBoundingClientRect(); return [b.left + b.width / 2 - o.left, b.top + b.height / 2 - o.top]; }; sv.innerHTML = SKILLS.flatMap(s => s.needs.map(n => { const [x, y] = c(n), [a, b] = c(s.id), m = (y + b) / 2, lit = M.stars(n) > 0; return !lit && !M.ready(s.id) ? '' : `<path d="M${x} ${y}C${x} ${m} ${a} ${m} ${a} ${b}" class="${lit ? 'lit' : ''}"/>`; })).join(''); }
 $('popBtn').onclick = async () => { const ids = SKILLS.map(s => s.id).filter(i => M.get(i).n); $('map').classList.remove('on'); wake(); const qs = M.pick(6, ids.length ? ids : ['lift']); const n = await balloons(qs); if (n === null) return; showMap(); say(`${n} of ${qs.length}. ${n === qs.length ? 'Honk honk!' : 'The missed ones will float back.'}`, 5000); };
-$('popX').onclick = () => { popRun++; delete $('balloons').dataset.done; world.reset(); showMap(); };
-// mock written: 60 random questions like the real one, 70% passes, no peeking at answers until the end
-$('mockBtn').onclick = async () => { $('map').classList.remove('on'); wake(); const ex = {}, qs = [...BANK].sort(() => Math.random() - .5).slice(0, 60), n = await balloons(qs, ex); if (n === null) return; const p = Math.round(n / 60 * 100), weak = Object.entries(ex).filter(([, [a, b]]) => a / b < .7).sort((a, b) => a[1][0] / a[1][1] - b[1][0] / b[1][1]).slice(0, 5); document.body.className = 'res'; p >= 70 ? sfx.win() : sfx.bad();
-  sheet(`<div class="ico">${p >= 70 ? '🎉' : '🥚'}</div><h2>${p}%</h2><p class="bigidea">${p >= 90 ? 'Honk! Way over the bar.' : p >= 70 ? 'That passes. 70 is the bar.' : 'Not hatched yet. 70 passes.'}</p>${weak.length ? `<p class="dim">Fly these again: ${weak.map(([s]) => by(s).icon + ' ' + by(s).name).join(', ')}</p>` : ''}<p class="dim tiny">The real test also asks you to read charts and tables from a printed booklet. Practice those too.</p><div class="btns"><button class="btn go" id="rNext">Map</button></div>`); $('rNext').onclick = () => showMap(); };
+$('popX').onclick = () => { popRun++; world.reset(); showMap(); };
+// mock written: 60 questions like the real one, about 18 on figures, 70% passes, no peeking at answers until the end
+const over = (h, f) => { document.body.className = 'res'; sheet(h); $('rNext').onclick = f; };
+$('mockBtn').onclick = async () => { $('map').classList.remove('on'); wake(); const ex = {}, F = paperMix(M), qs = [...BANK.filter(q => !PAPERS.includes(q.skill)).sort(() => Math.random() - .5).slice(0, 60 - F.length), ...F].sort(() => Math.random() - .5), n = await balloons(qs, ex); if (n === null) return; const miss = ex.miss || []; delete ex.miss; const p = Math.round(n / qs.length * 100), weak = Object.entries(ex).filter(([, [a, b]]) => a / b < .7).sort((a, b) => a[1][0] / a[1][1] - b[1][0] / b[1][1]).slice(0, 5); p >= 70 ? sfx.win() : sfx.bad();
+  over(`<div class="ico">${p >= 70 ? '🎉' : '🥚'}</div><h2>${p}%</h2><p class="bigidea">${p >= 90 ? 'Honk! Way over the bar.' : p >= 70 ? 'That passes. 70 is the bar.' : 'Not hatched yet. 70 passes.'}</p>${weak.length ? `<p class="dim">Play these again: ${weak.map(([s]) => by(s).icon + ' ' + by(s).name).join(', ')}</p>` : ''}<div class="btns">${miss.length ? `<button class="btn go" id="rMiss">Fix my ${miss.length}</button>` : ''}<button class="btn" id="rNext">Map</button></div>`, () => showMap()); if ($('rMiss')) $('rMiss').onclick = async () => { closeSheet(); if (await balloons(miss) !== null) showMap(); }; };
+// oral exam: talk out loud, reveal the points, tick what you said
+$('oralBtn').onclick = async () => { $('map').classList.remove('on'); wake(); const me = ++popRun, seen = JSON.parse(store.getItem('puddlejumper-oral') || '{}'), qs = ORAL.map((q, i) => [seen[i] ?? -1, Math.random(), i]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, 6).map(x => x[2]); let got = 0, all = 0; mode = 'pop'; showEq(null); hush();
+  for (const [n, i] of qs.entries()) { const { q, pts } = ORAL[i]; document.body.className = 'pop oral'; $('popC').textContent = `${n + 1} / ${qs.length}`; $('popQ').textContent = q; $('figB').innerHTML = '<div class="exam">🪿</div>'; $('popWhy').textContent = 'Say it out loud, like I\'m sitting here.'; const box = $('balloons'), N = $('popN'); box.innerHTML = ''; N.style.visibility = ''; N.textContent = 'Done talking';
+    await new Promise(r => N.onclick = r); if (me !== popRun) return; sfx.blip(); $('popWhy').textContent = 'Tap what you said.'; pts.forEach(t => { const b = document.createElement('button'); b.className = 'tick'; b.textContent = t; b.setAttribute('aria-pressed', 'false'); b.onclick = () => { b.setAttribute('aria-pressed', b.classList.toggle('on')); sfx.blip(); }; box.append(b); }); N.textContent = 'Next';
+    await new Promise(r => N.onclick = r); if (me !== popRun) return; const k = box.querySelectorAll('.on').length; got += k; all += pts.length; seen[i] = k / pts.length; try { store.setItem('puddlejumper-oral', JSON.stringify(seen)); } catch (e) {} }
+  const p = Math.round(got / all * 100); p >= 70 ? sfx.win() : sfx.bad(); over(`<div class="ico">🪿</div><h2>${p >= 80 ? 'I\'d sign that!' : p >= 60 ? 'Getting there' : 'Honk. Again!'}</h2><p class="bigidea">You hit ${got} of ${all} points.</p><p class="dim">Weak answers come back first. In the real one you may look things up, just know where.</p><div class="btns"><button class="btn go" id="rNext">Map</button></div>`, () => showMap()); };
 const optUI = () => { $('sndB').textContent = opt.snd ? '🔊' : '🔇'; $('invB').textContent = opt.inv ? '↑ = nose up' : '↑ = nose down'; }; $('sndB').onclick = () => { opt.snd = !opt.snd; saveOpt(); optUI(); }; $('invB').onclick = () => { opt.inv = !opt.inv; saveOpt(); optUI(); }; optUI();
 
 // ---------- loop ----------

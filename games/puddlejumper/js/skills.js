@@ -1,6 +1,7 @@
 // the skill map + the question balloons. kind: 'fly' = 3d mission, 'mini' = 2d toy. needs = what it builds on.
 import { BANK2 } from './bank.js';
-export const CHAPTERS = [['Air', 'make it fly'], ['Edge', 'where wings quit'], ['Home', 'coming back down'], ['Machine', 'know your plane'], ['Sky', 'read the weather'], ['Trip', 'go somewhere'], ['Goose', 'know yourself'], ['Uh-oh', 'when it goes wrong'], ['Checkride', 'show off']];
+import { STATIC } from './papers.js';
+export const CHAPTERS = [['Air', 'make it fly'], ['Edge', 'where wings quit'], ['Home', 'coming back down'], ['Machine', 'know your plane'], ['Sky', 'read the weather'], ['Trip', 'go somewhere'], ['Goose', 'know yourself'], ['Uh-oh', 'when it goes wrong'], ['Papers', 'the FAA\'s real test figures'], ['Checkride', 'show off']];
 export const SKILLS = [
   { id: 'lift', ch: 0, icon: '🪁', name: 'Hold up a goose', kind: 'mini', needs: [], why: 'Tilt a wing, feel the air push back.', big: 'Speed counts twice. Angle does the rest.' },
   { id: 'stick', ch: 0, icon: '🎯', name: 'Ring chase', kind: 'fly', needs: ['lift'], why: 'Tilt to turn, nose to climb.', big: 'Wings turn the plane, not the wheel.' },
@@ -33,7 +34,14 @@ export const SKILLS = [
   { id: 'uhoh', ch: 7, icon: '🧯', name: 'First things first', kind: 'mini', needs: ['glide', 'engine'], why: 'Right steps, right order.', big: 'Fly, steer, talk.' },
   { id: 'lights', ch: 6, icon: '🌙', name: 'Night lights', kind: 'mini', needs: ['stick'], why: 'Red, green, white: who\'s going where?', big: 'Red is always their left wing.' },
   { id: 'radio', ch: 5, icon: '📻', name: 'Say it like a pilot', kind: 'mini', needs: ['takeoff'], why: 'Who, me, where, what.', big: 'Same four beats every time.' },
-  { id: 'checkride', ch: 8, icon: '🎓', name: 'The Big Flight', kind: 'fly', needs: ['goaround', 'circle', 'hood', 'dive', 'uhoh', 'airspace', 'nav', 'signs', 'legal', 'choices', 'night', 'radio'], why: 'Everything, one flight, no hints.', big: 'You just flew like a pilot.' },
+  { id: 'vor', ch: 8, icon: '📡', name: 'Lighthouse', kind: 'mini', needs: ['nav'], why: 'Drag the plane, watch the needle.', big: 'FROM: you\'re on the number. TO: flip it.' },
+  { id: 'chart', ch: 8, icon: '🗺️', name: 'Treasure map', kind: 'paper', needs: ['airspace', 'nav'], why: 'Real charts. Find it, tap it, read it.', big: 'Everything you need is printed right there.' },
+  { id: 'tables', ch: 8, icon: '🔢', name: 'Row & column', kind: 'paper', needs: ['perf', 'gauges'], why: 'Real tables. New numbers every time.', big: 'Right column, right row, then read the notes.' },
+  { id: 'graphs', ch: 8, icon: '📈', name: 'Follow the line', kind: 'paper', needs: ['perf', 'turns'], why: 'Real graphs. Watch the line get drawn.', big: 'Up to the slope, then straight across.' },
+  { id: 'load', ch: 8, icon: '🧳', name: 'Pack for real', kind: 'paper', needs: ['balance'], why: 'People, bags, fuel. Does she fly?', big: 'Add weights. Add moments. Check both limits.' },
+  { id: 'wxpaper', ch: 8, icon: '📠', name: 'Sky code', kind: 'paper', needs: ['weather', 'makers'], why: 'Crack real weather reports.', big: 'Reports use Zulu time and true wind.' },
+  { id: 'apt', ch: 8, icon: '🛬', name: 'Airport papers', kind: 'paper', needs: ['signs', 'radio'], why: 'Real signs, paint and airport pages.', big: 'Know the field before you see it.' },
+  { id: 'checkride', ch: 9, icon: '🎓', name: 'The Big Flight', kind: 'fly', needs: ['goaround', 'circle', 'hood', 'dive', 'uhoh', 'airspace', 'nav', 'signs', 'legal', 'choices', 'night', 'radio'], why: 'Everything, one flight, no hints.', big: 'You just flew like a pilot.' },
 ];
 // q, right answer, wrong answers, why
 const Q = (skill, q, a, wrong, why) => ({ skill, q, a, wrong, why });
@@ -101,4 +109,4 @@ export const BANK = [
   Q('radio', 'Tower says "hold short runway 36". You...', 'read it back and stop before it', ['say "roger" and go', 'cross quickly'], 'Hold short always gets a read back.'),
   Q('radio', 'Radio dies. Tower shines steady green while you fly. That is...', 'cleared to land', ['go away', 'keep circling'], 'Steady red: give way and keep circling. Flashing green: come back to land.'),
   Q('radio', 'Emergency frequency?', '121.5', ['122.8', '123.45'], 'Someone is always listening.'),
-  ...BANK2].map((q, i) => ({ id: q.skill + '-' + q.q.replace(/[^a-z0-9]/gi, '').slice(0, 28).toLowerCase(), ...q }));
+  ...BANK2, ...STATIC].map((q, i) => ({ id: q.skill + '-' + q.q.replace(/[^a-z0-9]/gi, '').slice(0, 28).toLowerCase(), ...q }));

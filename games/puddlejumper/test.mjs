@@ -55,11 +55,31 @@ for(const id of Object.keys(M.MISSIONS))for(const S of id=='checkride'?[true]:[f
 
 check(new Set(BANK.map(q=>q.id)).size===BANK.length,'question ids unique');
 for(const k of SKILLS){check(k.needs.every(n=>SKILLS.some(x=>x.id===n)),k.id+' needs');check(k.id==='checkride'||BANK.filter(q=>q.skill===k.id).length>=4,k.id+' questions')}
-for(const k of SKILLS)check(k.kind==='fly'?M.MISSIONS[k.id]:MINIS[k.id],k.id+' exists');
+for(const k of SKILLS)check(k.kind==='paper'||(k.kind==='fly'?M.MISSIONS[k.id]:MINIS[k.id]),k.id+' exists');
 for(const q of BANK)check(q.q&&q.a&&q.why&&q.wrong.length===2&&new Set([q.a,...q.wrong]).size===3,'question shape: '+q.q);
 // every knowledge + risk item in the FAA private pilot test standards (acs.json, FAA-S-ACS-6C, land airplanes) needs a question
 {const A=JSON.parse(fs.readFileSync(new URL('./acs.json',import.meta.url))),K=Object.keys(A),hit=new Set();
  for(const q of BANK)for(const t of q.acs||[]){const m=K.filter(k=>t[0]==='~'?A[k].toLowerCase().startsWith(t.slice(1).toLowerCase()):new RegExp('^'+t.replace(/\./g,'\\.').replace(/\*/g,'[A-Z]')+'$').test(k));check(m.length,'tag matches nothing: '+t);m.forEach(k=>hit.add(k))}
  const parent=k=>K.some(j=>j!==k&&j.startsWith(k)&&/[a-z]$/.test(j)),leaf=K.filter(k=>!parent(k)),miss=leaf.filter(k=>!hit.has(k));
  console.log(`FAA items covered: ${leaf.length-miss.length} / ${leaf.length}, questions: ${BANK.length}`);miss.forEach(k=>check(0,'no question for '+k+' '+A[k]))}
+// real FAA figures: pictures exist, table math matches the FAA's own sample test answers, random questions never break
+{const P=await import('./js/papers.js'),{D}=await import('./js/figdata.js'),{cdi}=await import('./js/vor.js'),near=(a,b,t,n)=>check(Math.abs(a-b)<=t,n+' '+a);
+ const figs=new Set([...P.STATIC,...P.FINDS,...Object.values(P.GEN).map(f=>f())].flatMap(q=>q.fig));for(const f of figs)check(fs.existsSync(new URL(`./fig/${f}.webp`,import.meta.url))&&D.size[f],'figure '+f);
+ near(P.landing(5000,0,true,false,0),545,1,'sample 23');near(P.landing(5000,8,false,false,1),956,1,'sample 24');near(P.cruise(6500,2,'mp'),21,.06,'sample 25');near(P.densAlt(3000,50)-P.densAlt(3000,35),1000,1,'sample 44');const w=P.windOf(D.winds.STL[3]);check(w.d===230&&w.v===39,'sample 12');const h=P.windOf('730649');check(h.d===230&&h.v===106&&h.t===-49,'wind over 100 kt');
+ // figure 28, all nine dials: [radial, dial, flag, needle side]
+ for(const [r,o,f,s] of [[210,210,'FROM',0],[30,210,'TO',0],[210,30,'TO',0],[30,30,'FROM',0],[37,210,'TO',1],[23,210,'TO',-1],[217,210,'FROM',-1],[120,210,'',null]]){const c=cdi(r,o);check(c.flag===f&&(s===null||Math.sign(Math.round(c.n*100))===s),'vor '+[r,o,JSON.stringify(c)])}
+ for(const [k,f] of Object.entries(P.GEN))for(let i=0;i<2000;i++){const q=f();if(/NaN|undefined|Infinity/.test(JSON.stringify(q))||!q.a||new Set([q.a,...q.wrong]).size!==3||[...(q.mark?.path||[]),...(q.mark?.at?[q.mark.at]:[])].some(p=>p.some(v=>!(v>=0&&v<=1)))){check(0,'bad '+k+' '+JSON.stringify(q));break}}
+ const N={pick:(n,[s])=>BANK.filter(q=>q.skill===s).slice(0,n)};for(const s of P.PAPERS)check(P.paperSet(N,s,7).length===7,'set '+s);
+ const {ORAL}=await import('./js/oral.js');for(const o of ORAL)check(o.q&&o.pts.length>=3,'oral '+o.q);console.log(`figures: ${figs.size}, on them: ${P.STATIC.length} questions + ${P.FINDS.length} hunts + ${Object.keys(P.GEN).length} generators, oral: ${ORAL.length}`)}
+// play the VOR toy start to finish with a robot hand
+{const {vor,cdi}=await import('./js/vor.js');const real=globalThis.setTimeout,Q=[];globalThis.setTimeout=f=>Q.push(f);const noop=()=>{},g=new Proxy({},{get:()=>noop,set:()=>true}),W=1100,H=680,r=Math.min(W*.22,(H-285)*.47),A=[W*.28,233+r],B=[W*.72,233+r];
+ for(const S of [false,true]){let end=null,ch=null,said='';const k={t:0,say:s=>said=s,good:noop,bad:noop,blip:noop,bar:noop,text:noop,choices:(l,f)=>ch=l.length?f:null,end:v=>end=v};vor(k,S);let a=0,n=0;
+  while(end===null&&n++<60000){k.t+=1/60;if(Q.length){k.down=false;k.draw(g,W,H,1/60);Q.shift()();continue}
+   if(ch){ch(/needle is right/.test(said)?1:0);continue}
+   const e=k.eq(),dial=+e[0][2],fog=/^Fog/.test(said);k.press=!k.down;k.down=true;
+   if(fog){const c=e[2][0];if(!(c==='FROM'&&Math.abs(k.nx)<.12))a+=.002;k.x=B[0]+r*.7*Math.cos(a);k.y=B[1]+r*.7*Math.sin(a)}
+   else{const to=/TO the station/.test(said),R=(dial+(to?180:0))*Math.PI/180;if(k.press){k.x=A[0];k.y=A[1]}else{k.x=A[0]+Math.sin(R)*r*.6;k.y=A[1]-Math.cos(R)*r*.6}}
+   k.draw(g,W,H,1/60);k.press=false}
+  check(end!==null&&end>=.8,'vor playthrough '+S+' '+end)}
+ globalThis.setTimeout=real}
 console.log(bad?bad+' failed':'all good');process.exit(bad?1:0);

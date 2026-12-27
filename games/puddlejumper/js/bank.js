@@ -374,5 +374,24 @@ night|Position lights must be on from...|sunset to sunrise|midnight to dawn|only
 night|Engine quits at night. Aim for...|dark empty land near a road|bright houses|the darkest hole|Plan routes over lights and airports so you never need to.|XI.A.K5 IX.B.R1
 night|Tall towers at night show...|red or flashing white lights|green lights|nothing|Guy wires reach out far and are unlit. Stay well above.|XI.A.K2 XI.A.R1
 night|You see red on the right side and green on the left of another plane. It is...|coming at you|flying away|parked|Its left wing is on your right. Turn right!|XI.A.K7 XI.A.R1
+legal|100-hour check was due at 3302.5. Done late, at 3309.5. Next one due?|3402.5|3409.5|3400.0|Overrun allowed only to fly to the shop (up to 10 hours), and it counts against the next one.|I.B.K1b
+legal|Airplane, rotorcraft, glider, lighter-than-air. For pilots these are...|categories|classes|types|Classes come next: single-engine land, sea... For airplane certification the words mean something else!|I.A.K1
+legal|Who can ask to see your pilot certificate?|FAA, NTSB, TSA or any police officer|only the FAA|any passenger|Show it. You don't have to hand it over for keeps.|I.A.K3
+legal|Drugs or alcohol, crash or not: a DUI on the road must be reported to the FAA within...|60 days|1 year|never|In writing, to their security office. Separate from your medical form.|I.A.K1
+engine|Which catches carb ice more easily?|a float carburetor|fuel injection|both the same|Fuel evaporating plus the narrow throat chills the air. Injection has no such throat.|IX.C.K1
+nav|VOT test signal, needle centered. The dial should read...|0 FROM or 180 TO|0 TO or 180 FROM|whatever you like|Works from any spot. Think: Cessna 182, "180 TO".|VI.B.K1
+nav|GPS loses RAIM. That means...|you can't trust the position|height is still perfect|fuel is low|No proof the satellites are honest. Cross-check with something else.|VI.B.K2
+nav|114 knots over the ground for 7.5 minutes. You covered...|14.25 miles|15 miles|7.5 miles|114 × 7.5 ÷ 60.|I.D.K3a
+airspace|Around Class C there's a helpful outer area where approach will usually work with you. Radius?|20 nautical miles|5 nautical miles|50 nautical miles|Not required to talk there. The rings: 5 at the surface, 10 for the shelf.|I.E.K1
+airspace|Flying right over the top of Class C, below 10,000 ft. ADS-B Out?|needed|not needed|only at night|In it and above it. Under the shelf, no.|III.A.K4 VI.B.K4
+airspace|Class G, over 1,200 ft up but under 10,000, at night. Stay how far below clouds?|500 ft|1,000 ft|just clear|And 3 miles visibility. By day in that same layer 1 mile is enough.|I.E.K1
+radio|Say 5,500 feet the right way.|five thousand five hundred|fifty-five hundred|five point five|10,500 = one zero thousand five hundred. 9 is "niner".|III.A.K2
+radio|Landing lights on, even by day, below...|10,000 ft|1,000 ft|18,000 ft|Most of all within 10 miles of an airport, in haze, or near birds. "Operation Lights On".|III.B.R1
+makers|Wind near the ground blows from a different direction than at 5,000 ft because of...|friction with the ground|the moon|stronger Coriolis down low|Friction slows it, so Coriolis bends it less. Down low it cuts toward the low.|I.C.K3b
+makers|Warm, moist, STABLE air slides up a hill. You get...|flat layer clouds|thunderstorms|clear sky|Stable = stratus. Unstable = tall cumulus.|I.C.K3d
+weather|Calling a weather briefer. Start with...|I'm a pilot, my plane number, visual flight, my route|my home address|how many seats I have|Then type, height, time, and how long.|I.C.K1
+perf|Runway 2,100 ft, takeoff over the trees needs 1,980 today and it's getting hotter. Best call?|wait until it's cooler, recalculate|just go, it fits|try it once alone to see|Book numbers are a new plane with a perfect pilot. 120 ft isn't a margin.|I.H.K4
+glide|Gliding to a field, why hold one exact speed?|or you can't judge where you'll land|to keep the engine warm|so passengers relax|Every speed change moves your touchdown spot.|IX.B.K4
+stick|Torque and friends pull hardest at...|low speed, high power, nose high|high speed, low power|glide|Takeoff and climb. Right rudder ready.|I.F.K3
 `;
 export const BANK2 = RAW.trim().split('\n').filter(Boolean).map(l => { const p = l.split('|').map(s => s.trim()); return { skill: p[0], q: p[1], a: p[2], wrong: [p[3], p[4]], why: p[5], acs: p[6] ? p[6].split(/ (?=~|[IVX]+\.)/) : [], n: p.length }; });

@@ -8,21 +8,21 @@ fetch('blurb.txt', { cache: 'no-cache' }).then(r => r.ok ? r.text() : '').then(t
   }
 }).catch(() => {});
 
-// expandable projects: native <details>, animated height
+// expandable sections and projects: native <details>, animated height
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const all = [...document.querySelectorAll('details')];
 
 function toggle(d, open) {
   const body = d.querySelector('.body');
+  const from = d.open ? body.offsetHeight : 0, fade = d.anim ? +getComputedStyle(body).opacity : open ? 0 : 1;
   d.anim?.cancel();
-  const from = d.open ? body.offsetHeight : 0;
   d.classList.toggle('open', open);
   if (open) d.open = true;
   if (calm) { d.open = open; return; }
   const to = open ? body.scrollHeight : 0;
   d.anim = body.animate(
-    { height: [from + 'px', to + 'px'], opacity: [open ? 0 : 1, open ? 1 : 0] },
-    { duration: open ? 480 : 300, easing: 'cubic-bezier(.2,.7,.2,1)' });
+    { height: [from + 'px', to + 'px'], opacity: [fade, open ? 1 : 0] },
+    { duration: (open ? 480 : 300) + (d.classList.contains('sec') ? 120 : 0), easing: 'cubic-bezier(.2,.7,.2,1)' });
   d.anim.onfinish = () => { d.anim = null; if (!open) d.open = false; };
 }
 for (const d of all) {
@@ -33,10 +33,12 @@ for (const d of all) {
   // browser opened it by itself (find-in-page)
   d.addEventListener('toggle', () => { if (d.open && !d.anim) d.classList.add('open'); });
 }
-// /resume/#poker opens that project
+// /resume/#poker opens that project and its section
 function fromHash() {
-  const d = location.hash && document.getElementById(location.hash.slice(1));
-  if (d?.tagName === 'DETAILS') { d.open = true; d.classList.add('open'); d.scrollIntoView(); }
+  const el = location.hash && document.getElementById(location.hash.slice(1));
+  if (!el) return;
+  for (let d = el.closest('details'); d; d = d.parentElement.closest('details')) { d.open = true; d.classList.add('open'); }
+  el.scrollIntoView();
 }
 addEventListener('hashchange', fromHash);
 

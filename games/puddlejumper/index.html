@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Puddle Jumper</title>
+<meta name="description" content="Learn to fly by flying. A cute, free, open source pilot training game.">
+<link rel="icon" href="../../ref/puddlejumper.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }</script>
+<style>@view-transition{navigation:auto}::view-transition-group(root){animation-duration:.16s}</style>
+</head>
+<body class="home">
+<canvas id="gl"></canvas><canvas id="cv"></canvas>
+<div id="boot">warming up the engine...</div>
+
+<!-- shared hud -->
+<div id="goal"><span id="goalT"></span><div class="bar"><i id="goalB"></i></div></div>
+<div id="eq"></div>
+<div id="gus"><span class="goose">🪿</span><span id="gusT"></span></div>
+<div id="flash"></div>
+<button id="miniX" class="rnd" aria-label="Back to map">✕</button>
+<div id="choices"></div>
+
+<!-- flying -->
+<div id="ptr">➤</div>
+<canvas id="panel"></canvas>
+<div id="stick"><div id="nub"></div></div>
+<div id="thr"><div id="thrF"></div><span id="thrT"></span></div>
+<div id="tools"><button id="brakeB">brakes</button><button id="flapU">flaps up ▲</button><button id="flapB">flaps 0° ▼</button><button id="viewB">view</button></div>
+<button id="pauseB" class="rnd" aria-label="Pause">❚❚</button>
+<div id="keys"><b>↑ ↓</b> nose <b>← →</b> tilt
+<b>W S</b> power
+<b>F R</b> flaps
+<b>B</b> brakes <b>C</b> view</div>
+<div id="pause" class="veil"><div class="card"><h2>Paused</h2><div class="btns"><button class="btn go" id="resume">Keep flying</button><button class="btn" id="quit">Map</button></div></div></div>
+
+<!-- question balloons -->
+<div id="pop"><button id="popX" class="rnd" aria-label="Back to map">✕</button><b id="popC"></b><div id="figB"></div><div id="popR"><p id="popQ"></p><div id="balloons"></div><p id="popWhy"></p><button class="btn go" id="popN">Next</button></div></div>
+
+<!-- map -->
+<div id="map">
+  <header><a id="back" href="../index.html#back" title="back to games">🠔</a><div class="opts"><button id="invB" title="flip up and down"></button><button id="sndB" title="sound"></button></div>
+    <h1>Puddle <span>Jumper</span></h1><p>Learn to fly by flying.</p>
+    <div class="prog"><div class="bar"><i id="pctB"></i></div><b id="pct"></b></div>
+    <div class="btns"><button class="btn go" id="goBtn"></button><button class="btn" id="popBtn">🎈 Pop quiz</button><button class="btn" id="mockBtn">📝 Mock test</button><button class="btn" id="oralBtn">🗣️ Oral exam</button></div></header>
+  <div class="wrap"><svg id="lines" aria-hidden="true"></svg><div id="path"></div></div>
+  <footer>A study buddy, not a flight instructor. Real flying needs a real one. <a href="https://github.com/elipinals12/elipinals12.github.io/tree/master/games/puddlejumper">Free, no ads, open source</a></footer>
+</div>
+<div id="sheet" class="veil"><div class="card" id="sheetC"></div></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

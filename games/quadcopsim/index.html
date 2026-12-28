@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quadcopsim</title>
+<meta name="description" content="Learn to fly a quadcopter with a keyboard and mouse.">
+<link rel="icon" href="../../ref/quadcopsim.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script>
+	// theme before first paint
+	(function () {
+		var t; try { t = JSON.parse(localStorage.getItem("quadcopsim") || "{}").theme; } catch (e) {}
+		document.documentElement.dataset.theme = t || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+	})();
+</script>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }</script>
+<style>@view-transition{navigation:auto}::view-transition-group(root){animation-duration:.16s}</style>
+</head>
+<body class="menu">
+<canvas id="gl"></canvas>
+<canvas id="hud"></canvas>
+
+<div id="read"></div>
+<div id="task"><p id="taskT"></p><p id="taskH"></p><div class="bar"><i id="taskB"></i></div></div>
+<div id="clock"></div>
+<div id="flash" role="status"></div>
+
+<main id="menu">
+	<a id="back" href="../index.html#back" title="back to games">🠔</a>
+	<h1>Quadcopsim</h1>
+	<div class="row" id="modeR" role="group" aria-label="What to do"></div>
+	<div class="row" id="diffR" role="group" aria-label="Difficulty"></div>
+	<p id="diffD"></p>
+	<div class="row" id="mapR" role="group" aria-label="Terrain"></div>
+	<div class="row opts">
+		<button id="mouseB"></button><button id="soundB"></button><button id="themeB"></button>
+	</div>
+	<button id="go">Fly</button>
+	<p id="best"></p>
+	<dl id="keys"></dl>
+</main>
+
+<div id="veil"><div id="card"><h2 id="cardT"></h2><p id="cardP"></p><div id="cardB"></div></div></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

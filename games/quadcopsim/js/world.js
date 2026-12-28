@@ -16,6 +16,8 @@ const isles = Array.from({ length: 15 }, (_, i) => { const a = i * 2.4, r = 60 +
 export const MAPS = {
   meadow: { name: 'Meadow', sky: [0x3f94e8, 0xd6ecf7], gate: 0xff5a14, wind: 1, n: 10, path: loop(a => 125 + 35 * Math.sin(2 * a)), lift: i => i % 3 * 2,
     h: (x, z) => fbm(x / 90, z / 90, 3) * 9 + smooth(330, 600, Math.hypot(x, z)) * 60 * fbm(x / 120, z / 120), col: (c, h, s, r) => c.setHSL(.25 + r * .04, .45, .36 + r * .1) },
+  woods: { name: 'Woods', sky: [0x5b93bd, 0xcfdcd2], gate: 0xff5a14, wind: .4, n: 14, path: loop(a => 170 + 45 * Math.sin(2 * a + 2) + 20 * Math.sin(5 * a)), lift: i => [0, 1.5, 0, 3][i % 4],
+    h: (x, z) => fbm(x / 70 + 40, z / 70, 4) * 16 - 5 * (1 - smooth(4, 14, Math.abs(z - 60 * Math.sin(x / 90) - 20))), col: (c, h, s, r) => r > .52 ? c.setHSL(.1, .35, .27 + r * .08) : c.setHSL(.27, .38, .22 + r * .1) },
   mountains: { name: 'Mountains', sky: [0x2f78c9, 0xdfeaf4], gate: 0xff5a14, wind: 1.7, n: 14, path: loop(a => 235 + 60 * Math.sin(3 * a)), lift: i => [2, 8, 4, 14][i % 4],
     h: (x, z) => { const n = 1 - Math.abs(fbm(x / 190 + 3, z / 190, 5) * 2 - .95); const a = Math.atan2(z, x), d = Math.abs(Math.hypot(x, z) - 235 - 60 * Math.sin(3 * a)); return Math.pow(n, 4) * 160 * (.12 + .88 * smooth(15, 120, d)) + fbm(x / 50, z / 50, 3) * 8; },
     col: (c, h, s, r) => h > 78 + r * 22 ? c.set(0xf3f7fb) : s < .8 ? c.setHSL(.07, .08, .36 + r * .12) : c.setHSL(.29, .32, .25 + r * .1) },
@@ -102,6 +104,13 @@ export function makeWorld(scene) {
       box(red, x - 7, y + 3, z, .6, 8, 26); box(red, x + 7, y + 3, z, .6, 8, 26); box(roof, x, y + 7.3, z, 16, .7, 28);
       for (let i = 0; i < 12; i++) { const a = rand() * TAU, r = 22 + rand() * 38, bx = x + Math.cos(a) * r, bz = z + Math.sin(a) * r; box(lam(0xe0bd5a), bx, W.ground(bx, bz) + .8, bz, 2.2, 1.8, 1.6); }
       [[60, 34, -210, 0xe8473f], [-190, 48, 60, 0xf2b92e], [30, 60, 220, 0x3b7ddd]].forEach(([bx, by, bz, c]) => { const m = put(new THREE.SphereGeometry(9, 20, 14), lam(c, { emissive: c, emissiveIntensity: .12 }), bx, by, bz, { t: 'sph', x: bx, y: by, z: bz, r: 9 }); box(lam(0x7a5230), bx, by - 13, bz, 2.4, 2, 2.4); });
+    },
+    woods() {
+      const l = spots(1250, 6.5, 13, () => true); l.forEach(p => { p.s *= 1.75; }); // tall enough to fly under
+      const pine = l.filter((p, i) => i % 5 < 3), leafy = l.filter((p, i) => i % 5 >= 3); trees(pine, 0x2c5a3a, true); trees(leafy.filter((p, i) => i % 4), 0x4c7d35); trees(leafy.filter((p, i) => !(i % 4)), 0xb8702c);
+      rocks(spots(130, 5, 12, () => true), 0x7d857c);
+      const bark = lam(0x5a4030); spots(45, 5, 14, (x, y, z, s) => s < .5).forEach((p, i) => i % 2 ? box(bark, p.x, p.y + .5, p.z, 9, 1.1, 1.1) : box(bark, p.x, p.y + .5, p.z, 1.1, 1.1, 9)); // fallen logs
+      spots(5, 12, 40, (x, y, z, s) => s < .4 && Math.hypot(x, z) < 300).forEach(p => { box(lam(0x6b4b34), p.x, p.y + 1.6, p.z, 8, 5, 6); box(lam(0x37463c), p.x, p.y + 4.4, p.z, 9.4, .6, 7.4); });
     },
     mountains() {
       trees(spots(700, 9, 30, (x, y, z, s) => s < .75 && y < 72), 0x2f5f41, true); rocks(spots(120, 7, 25, () => true), 0x8b9097);

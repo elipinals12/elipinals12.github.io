@@ -22,6 +22,7 @@ h1 { font-weight: 800; font-size: 50px; line-height: 1; letter-spacing: -.02em; 
 #go { width: 100%; min-height: 58px; border-radius: 6px; font-weight: 800; font-size: 24px; }
 #go:hover, #cardB button:hover { filter: brightness(1.1); }
 #best { min-height: 1.4em; margin: 8px 0 14px; color: var(--soft); font-variant-numeric: tabular-nums; }
+#lbB { min-height: 44px; margin: -6px 0 14px; padding: 0 15px; border: 2px solid var(--line); border-radius: 6px; font-weight: 600; } #lbB:hover { border-color: var(--ink); } #lbB[hidden] { display: none; }
 #keys { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; font-size: 16px; }
 #keys dt { font-weight: 600; } #keys dd { margin: 0; color: var(--soft); }
 

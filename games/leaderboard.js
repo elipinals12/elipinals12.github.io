@@ -9,6 +9,7 @@
 //   rank: r => +r[1],                   // row -> number to sort by (default value 1)
 //   cols: [{ label: 'time', value: r => Leaderboard.time(r[1]) }],  // shown columns (default: raw value 1)
 //   filter: r => true,                  // optional, e.g. only this grid size
+//   key: true,                         // false = no L key (page w/ several boards wires its own). title can be a function
 //   onShow: () => {},                   // optional, e.g. pause the game
 // });
 // lb.submit(score, ...extra)  -> asks name, sends, shows board. resolves when closed
@@ -77,6 +78,7 @@
             cols: [{ label: "score", value: r => r[1] }],
             filter: () => true,
             button: true,
+            key: true,
             buttonCss: "",
         }, cfg);
 
@@ -86,6 +88,7 @@
         let wrap = null, refreshTimer = null, onClose = null;
         let meRow = null;
 
+        const title = () => typeof cfg.title === "function" ? cfg.title() : cfg.title;
         const lb = { busy: false, isOpen: false };
 
         function load(force) {
@@ -158,7 +161,7 @@
 
         lb.show = function () {
             const card = el("div", "lb-card");
-            card.appendChild(el("h2", "", "\ud83c\udfc6 " + cfg.title));
+            card.appendChild(el("h2", "", "\ud83c\udfc6 " + title()));
             card.appendChild(el("div", "lb-sub", "loading\u2026"));
             const table = el("table");
             const hr = el("tr");
@@ -189,7 +192,7 @@
         lb.submit = function (...values) {
             return new Promise(res => {
                 const card = el("div", "lb-card");
-                card.appendChild(el("h2", "", cfg.title));
+                card.appendChild(el("h2", "", title()));
                 const fake = [null].concat(values);
                 card.appendChild(el("div", "lb-score", cfg.cols.map(c => c.value(fake)).join("  \u00b7  ")));
                 card.appendChild(el("div", "lb-sub", "name for the leaderboard?"));
@@ -228,7 +231,7 @@
         };
 
         // L key + trophy button
-        document.addEventListener("keydown", e => {
+        if (cfg.key) document.addEventListener("keydown", e => {
             if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
             const t = e.target;
             if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;

@@ -13,6 +13,14 @@ const MODES = { learn: 'Tutorial', race: 'Race', cops: 'Quad cops', free: 'Free 
 if (!MODES[S.mode]) S.mode = 'learn';
 const mapId = () => S.mode === 'learn' ? 'meadow' : S.map, bestKey = () => (S.mode === 'cops' ? 'cops-' : '') + S.map + '-' + S.diff, fmt = t => Math.floor(t / 60) + ':' + (t % 60).toFixed(2).padStart(5, '0');
 
+// ---------- leaderboards, one per mode. rows: name, seconds, difficulty, map, (cops wrecked)
+const stop = () => { if (play && !paused) pause(); }, T2 = r => Leaderboard.time(r[1]);
+const boards = window.Leaderboard ? {
+  cops: Leaderboard({ sheet: 'quadcopsin', title: () => 'Quad cops, ' + S.diff, order: 'desc', key: false, button: false, onShow: stop, filter: r => r[2] === S.diff, cols: [{ label: 'survived', value: T2 }, { label: 'where', value: r => MAPS[r[3]]?.name || '' }, { label: 'wrecked', value: r => r[4] ?? '' }] }),
+  race: Leaderboard({ sheet: 'quadracein', title: () => `${MAPS[S.map].name} race, ${S.diff}`, order: 'asc', key: false, button: false, onShow: stop, filter: r => r[2] === S.diff && r[3] === S.map && +r[1] > 0, cols: [{ label: 'time', value: T2 }] }),
+} : {};
+const board = () => boards[S.mode], lbBusy = () => Object.values(boards).some(b => b.busy);
+
 // ---------- scene
 const renderer = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: true });
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
@@ -48,7 +56,8 @@ addEventListener('resize', size); size();
 const key = {}, st = { t: 0, y: 0, p: 0, r: 0, thr: 0 }, ms = { x: 0, y: 0 }; let play = false, paused = false;
 const USED = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space']);
 addEventListener('keydown', e => {
-  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.ctrlKey || e.metaKey || e.altKey || lbBusy()) return;
+  if (e.code === 'KeyL' && !e.repeat) return board()?.show();
   if (e.code === 'KeyT' && !e.repeat) return flipTheme();
   if (e.code === 'KeyN' && !e.repeat) { S.sound = !S.sound; save(); return labels(); }
   if (!play) return;
@@ -145,7 +154,8 @@ function chase(dt) {
 }
 function busted() {
   const k = bestKey(), old = S.best[k] || 0, rec = clock > old; if (rec) { S.best[k] = clock; save(); }
-  card('win', 'You lasted ' + fmt(clock), `${wrecks} cop${wrecks === 1 ? '' : 's'} wrecked.\n` + (rec ? 'New best.' : 'Best is ' + fmt(old) + '.'), [['Again', start], ['Menu', menu]]);
+  card('win', 'You lasted ' + fmt(clock), `${wrecks} cop${wrecks === 1 ? '' : 's'} wrecked.\n` + (rec ? 'New best.' : 'Best is ' + fmt(old) + '.'), [['Again', start], ...lbBtn(), ['Menu', menu]]);
+  board()?.submit(+clock.toFixed(2), S.diff, S.map, wrecks);
 }
 function start() {
   gi = 0; clock = 0; running = false; play = true; paused = false; letGo(); body.className = S.mode; $('veil').classList.remove('on'); document.activeElement?.blur(); spawnPad(); paint(); beacon.visible = cell.visible = false; beacon.scale.set(1, 1, 1); beacon.material.color.set(0xff5a14); cops.clear(); sound(); if (S.mouse) lock();
@@ -164,12 +174,14 @@ const keysTxt = 'W S throttle, A D yaw, arrows tilt\nC camera, R reset, M mouse,
 const pause = () => card('pause', 'Paused', keysTxt, [['Resume', resume], ['Restart', start], ['Menu', menu]]);
 function resume() { paused = false; $('veil').classList.remove('on'); document.activeElement?.blur(); if (S.mouse) lock(); }
 function menu() { play = false; paused = false; gi = 0; beacon.visible = cell.visible = false; cops.clear(); body.className = 'menu'; $('veil').classList.remove('on'); if (locked()) document.exitPointerLock(); spawnPad(); paint(); labels(); $('go').focus(); }
+const lbBtn = () => board() ? [['🏆 Leaderboard', () => board().show()]] : [];
 const pick = (o) => { Object.assign(S, o); save(); labels(); build(); };
 function win() {
   const nd = { easy: 'medium', medium: 'hard' }[S.diff];
   if (S.mode === 'learn') { beep(880, .4); return card('win', 'You know the sticks', 'Every quad flies on those four inputs.', [['Race the meadow', () => { pick({ mode: 'race', map: 'meadow' }); start(); }], ...(nd ? [['Same lessons on ' + nd, () => { pick({ diff: nd }); start(); }]] : []), ['Menu', menu]]); }
   const k = bestKey(), old = S.best[k], rec = !old || clock < old; if (rec) { S.best[k] = clock; save(); } beep(880, .4);
-  card('win', fmt(clock), rec ? (old ? 'New best, was ' + fmt(old) + '.' : 'First time on the board.') : 'Best is ' + fmt(old) + '.', [['Again', start], ['Menu', menu]]);
+  card('win', fmt(clock), rec ? (old ? 'New best, was ' + fmt(old) + '.' : 'First time on the board.') : 'Best is ' + fmt(old) + '.', [['Again', start], ...lbBtn(), ['Menu', menu]]);
+  board()?.submit(+clock.toFixed(2), S.diff, S.map);
 }
 
 function tick(dt) {
@@ -273,8 +285,9 @@ function labels() {
   for (const [id, v] of [['modeR', S.mode], ['diffR', S.diff], ['mapR', mapId()]]) for (const b of $(id).children) { b.setAttribute('aria-pressed', b.dataset.v === v); b.disabled = id === 'mapR' && S.mode === 'learn' && b.dataset.v !== v; }
   $('diffD').textContent = DIFF[S.diff].desc; $('mouseB').textContent = 'Mouse ' + (S.mouse ? 'on' : 'off'); $('mouseB').setAttribute('aria-pressed', S.mouse); $('soundB').textContent = 'Sound ' + (S.sound ? 'on' : 'off'); $('soundB').setAttribute('aria-pressed', S.sound);
   const b = S.best[bestKey()]; $('best').textContent = S.mode === 'race' ? (b ? 'Best ' + fmt(b) : 'No time yet') : S.mode === 'cops' ? 'Outrun the bigger quads. Batteries add hull.' + (b ? ' Best ' + fmt(b) + '.' : '') : '';
-  $('keys').innerHTML = [['W S', S.diff === 'easy' ? 'up, down' : 'throttle'], ['A D', 'yaw, turn left and right'], ['↑ ↓', 'pitch, forward and back'], ['← →', 'roll, slide left and right'], ...(S.mouse ? [['Mouse', 'pitch and roll, click to center']] : []), ...(S.diff === 'easy' ? [] : [['Space', 'hover throttle'], ['Scroll', 'fine throttle']]), ['C', 'camera'], ['R', 'reset'], ['Esc', 'pause']].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
+  $('lbB').hidden = !board();
+  $('keys').innerHTML = [['W S', S.diff === 'easy' ? 'up, down' : 'throttle'], ['A D', 'yaw, turn left and right'], ['↑ ↓', 'pitch, forward and back'], ['← →', 'roll, slide left and right'], ...(S.mouse ? [['Mouse', 'pitch and roll, click to center']] : []), ...(S.diff === 'easy' ? [] : [['Space', 'hover throttle'], ['Scroll', 'fine throttle']]), ['C', 'camera'], ['R', 'reset'], ...(board() ? [['L', 'leaderboard']] : []), ['Esc', 'pause']].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
 }
-$('mouseB').onclick = () => { S.mouse = !S.mouse; save(); labels(); }; $('soundB').onclick = () => { S.sound = !S.sound; save(); labels(); }; $('themeB').onclick = flipTheme; $('go').onclick = start;
+$('mouseB').onclick = () => { S.mouse = !S.mouse; save(); labels(); }; $('soundB').onclick = () => { S.sound = !S.sound; save(); labels(); }; $('themeB').onclick = flipTheme; $('lbB').onclick = () => board()?.show(); $('go').onclick = start;
 labels(); build(); requestAnimationFrame(frame);
 window.quad = { sim, world, st, S, key, cops, start, cell, get state() { return { play, paused, step, steps: steps.length, gi, clock, dead, L, hull, wrecks, inv, cells }; }, tick };

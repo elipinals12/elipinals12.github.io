@@ -21,12 +21,16 @@ const boards = window.Leaderboard ? {
 } : {};
 const board = () => boards[S.mode], lbBusy = () => Object.values(boards).some(b => b.busy);
 
+// ---------- touch: two thumb sticks, played sideways
+let TOUCH = matchMedia('(pointer: coarse)').matches; root.classList.toggle('touch', TOUCH);
+const sideways = () => !TOUCH || innerWidth > innerHeight;
+
 // ---------- scene
 const renderer = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: true });
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.setPixelRatio(Math.min(devicePixelRatio, TOUCH ? 1.4 : 1.75));
 const scene = new THREE.Scene, cam = new THREE.PerspectiveCamera(65, 1, .08, 6000); scene.fog = new THREE.Fog(0xffffff, 250, 1300);
 const hemi = new THREE.HemisphereLight(0xffffff, 0x889977, 1), sun = new THREE.DirectionalLight(0xffffff, 2); scene.add(hemi, sun, sun.target);
-sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -90, right: 90, top: 90, bottom: -90, near: 10, far: 520 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .12;
+sun.castShadow = true; sun.shadow.mapSize.set(TOUCH ? 1024 : 2048, TOUCH ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -90, right: 90, top: 90, bottom: -90, near: 10, far: 520 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .12;
 const skyU = { a: { value: new THREE.Color }, b: { value: new THREE.Color } };
 const sky = new THREE.Mesh(new THREE.SphereGeometry(5000, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: skyU, vertexShader: 'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 p;uniform vec3 a,b;void main(){gl_FragColor=vec4(mix(b,a,pow(clamp(normalize(p).y*1.5,0.,1.),.6)),1.);\n#include <colorspace_fragment>\n}' }));
 sky.renderOrder = -1; sky.frustumCulled = false; scene.add(sky);
@@ -48,8 +52,8 @@ function theme(t) {
 }
 const flipTheme = () => { S.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'; save(); theme(S.theme); };
 
-const hud = $('hud'), g2 = hud.getContext('2d'); let W, H;
-function size() { W = innerWidth; H = innerHeight; renderer.setSize(W, H, false); cam.aspect = W / H; const r = Math.min(devicePixelRatio, 2); hud.width = W * r; hud.height = H * r; g2.setTransform(r, 0, 0, r, 0, 0); }
+const hud = $('hud'), g2 = hud.getContext('2d'), safe = {}; let W, H;
+function size() { W = innerWidth; H = innerHeight; const cs = getComputedStyle(root); for (const k of ['l', 'r', 'b']) safe[k] = parseFloat(cs.getPropertyValue('--s' + k)) || 0; renderer.setSize(W, H, false); cam.aspect = W / H; const r = Math.min(devicePixelRatio, 2); hud.width = W * r; hud.height = H * r; g2.setTransform(r, 0, 0, r, 0, 0); }
 addEventListener('resize', size); size();
 
 // ---------- input
@@ -65,28 +69,49 @@ addEventListener('keydown', e => {
   if (paused) return;
   if (USED.has(e.code)) { e.preventDefault(); key[e.code] = true; }
   if (e.repeat) return;
-  if (e.code === 'KeyC') { S.cam = (S.cam + 1) % 3; save(); say(CAMS[S.cam]); }
-  if (e.code === 'KeyR') S.mode === 'cops' ? start() : respawn();
+  if (e.code === 'KeyC') nextCam();
+  if (e.code === 'KeyR') reset();
   if (e.code === 'KeyM') { S.mouse = !S.mouse; save(); labels(); ms.x = ms.y = 0; S.mouse ? lock() : document.exitPointerLock?.(); say(S.mouse ? 'Mouse on' : 'Mouse off'); }
 });
 addEventListener('keyup', e => { key[e.code] = false; });
-const letGo = () => { for (const k in key) key[k] = false; };
+const nextCam = () => { S.cam = (S.cam + 1) % 3; save(); say(CAMS[S.cam]); snap = true; }, reset = () => S.mode === 'cops' ? start() : respawn();
+const letGo = () => { for (const k in key) key[k] = false; th.L = th.R = null; };
 addEventListener('blur', () => { letGo(); if (play && !paused) pause(); });
 const gl = $('gl'), locked = () => document.pointerLockElement === gl;
-const lock = () => { try { gl.requestPointerLock()?.catch?.(() => say('Click to grab the mouse')); } catch (e) {} };
+const lock = () => { if (TOUCH) return; try { gl.requestPointerLock()?.catch?.(() => say('Click to grab the mouse')); } catch (e) {} };
 gl.addEventListener('mousedown', () => { if (!play || paused || !S.mouse) return; locked() ? ms.x = ms.y = 0 : lock(); });
 addEventListener('mousemove', e => { if (!locked() || paused) return; ms.x += e.movementX / 260; ms.y -= e.movementY / 260; const l = Math.hypot(ms.x, ms.y); if (l > 1) { ms.x /= l; ms.y /= l; } });
 let wasLocked = false; document.addEventListener('pointerlockchange', () => { if (wasLocked && !locked() && S.mouse && play && !paused) pause(); wasLocked = locked(); });
 addEventListener('wheel', e => { if (play && !paused && !sim.d.gps) st.thr = clamp(st.thr - Math.sign(e.deltaY) * .02, 0, 1); }, { passive: true });
 
+// left half = left stick, right half = right stick. start on the drawn stick or anywhere on that side
+const th = { L: null, R: null };
+function layout() { const R = TOUCH ? clamp(Math.min(W, H) * .165, 46, 74) : H < 620 ? 38 : 52, y = H - R - 38, off = R * 2 + 26; return TOUCH ? { R, L: [R + 34 + safe.l, H - R - 32 - safe.b], Rt: [W - R - 34 - safe.r, H - R - 32 - safe.b] } : { R, L: [W / 2 - off, y], Rt: [W / 2 + off, y] }; }
+gl.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse') return; e.preventDefault();
+  if (!TOUCH) { TOUCH = true; root.classList.add('touch'); labels(); }
+  if (!play || paused) return; const o = layout(), side = e.clientX < W / 2 ? 'L' : 'R'; if (th[side]) return; const [cx, cy] = side === 'L' ? o.L : o.Rt, on = Math.hypot(e.clientX - cx, e.clientY - cy) < o.R * 1.35, manual = side === 'L' && !sim.d.gps;
+  th[side] = { id: e.pointerId, R: o.R, x0: on ? cx : e.clientX, y0: on && !manual ? cy : e.clientY, thr: st.thr, x: 0, y: 0 }; try { gl.setPointerCapture(e.pointerId); } catch (e) {} move(e);
+});
+function move(e) { for (const k of ['L', 'R']) { const t = th[k]; if (!t || t.id !== e.pointerId) continue; let x = (e.clientX - t.x0) / t.R, y = (t.y0 - e.clientY) / t.R; if (k === 'L' && !sim.d.gps) { st.thr = clamp(t.thr + y / 2, 0, 1); t.x = clamp(x, -1, 1); } else { const l = Math.max(1, Math.hypot(x, y)); t.x = x / l; t.y = y / l; } } }
+gl.addEventListener('pointermove', move);
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { for (const k of ['L', 'R']) if (th[k]?.id === e.pointerId) th[k] = null; if (e.target.dataset?.a !== 'hover') return; key.Space = false; });
+addEventListener('contextmenu', e => { if (TOUCH) e.preventDefault(); }); document.addEventListener('gesturestart', e => e.preventDefault());
+$('pads').addEventListener('pointerdown', e => { const a = e.target.dataset.a; if (!a || !play || paused) return; e.preventDefault(); if (a === 'pause') pause(); if (a === 'cam') nextCam(); if (a === 'reset') reset(); if (a === 'hover') key.Space = true; });
+document.addEventListener('visibilitychange', () => { if (document.hidden && play && !paused) pause(); });
+$('turnM').onclick = () => menu();
+async function goWide() { if (!TOUCH) return; try { await root.requestFullscreen?.(); await screen.orientation?.lock?.('landscape'); } catch (e) {} }
+
 function sticks(dt) {
   const k = c => key[c] ? 1 : 0, go = (v, to, up, dn) => { const r = (to && Math.sign(to) !== -Math.sign(v) ? up : dn) * dt; return v + clamp(to - v, -r, r); };
   st.y = go(st.y, k('KeyD') - k('KeyA'), 4, 9); st.t = go(st.t, k('KeyW') - k('KeyS'), 5, 9);
   st.thr = clamp(st.thr + (k('KeyW') - k('KeyS')) * dt * .75, 0, 1); if (key.Space) st.thr += (Math.min(1, hoverThr(sim.d) / Math.sqrt(Math.max(sim.up().y, .5) ** (4 / 3))) - st.thr) * (1 - Math.exp(-dt * 14));
+  const dead1 = v => Math.abs(v) < .1 ? 0 : (v - Math.sign(v) * .1) / .9; if (th.L) { st.y = dead1(th.L.x); if (sim.d.gps) st.t = dead1(th.L.y); }
   const kp = k('ArrowUp') - k('ArrowDown'), kr = k('ArrowRight') - k('ArrowLeft');
   if (sim.d.rate) { ms.x *= Math.exp(-dt * 5); ms.y *= Math.exp(-dt * 5); }
   const dz = v => Math.abs(v) < .06 ? 0 : v, on = S.mouse && locked();
   st.kp = go(st.kp || 0, kp, 4.5, 9); st.kr = go(st.kr || 0, kr, 4.5, 9);
+  if (th.R) { st.kp = dead1(th.R.y); st.kr = dead1(th.R.x); }
   st.p = clamp(st.kp + (on ? dz(ms.y) : 0), -1, 1); st.r = clamp(st.kr + (on ? dz(ms.x) : 0), -1, 1);
 }
 
@@ -107,6 +132,9 @@ const mark = (f, r) => { const F = fwd(L.yaw), p = sim.pos.clone().addScaledVect
 const reach = () => { const d = Math.hypot(sim.pos.x - L.to.x, sim.pos.z - L.to.z); L.d0 ||= d; return d < 4 ? 1 : clamp(1 - d / L.d0, 0, .97); };
 const hold = (ok, s) => dt => (L.n = ok() ? (L.n || 0) + dt : Math.max(0, (L.n || 0) - dt)) / s;
 const T = (e, m, h) => ({ easy: e, medium: m, hard: h ?? m });
+// same hints, worded for thumbs
+const THUMB = [['tap W and S', 'nudge the left stick'], ['tap arrows', 'nudge the right stick'], ['↑ and D together, plus a little →', 'right stick up and left stick right, plus a little roll'], ['↑ and D together', 'right stick up and left stick right together'], ['Same thing with A and ←', 'Same thing to the left'], ['Same thing with A', 'Same thing with left stick left'], ['Tap ', 'Nudge '], ['tap of', 'nudge of'], ['Space sets', 'The Hover button sets'], ['hold ← or →', 'hold the right stick sideways'], ['punch W', 'punch the throttle'], ['ease off with S', 'ease the left stick down'], ['A', 'left stick left', 1], ['D', 'left stick right', 1], ['W', 'left stick up', 1], ['S', 'left stick down', 1], ['↑', 'right stick up'], ['↓', 'right stick down'], ['←', 'right stick left'], ['→', 'right stick right']];
+const say4 = t => { if (!TOUCH) return t; for (const [a, b, word] of THUMB) { t = t.replace(new RegExp(word ? '\\b' + a + '\\b' : a, 'gi'.slice(0, word ? 1 : 2)), b); } return t.replace(/(^|[.] )([a-z])/g, (m, a, c) => a + c.toUpperCase()); };
 const LESSONS = [
   { t: 'Climb to 5 m', h: T('Hold W. That\'s throttle.', 'Hold W until it lifts. Throttle stays where you leave it.'), stick: ['L', 0, 1], go: () => alt() / 5 },
   { t: 'Hover for 3 seconds', h: T('Let go. It holds itself.', 'Space sets hover throttle. Tap W and S to fix drift.', 'Space sets hover throttle. Tap arrows to stay level.'), go: hold(() => alt() > 1.5 && speed() < 1.6, 3) },
@@ -123,7 +151,7 @@ const LESSONS = [
   { t: 'Land on the pad', h: T('Fly over the beacon, then hold S.', 'Get over the beacon, then ease off with S. Slow is good.'), stick: ['L', 0, -1], init: () => { L.to = world.start; beacon.visible = true; beacon.position.set(world.start.x, world.start.y + 28, world.start.z); }, go: () => { const d = Math.hypot(sim.pos.x - world.start.x, sim.pos.z - world.start.z); return sim.grounded && d < 4 ? 1 : clamp(1 - d / 60, 0, .8); } },
 ];
 let step = 0, steps = [];
-function lesson() { const s = steps[step]; L = { p: sim.pos.clone(), yaw: camYaw = sim.up().y > .3 ? sim.yaw() : camYaw, turn: 0 }; beacon.visible = false; s.init?.(); $('taskT').textContent = s.t; $('taskH').textContent = s.h[S.diff]; }
+function lesson() { const s = steps[step]; L = { p: sim.pos.clone(), yaw: camYaw = sim.up().y > .3 ? sim.yaw() : camYaw, turn: 0 }; beacon.visible = false; s.init?.(); $('taskT').textContent = s.t; $('taskH').textContent = say4(s.h[S.diff]); }
 
 // ---------- game
 let gi = 0, clock = 0, running = false, dead = 0, camYaw = 0, last = new V, flashT, gust = 0;
@@ -158,7 +186,7 @@ function busted() {
   board()?.submit(+clock.toFixed(2), S.diff, S.map, wrecks);
 }
 function start() {
-  gi = 0; clock = 0; running = false; play = true; paused = false; letGo(); body.className = S.mode; $('veil').classList.remove('on'); document.activeElement?.blur(); spawnPad(); paint(); beacon.visible = cell.visible = false; beacon.scale.set(1, 1, 1); beacon.material.color.set(0xff5a14); cops.clear(); sound(); if (S.mouse) lock();
+  gi = 0; clock = 0; running = false; play = true; paused = false; letGo(); body.className = S.mode; $('pads').querySelector('[data-a=hover]').hidden = !!DIFF[S.diff].gps; goWide(); $('veil').classList.remove('on'); document.activeElement?.blur(); spawnPad(); paint(); beacon.visible = cell.visible = false; beacon.scale.set(1, 1, 1); beacon.material.color.set(0xff5a14); cops.clear(); sound(); if (S.mouse) lock();
   if (S.mode === 'learn') { steps = LESSONS.filter(s => !s.only || s.only === S.diff); step = 0; lesson(); }
   if (S.mode === 'cops') { hull = 3; wrecks = cells = 0; inv = 3; sim.reset(lift(world.start), world.yaw, true); zero(hoverThr(sim.d)); newCell(); say('Run'); }
 }
@@ -171,9 +199,9 @@ function respawn() {
 }
 function card(k, t, p, btns) { paused = true; letGo(); if (locked()) document.exitPointerLock(); const v = $('veil'); v.dataset.k = k; v.classList.add('on'); $('cardT').textContent = t; $('cardP').textContent = p; $('cardB').replaceChildren(...btns.map(([l, f]) => { const b = document.createElement('button'); b.textContent = l; b.onclick = f; return b; })); $('cardB').firstChild.focus(); }
 const keysTxt = 'W S throttle, A D yaw, arrows tilt\nC camera, R reset, M mouse, T theme, N sound';
-const pause = () => card('pause', 'Paused', keysTxt, [['Resume', resume], ['Restart', start], ['Menu', menu]]);
+const pause = () => card('pause', 'Paused', TOUCH ? '' : keysTxt, [['Resume', resume], ['Restart', start], ['Menu', menu]]);
 function resume() { paused = false; $('veil').classList.remove('on'); document.activeElement?.blur(); if (S.mouse) lock(); }
-function menu() { play = false; paused = false; gi = 0; beacon.visible = cell.visible = false; cops.clear(); body.className = 'menu'; $('veil').classList.remove('on'); if (locked()) document.exitPointerLock(); spawnPad(); paint(); labels(); $('go').focus(); }
+function menu() { play = false; paused = false; gi = 0; beacon.visible = cell.visible = false; cops.clear(); body.className = 'menu'; if (TOUCH && document.fullscreenElement) document.exitFullscreen().catch(() => {}); $('veil').classList.remove('on'); if (locked()) document.exitPointerLock(); spawnPad(); paint(); labels(); $('go').focus(); }
 const lbBtn = () => board() ? [['🏆 Leaderboard', () => board().show()]] : [];
 const pick = (o) => { Object.assign(S, o); save(); labels(); build(); };
 function win() {
@@ -222,7 +250,7 @@ function camera(dt) {
 // ---------- hud
 const txt = (s, x, y, c = C.ink, f = 15) => { g2.fillStyle = c; g2.font = `600 ${f}px "Saira Semi Condensed", sans-serif`; g2.fillText(s, x, y); };
 function stick(cx, cy, R, x, y, keys, names, hint, hov) {
-  g2.fillStyle = C.panel; g2.beginPath(); g2.roundRect(cx - R - 24, cy - R - 24, 2 * R + 48, 2 * R + 48, 8); g2.fill();
+  g2.fillStyle = C.panel; g2.globalAlpha = TOUCH ? .6 : 1; g2.beginPath(); g2.roundRect(cx - R - 24, cy - R - 24, 2 * R + 48, 2 * R + 48, 8); g2.fill(); g2.globalAlpha = 1;
   g2.strokeStyle = C.line; g2.lineWidth = 2; g2.beginPath(); g2.arc(cx, cy, R, 0, TAU); g2.moveTo(cx - R, cy); g2.lineTo(cx + R, cy); g2.moveTo(cx, cy - R); g2.lineTo(cx, cy + R); g2.stroke();
   [[0, -1], [0, 1], [-1, 0], [1, 0]].forEach(([a, b], i) => txt(keys[i], cx + a * (R + 12), cy + b * (R + 12), C.ink));
   txt(names[0], cx + 5 + names[0].length * 3, cy - R * .62, C.soft, 13); txt(names[1], cx - R * .55, cy - 9, C.soft, 13);
@@ -233,13 +261,13 @@ function stick(cx, cy, R, x, y, keys, names, hint, hov) {
 const proj = new V, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 function drawHud() {
   g2.clearRect(0, 0, W, H); g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.lineCap = 'round';
-  const R = H < 620 ? 38 : 52, y = H - R - 38, gps = sim.d.gps, off = R * 2 + 26, hint = S.mode === 'learn' && steps[step]?.stick;
-  stick(W / 2 - off, y, R, st.y, gps ? st.t : st.thr * 2 - 1, 'WSAD', [gps ? 'climb' : 'throttle', 'yaw'], hint && hint[0] === 'L' && hint, gps ? null : hoverThr(sim.d) * 2 - 1);
-  stick(W / 2 + off, y, R, st.r, st.p, '↑↓←→', ['pitch', 'roll'], hint && hint[0] === 'R' && hint);
+  const o = layout(), R = o.R, y = o.L[1], gps = sim.d.gps, hint = S.mode === 'learn' && steps[step]?.stick;
+  stick(...o.L, R, st.y, gps ? st.t : st.thr * 2 - 1, TOUCH ? '    ' : 'WSAD', [gps ? 'climb' : 'throttle', 'yaw'], hint && hint[0] === 'L' && hint, gps ? null : hoverThr(sim.d) * 2 - 1);
+  stick(...o.Rt, R, st.r, st.p, TOUCH ? '    ' : '↑↓←→', ['pitch', 'roll'], hint && hint[0] === 'R' && hint);
   // motor speeds
-  const mx = W / 2, a = R * .42; g2.fillStyle = C.panel; g2.beginPath(); g2.roundRect(mx - R * .92, y - R - 24, R * 1.84, 2 * R + 48, 8); g2.fill();
+  if (!TOUCH) { const mx = W / 2, a = R * .42; g2.fillStyle = C.panel; g2.beginPath(); g2.roundRect(mx - R * .92, y - R - 24, R * 1.84, 2 * R + 48, 8); g2.fill();
   g2.strokeStyle = C.soft; g2.lineWidth = 3; g2.beginPath(); g2.moveTo(mx - a, y - a); g2.lineTo(mx + a, y + a); g2.moveTo(mx + a, y - a); g2.lineTo(mx - a, y + a); g2.stroke(); txt('nose', mx, y - R - 8, C.soft, 13); txt('motors', mx, y + R + 10, C.soft, 13);
-  sim.motors.forEach((m, i) => { const x = mx + (i % 2 ? a : -a), z = y + (i > 1 ? a : -a), r = R * .33; g2.fillStyle = C.line; g2.beginPath(); g2.arc(x, z, r, 0, TAU); g2.fill(); g2.fillStyle = C.hot; g2.beginPath(); g2.arc(x, z, r * Math.sqrt(m), 0, TAU); g2.fill(); });
+  sim.motors.forEach((m, i) => { const x = mx + (i % 2 ? a : -a), z = y + (i > 1 ? a : -a), r = R * .33; g2.fillStyle = C.line; g2.beginPath(); g2.arc(x, z, r, 0, TAU); g2.fill(); g2.fillStyle = C.hot; g2.beginPath(); g2.arc(x, z, r * Math.sqrt(m), 0, TAU); g2.fill(); }); }
 
   if (S.cam === 1 && !sim.crashed) { // horizon + crosshair
     const e = new THREE.Euler().setFromQuaternion(cam.quaternion, 'YXZ'), f = H / 2 / Math.tan(cam.fov * Math.PI / 360); g2.save(); g2.translate(W / 2, H / 2); g2.strokeStyle = '#fff'; g2.shadowColor = '#000'; g2.shadowBlur = 4; g2.lineWidth = 2; g2.beginPath(); g2.moveTo(-9, 0); g2.lineTo(9, 0); g2.moveTo(0, -9); g2.lineTo(0, 9); g2.stroke();
@@ -270,7 +298,7 @@ function drawHud() {
 let prev = performance.now();
 function frame(now) {
   const dt = Math.min(.05, (now - prev) / 1000); prev = now;
-  if (play && !paused) tick(dt);
+  if (play && !paused && sideways()) tick(dt);
   drone.position.copy(sim.pos); drone.quaternion.copy(sim.q); drone.props.forEach((p, i) => { const m = paused ? 0 : sim.motors[i]; p.rotation.y += p.dir * m * dt * 95; p.disc.visible = sim.motors[i] > .1; });
   const s = world.surface(sim.pos); blob.position.set(sim.pos.x, s + .08, sim.pos.z); blob.visible = play && S.cam !== 1 && sim.pos.y - s > .5; blob.scale.setScalar(1 + (sim.pos.y - s) * .05);
   camera(dt); sky.position.copy(cam.position); stars.position.copy(cam.position);
@@ -284,10 +312,10 @@ group('modeR', MODES, 'mode'); group('diffR', DIFF, 'diff'); group('mapR', MAPS,
 function labels() {
   for (const [id, v] of [['modeR', S.mode], ['diffR', S.diff], ['mapR', mapId()]]) for (const b of $(id).children) { b.setAttribute('aria-pressed', b.dataset.v === v); b.disabled = id === 'mapR' && S.mode === 'learn' && b.dataset.v !== v; }
   $('diffD').textContent = DIFF[S.diff].desc; $('mouseB').textContent = 'Mouse ' + (S.mouse ? 'on' : 'off'); $('mouseB').setAttribute('aria-pressed', S.mouse); $('soundB').textContent = 'Sound ' + (S.sound ? 'on' : 'off'); $('soundB').setAttribute('aria-pressed', S.sound);
-  const b = S.best[bestKey()]; $('best').textContent = S.mode === 'race' ? (b ? 'Best ' + fmt(b) : 'No time yet') : S.mode === 'cops' ? 'Outrun the bigger quads. Batteries add hull.' + (b ? ' Best ' + fmt(b) + '.' : '') : '';
+  $('mouseB').hidden = TOUCH; const b = S.best[bestKey()]; $('best').textContent = S.mode === 'race' ? (b ? 'Best ' + fmt(b) : 'No time yet') : S.mode === 'cops' ? 'Outrun the bigger quads. Batteries add hull.' + (b ? ' Best ' + fmt(b) + '.' : '') : '';
   $('lbB').hidden = !board();
-  $('keys').innerHTML = [['W S', S.diff === 'easy' ? 'up, down' : 'throttle'], ['A D', 'yaw, turn left and right'], ['↑ ↓', 'pitch, forward and back'], ['← →', 'roll, slide left and right'], ...(S.mouse ? [['Mouse', 'pitch and roll, click to center']] : []), ...(S.diff === 'easy' ? [] : [['Space', 'hover throttle'], ['Scroll', 'fine throttle']]), ['C', 'camera'], ['R', 'reset'], ...(board() ? [['L', 'leaderboard']] : []), ['Esc', 'pause']].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
+  $('keys').innerHTML = (TOUCH ? [['Left thumb', (S.diff === 'easy' ? 'up, down' : 'throttle') + ', turn'], ['Right thumb', 'tilt any direction'], ...(S.diff === 'easy' ? [] : [['Hover', 'sets hover throttle']])] : [['W S', S.diff === 'easy' ? 'up, down' : 'throttle'], ['A D', 'yaw, turn left and right'], ['↑ ↓', 'pitch, forward and back'], ['← →', 'roll, slide left and right'], ...(S.mouse ? [['Mouse', 'pitch and roll, click to center']] : []), ...(S.diff === 'easy' ? [] : [['Space', 'hover throttle'], ['Scroll', 'fine throttle']]), ['C', 'camera'], ['R', 'reset'], ...(board() ? [['L', 'leaderboard']] : []), ['Esc', 'pause']]).map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
 }
 $('mouseB').onclick = () => { S.mouse = !S.mouse; save(); labels(); }; $('soundB').onclick = () => { S.sound = !S.sound; save(); labels(); }; $('themeB').onclick = flipTheme; $('lbB').onclick = () => board()?.show(); $('go').onclick = start;
 labels(); build(); requestAnimationFrame(frame);
-window.quad = { sim, world, st, S, key, cops, start, cell, get state() { return { play, paused, step, steps: steps.length, gi, clock, dead, L, hull, wrecks, inv, cells }; }, tick };
+window.quad = { sim, world, st, S, key, cops, say4, LESSONS, layout, start, cell, renderer, get state() { return { play, paused, step, steps: steps.length, gi, clock, dead, L, hull, wrecks, inv, cells }; }, tick };

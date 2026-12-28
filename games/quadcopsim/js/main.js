@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Sim, DIFF, FOOT, hoverThr, clamp } from './sim.js';
 import { makeWorld, makeDrone, MAPS, EDGE } from './world.js';
+import { makeCops } from './cops.js';
 const $ = id => document.getElementById(id), V = THREE.Vector3, root = document.documentElement, body = document.body, TAU = Math.PI * 2;
 
 // ---------- settings
@@ -8,8 +9,9 @@ const S = { mode: 'learn', map: 'meadow', diff: 'easy', mouse: false, sound: tru
 try { Object.assign(S, JSON.parse(localStorage.getItem('quadcopsim') || '{}')); } catch (e) {}
 if (!MAPS[S.map]) S.map = 'meadow'; if (!DIFF[S.diff]) S.diff = 'easy'; S.best ||= {};
 const save = () => { try { localStorage.setItem('quadcopsim', JSON.stringify(S)); } catch (e) {} };
-const MODES = { learn: 'Learn', race: 'Race', free: 'Free fly' }, CAMS = ['Chase', 'FPV', 'Pilot on ground'];
-const mapId = () => S.mode === 'learn' ? 'meadow' : S.map, bestKey = () => S.map + '-' + S.diff, fmt = t => Math.floor(t / 60) + ':' + (t % 60).toFixed(2).padStart(5, '0');
+const MODES = { learn: 'Tutorial', race: 'Race', cops: 'Quad cops', free: 'Free fly' }, CAMS = ['Chase', 'FPV', 'Pilot on ground'];
+if (!MODES[S.mode]) S.mode = 'learn';
+const mapId = () => S.mode === 'learn' ? 'meadow' : S.map, bestKey = () => (S.mode === 'cops' ? 'cops-' : '') + S.map + '-' + S.diff, fmt = t => Math.floor(t / 60) + ':' + (t % 60).toFixed(2).padStart(5, '0');
 
 // ---------- scene
 const renderer = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: true });
@@ -21,11 +23,13 @@ const skyU = { a: { value: new THREE.Color }, b: { value: new THREE.Color } };
 const sky = new THREE.Mesh(new THREE.SphereGeometry(5000, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: skyU, vertexShader: 'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 p;uniform vec3 a,b;void main(){gl_FragColor=vec4(mix(b,a,pow(clamp(normalize(p).y*1.5,0.,1.),.6)),1.);\n#include <colorspace_fragment>\n}' }));
 sky.renderOrder = -1; sky.frustumCulled = false; scene.add(sky);
 const stars = new THREE.Points(new THREE.BufferGeometry().setFromPoints(Array.from({ length: 900 }, () => { const v = new V().randomDirection(); v.y = Math.abs(v.y); return v.multiplyScalar(4500); })), new THREE.PointsMaterial({ color: 0xffffff, size: 2, sizeAttenuation: false, fog: false })); scene.add(stars);
-const world = makeWorld(scene), drone = makeDrone(), sim = new Sim; scene.add(drone);
+const world = makeWorld(scene), drone = makeDrone(), sim = new Sim, cops = makeCops(scene, world); scene.add(drone);
 const head = new THREE.SpotLight(0xe8f2ff, 0, 70, .6, .6, 1.3); head.position.set(0, 0, -.25); head.target.position.set(0, -.8, -5); drone.add(head, head.target);
 const flat = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide });
 const blob = new THREE.Mesh(new THREE.RingGeometry(.32, .42, 28).rotateX(-Math.PI / 2), flat(0xffffff, .75)); scene.add(blob); // spot right below you
 const beacon = new THREE.Mesh(new THREE.CylinderGeometry(4, 4, 60, 32, 1, true), flat(0xff5a14, .35)); beacon.visible = false; scene.add(beacon);
+
+const cell = new THREE.Mesh(new THREE.CylinderGeometry(.7, .7, 1.8, 16), new THREE.MeshBasicMaterial({ color: 0x35e07a })); cell.visible = false; scene.add(cell); // battery pickup
 
 let C = {};
 function theme(t) {
@@ -53,7 +57,7 @@ addEventListener('keydown', e => {
   if (USED.has(e.code)) { e.preventDefault(); key[e.code] = true; }
   if (e.repeat) return;
   if (e.code === 'KeyC') { S.cam = (S.cam + 1) % 3; save(); say(CAMS[S.cam]); }
-  if (e.code === 'KeyR') respawn();
+  if (e.code === 'KeyR') S.mode === 'cops' ? start() : respawn();
   if (e.code === 'KeyM') { S.mouse = !S.mouse; save(); labels(); ms.x = ms.y = 0; S.mouse ? lock() : document.exitPointerLock?.(); say(S.mouse ? 'Mouse on' : 'Mouse off'); }
 });
 addEventListener('keyup', e => { key[e.code] = false; });
@@ -82,6 +86,7 @@ let au; function sound() {
   if (!au) { try { const x = new (window.AudioContext || window.webkitAudioContext), g = x.createGain(), f = x.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900; g.gain.value = 0; f.connect(g).connect(x.destination); au = { x, g, f, o: [0, 1, 2, 3].map(() => { const o = x.createOscillator(); o.type = 'sawtooth'; o.connect(f); o.start(); return o; }) }; } catch (e) { return; } }
   au.x.resume();
 }
+let siren; function wail() { if (!au) return; if (!siren) { const o = au.x.createOscillator(), g = au.x.createGain(); o.type = 'square'; g.gain.value = 0; o.connect(g).connect(au.f); o.start(); siren = { o, g }; } const t = au.x.currentTime, on = play && !paused && S.sound && S.mode === 'cops' && cops.near < 70; siren.o.frequency.setTargetAtTime((t * 2.2 | 0) % 2 ? 620 : 830, t, .02); siren.g.gain.setTargetAtTime(on ? .05 * (1 - cops.near / 70) : 0, t, .08); }
 function hum() { if (!au) return; const t = au.x.currentTime, on = play && !paused && S.sound && !sim.crashed; let a = 0; sim.motors.forEach((m, i) => { a += m / 4; au.o[i].frequency.setTargetAtTime(70 + m * 330 + i * 2.5, t, .04); }); au.f.frequency.setTargetAtTime(500 + a * 1900, t, .05); au.g.gain.setTargetAtTime(on ? .012 + a * .05 : 0, t, .05); }
 function beep(f, d = .12, type = 'triangle') { if (!au || !S.sound) return; const o = au.x.createOscillator(), g = au.x.createGain(), t = au.x.currentTime; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(au.x.destination); o.start(); o.stop(t + d); }
 
@@ -114,15 +119,41 @@ function lesson() { const s = steps[step]; L = { p: sim.pos.clone(), yaw: camYaw
 // ---------- game
 let gi = 0, clock = 0, running = false, dead = 0, camYaw = 0, last = new V, flashT, gust = 0;
 const say = (t, ms = 1100) => { const f = $('flash'); f.textContent = t; f.classList.add('on'); clearTimeout(flashT); flashT = setTimeout(() => f.classList.remove('on'), ms); };
-function build() { world.build(mapId(), DIFF[S.diff], S.mode !== 'learn'); theme(root.dataset.theme); paint(); spawnPad(); }
-function spawnPad() { sim.d = DIFF[S.diff]; sim.reset(world.start.clone().setY(world.start.y + FOOT), world.yaw, false); zero(0); }
+function build() { world.build(mapId(), DIFF[S.diff], S.mode === 'race' || S.mode === 'free'); theme(root.dataset.theme); paint(); spawnPad(); }
+function spawnPad() { sim.d = S.mode === 'cops' && S.diff === 'easy' ? { ...DIFF.easy, vmax: 14, climb: 7, tilt: 34 } : DIFF[S.diff]; sim.reset(world.start.clone().setY(world.start.y + FOOT), world.yaw, false); zero(0); }
 function zero(thr) { Object.assign(st, { t: 0, y: 0, p: 0, r: 0, kp: 0, kr: 0, thr }); ms.x = ms.y = 0; camYaw = sim.yaw(); last.copy(sim.pos); world.focus(sim.pos); dead = 0; snap = true; }
 function paint() { world.gates.forEach((g, i) => { const m = g.mesh.material, k = S.mode === 'free' ? 0 : i - gi; m.opacity = k === 0 ? 1 : k === 1 ? .55 : k < 0 ? .12 : .28; m.color.set(k < 0 ? 0x9fb0bd : world.map.gate); }); }
+// quad cops: score is how long you last. batteries add hull
+const HULL = 5; let hull = 3, wrecks = 0, inv = 0, cells = 0;
+function newCell() {
+  const p = new V; for (let i = 0; i < 40; i++) { const a = Math.random() * TAU, r = 55 + Math.random() * 50; p.set(sim.pos.x + Math.cos(a) * r, 0, sim.pos.z + Math.sin(a) * r); if (world.map.route) p.x = Math.round(p.x / 64) * 64; if (Math.hypot(p.x, p.z) > 400) continue; const l = world.nearOf(p); p.y = 500; p.y = world.surface(p, l) + 3 + Math.random() * 5; if (!world.blocked(p, l, 2)) break; }
+  if (Math.hypot(p.x, p.z) > 400) p.set(world.start.x, world.start.y + 5, world.start.z);
+  cell.position.copy(p); cell.visible = true; beacon.visible = true; beacon.material.color.set(0x35e07a); beacon.scale.set(.25, 1, .25); beacon.position.set(p.x, p.y + 27, p.z);
+}
+function lift(p) { const l = world.nearOf(p), q = new V(p.x, 500, p.z); q.y = Math.max(world.surface(q, l) + 7, Math.min(p.y, 90)); for (let i = 0; i < 20 && world.blocked(q, l, .8); i++) q.y += 2; return q; }
+function hurt(why) { if (inv > 0) return false; hull--; inv = 2; beep(90, .4, 'sawtooth'); say(hull > 0 ? why + ', ' + hull + ' hull left' : 'Wrecked'); cops.boom(sim.pos, 1); if (hull <= 0) { sim.crashed = true; sim.w.set(5, 3, 7); dead = 1.6; } return true; }
+function chase(dt) {
+  inv -= dt; cell.rotation.y += dt * 2; cell.rotation.z = .4;
+  if (hull > 0) { clock += dt; }
+  const lv = cops.level;
+  cops.update(dt, clock, sim, S.diff, {
+    hit: (dir, c) => { if (!hurt(c ? 'Rammed' : 'Shot')) return false; sim.vel.addScaledVector(dir, c ? 5 + c.T.size : 4); return true; },
+    kill: (c, d) => { beep(130, .25, 'square'); if (d < 70 && hull > 0) { wrecks++; say(c.type + ' down', 800); } },
+  });
+  if (cops.level > lv) { say('★'.repeat(cops.level)); beep(440, .3, 'square'); }
+  if (!sim.crashed && sim.pos.distanceTo(cell.position) < 3.2) { cells++; const fix = hull < HULL; if (fix) hull++; else inv = 4; beep(990, .25); say(fix ? '+1 hull' : 'Hull full, 4 s shield', 800); newCell(); }
+}
+function busted() {
+  const k = bestKey(), old = S.best[k] || 0, rec = clock > old; if (rec) { S.best[k] = clock; save(); }
+  card('win', 'You lasted ' + fmt(clock), `${wrecks} cop${wrecks === 1 ? '' : 's'} wrecked.\n` + (rec ? 'New best.' : 'Best is ' + fmt(old) + '.'), [['Again', start], ['Menu', menu]]);
+}
 function start() {
-  gi = 0; clock = 0; running = false; play = true; paused = false; letGo(); body.className = S.mode; $('veil').classList.remove('on'); document.activeElement?.blur(); spawnPad(); paint(); beacon.visible = false; sound(); if (S.mouse) lock();
+  gi = 0; clock = 0; running = false; play = true; paused = false; letGo(); body.className = S.mode; $('veil').classList.remove('on'); document.activeElement?.blur(); spawnPad(); paint(); beacon.visible = cell.visible = false; beacon.scale.set(1, 1, 1); beacon.material.color.set(0xff5a14); cops.clear(); sound(); if (S.mouse) lock();
   if (S.mode === 'learn') { steps = LESSONS.filter(s => !s.only || s.only === S.diff); step = 0; lesson(); }
+  if (S.mode === 'cops') { hull = 3; wrecks = cells = 0; inv = 3; sim.reset(lift(world.start), world.yaw, true); zero(hoverThr(sim.d)); newCell(); say('Run'); }
 }
 function respawn() {
+  if (S.mode === 'cops') { if (hull <= 0) return busted(); const p = sim.pos.clone(), l = Math.hypot(p.x, p.z); if (l > EDGE - 80) p.multiplyScalar((EDGE - 120) / l); sim.reset(lift(p), camYaw, true); zero(hoverThr(sim.d)); inv = 2.5; return; }
   if (S.mode === 'race' && gi > 0) { const g = world.gates[gi - 1], n = world.gates[gi].c.clone().sub(g.c); sim.reset(g.c, Math.atan2(-n.x, -n.z), true); zero(hoverThr(sim.d)); }
   else if (S.mode === 'learn' && step > 0) { sim.reset(world.start.clone().setY(world.start.y + 6), world.yaw, true); zero(hoverThr(sim.d)); }
   else spawnPad();
@@ -132,7 +163,7 @@ function card(k, t, p, btns) { paused = true; letGo(); if (locked()) document.ex
 const keysTxt = 'W S throttle, A D yaw, arrows tilt\nC camera, R reset, M mouse, T theme, N sound';
 const pause = () => card('pause', 'Paused', keysTxt, [['Resume', resume], ['Restart', start], ['Menu', menu]]);
 function resume() { paused = false; $('veil').classList.remove('on'); document.activeElement?.blur(); if (S.mouse) lock(); }
-function menu() { play = false; paused = false; gi = 0; beacon.visible = false; body.className = 'menu'; $('veil').classList.remove('on'); if (locked()) document.exitPointerLock(); spawnPad(); paint(); labels(); $('go').focus(); }
+function menu() { play = false; paused = false; gi = 0; beacon.visible = cell.visible = false; cops.clear(); body.className = 'menu'; $('veil').classList.remove('on'); if (locked()) document.exitPointerLock(); spawnPad(); paint(); labels(); $('go').focus(); }
 const pick = (o) => { Object.assign(S, o); save(); labels(); build(); };
 function win() {
   const nd = { easy: 'medium', medium: 'hard' }[S.diff];
@@ -146,8 +177,9 @@ function tick(dt) {
   const w = S.mode === 'learn' ? 0 : sim.d.wind * world.map.wind * (.7 + .3 * Math.sin(gust * .7) + .25 * Math.sin(gust * 1.9)); sim.wind.set(w * .8, 0, w * .6);
   const n = Math.max(1, Math.ceil(dt / (1 / 240))); let hit;
   for (let i = 0; i < n; i++) { last.copy(sim.pos); hit = sim.step(dt / n, st, world) || hit; if (L && S.mode === 'learn') L.turn += sim.w.y * dt / n; if (S.mode === 'race' && !sim.crashed) gate(); if (paused) return; }
-  if (hit) { say(hit); beep(90, .4, 'sawtooth'); dead = 1.3; }
-  const out = Math.hypot(sim.pos.x, sim.pos.z); if (!dead && (out > EDGE || sim.pos.y > 320)) { say('Signal lost'); dead = .01; } else if (!dead && (out > EDGE - 70 || sim.pos.y > 280)) say('Weak signal, turn back', 300);
+  if (S.mode === 'cops') { if (hit) { inv = 0; hurt(hit); dead = 1.3; } chase(dt); }
+  else if (hit) { say(hit); beep(90, .4, 'sawtooth'); dead = 1.3; }
+  const out = Math.hypot(sim.pos.x, sim.pos.z); if (!dead && (out > EDGE || sim.pos.y > 320)) { if (S.mode === 'cops') { inv = 0; hurt('Signal lost'); sim.crashed = true; dead = hull > 0 ? .3 : 1; } else { say('Signal lost'); dead = .01; } } else if (!dead && (out > EDGE - 70 || sim.pos.y > 280)) say('Weak signal, turn back', 300);
   if (S.mode === 'race') { if (!running && !sim.grounded) running = true; if (running) clock += dt; }
   if (S.mode === 'learn' && !sim.crashed) { const p = steps[step].go(dt); $('taskB').style.transform = `scaleX(${clamp(p, 0, 1)})`; if (p >= 1) { beep(660 + step * 25); step++; if (step >= steps.length) return win(); say('Nice', 700); lesson(); } }
   if (dead && (dead -= dt) <= 0) respawn();
@@ -161,7 +193,7 @@ function gate() {
 // ---------- camera
 let snap = true, spin = 0; const look = new V, cp = new V;
 function camera(dt) {
-  drone.visible = true; let fov = 65;
+  drone.visible = !(play && S.mode === 'cops' && inv > 0 && (performance.now() / 90 | 0) % 2); let fov = 65;
   if (!play) { spin += dt * .07; const s = world.start, r = 34; cp.set(s.x + Math.cos(spin) * r, 0, s.z + Math.sin(spin) * r); cp.y = Math.max(world.ground(cp.x, cp.z) + 7, s.y + 13); world.focus(cp); cam.position.copy(cp); look.copy(s); look.y += 5; cam.up.set(0, 1, 0); cam.lookAt(look); cam.setViewOffset(W, H, W > 800 ? -200 : 0, 0, W, H); snap = true; }
   else {
     cam.clearViewOffset(); if (sim.up().y > .25) { let d = sim.yaw() - camYaw; d = Math.atan2(Math.sin(d), Math.cos(d)); camYaw += d * (1 - Math.exp(-dt * 7)); }
@@ -186,7 +218,7 @@ function stick(cx, cy, R, x, y, keys, names, hint, hov) {
   if (hint) { const k = (performance.now() / 900) % 1; g2.globalAlpha = 1 - k; g2.strokeStyle = C.hot; g2.lineWidth = 4; g2.beginPath(); g2.arc(cx + hint[1] * R * k, cy - hint[2] * R * k, 13, 0, TAU); g2.stroke(); g2.globalAlpha = 1; }
   const l = Math.max(1, Math.hypot(x, y)), px = cx + x / l * R, py = cy - y / l * R; g2.strokeStyle = C.ink; g2.lineWidth = 5; g2.beginPath(); g2.moveTo(cx, cy); g2.lineTo(px, py); g2.stroke(); g2.fillStyle = C.hot; g2.beginPath(); g2.arc(px, py, 11, 0, TAU); g2.fill();
 }
-const proj = new V;
+const proj = new V, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 function drawHud() {
   g2.clearRect(0, 0, W, H); g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.lineCap = 'round';
   const R = H < 620 ? 38 : 52, y = H - R - 38, gps = sim.d.gps, off = R * 2 + 26, hint = S.mode === 'learn' && steps[step]?.stick;
@@ -202,15 +234,24 @@ function drawHud() {
     if (Math.abs(e.x) < 1.2) { g2.rotate(e.z); const o = Math.tan(e.x) * f; g2.globalAlpha = .8; g2.beginPath(); g2.moveTo(-150, o); g2.lineTo(-45, o); g2.moveTo(45, o); g2.lineTo(150, o); g2.stroke(); } g2.restore();
   }
   // where next
-  const to = S.mode === 'race' ? world.gates[gi]?.c : S.mode === 'learn' && beacon.visible ? L.to : null;
+  const to = S.mode === 'race' ? world.gates[gi]?.c : S.mode === 'learn' && beacon.visible ? L.to : S.mode === 'cops' ? cell.position : null;
   if (to) {
     proj.copy(to); if (S.mode === 'learn') proj.y = sim.pos.y; const d = proj.distanceTo(sim.pos); proj.applyMatrix4(cam.matrixWorldInverse); const behind = proj.z > 0; let vx = proj.x, vy = -proj.y; proj.applyMatrix4(cam.projectionMatrix);
     let x = (proj.x + 1) / 2 * W, yy = (1 - proj.y) / 2 * H; const seen = !behind && x > 50 && x < W - 50 && yy > 120 && yy < H - 60; g2.save(); g2.shadowColor = '#000'; g2.shadowBlur = 5;
-    if (!seen) { if (!behind) { vx = x - W / 2; vy = yy - H / 2; } const an = Math.atan2(vy, vx || .01), r = Math.min(W, H) * .27; x = W / 2 + Math.cos(an) * r; yy = H / 2 + Math.sin(an) * r; g2.translate(x, yy); g2.rotate(an); g2.fillStyle = '#' + world.map.gate.toString(16).padStart(6, '0'); g2.beginPath(); g2.moveTo(24, 0); g2.lineTo(-10, -15); g2.lineTo(-4, 0); g2.lineTo(-10, 15); g2.fill(); g2.rotate(-an); txt(Math.round(d) + ' m', 0, 32, '#fff', 17); }
+    if (!seen) { if (!behind) { vx = x - W / 2; vy = yy - H / 2; } const an = Math.atan2(vy, vx || .01), r = Math.min(W, H) * .27; x = W / 2 + Math.cos(an) * r; yy = H / 2 + Math.sin(an) * r; g2.translate(x, yy); g2.rotate(an); g2.fillStyle = S.mode === 'cops' ? '#35e07a' : '#' + world.map.gate.toString(16).padStart(6, '0'); g2.beginPath(); g2.moveTo(24, 0); g2.lineTo(-10, -15); g2.lineTo(-4, 0); g2.lineTo(-10, 15); g2.fill(); g2.rotate(-an); txt(Math.round(d) + ' m', 0, 32, '#fff', 17); }
     else if (d > 12) txt(Math.round(d) + ' m', x, yy, '#fff', 17); g2.restore();
   }
+  if (S.mode === 'cops' && cops.near < 45 && !calm) { // siren light washing in from the sides
+    const a = .5 * (1 - cops.near / 45), p = Math.sin(performance.now() / 150), w = W * .16; [[0, w, '255,30,30', p], [W, W - w, '50,110,255', -p]].forEach(([x0, x1, c, k]) => { const g = g2.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, `rgba(${c},${a * Math.max(0, k)})`); g.addColorStop(1, `rgba(${c},0)`); g2.fillStyle = g; g2.fillRect(Math.min(x0, x1), 0, w, H); });
+  }
+  if (S.mode === 'cops') for (const c of cops.list) { // red ticks point at cops you can't see
+    proj.copy(c.pos); const d = proj.distanceTo(sim.pos); if (d > 70) continue; proj.applyMatrix4(cam.matrixWorldInverse); const b = proj.z > 0, vx = proj.x, vy = -proj.y; proj.applyMatrix4(cam.projectionMatrix); if (!b && Math.abs(proj.x) < 1 && Math.abs(proj.y) < 1) continue;
+    const an = Math.atan2(vy, vx || .01), r = Math.min(W, H) * .36, s = 8 + 14 * (1 - d / 70); g2.save(); g2.translate(W / 2 + Math.cos(an) * r, H * .4 + Math.sin(an) * r * .75); g2.rotate(an); g2.fillStyle = '#ff2b2b'; g2.shadowColor = '#000'; g2.shadowBlur = 4; g2.beginPath(); g2.moveTo(s, 0); g2.lineTo(-s * .4, -s); g2.lineTo(-s * .4, s); g2.fill(); g2.restore();
+  }
   const wnd = sim.wind.length(); $('read').textContent = `${Math.max(0, alt() - FOOT).toFixed(1)} m high\n${(speed() * 3.6).toFixed(0)} km/h\n${sim.d.name}${wnd > .1 ? '\nwind ' + (wnd * 3.6).toFixed(0) + ' km/h' : ''}`;
-  if (S.mode === 'race') $('clock').innerHTML = `${fmt(clock)}<small>gate ${Math.min(gi + 1, world.gates.length)} of ${world.gates.length}</small>`; else $('clock').textContent = '';
+  if (S.mode === 'race') $('clock').innerHTML = `${fmt(clock)}<small>gate ${Math.min(gi + 1, world.gates.length)} of ${world.gates.length}</small>`; 
+  else if (S.mode === 'cops') $('clock').innerHTML = `${fmt(clock)}<small>${'★'.repeat(cops.level)}${'☆'.repeat(6 - cops.level)}</small><small>hull ${'■'.repeat(Math.max(0, hull))}${'□'.repeat(HULL - Math.max(0, hull))}</small>`;
+  else $('clock').textContent = '';
 }
 
 // ---------- loop
@@ -221,7 +262,7 @@ function frame(now) {
   drone.position.copy(sim.pos); drone.quaternion.copy(sim.q); drone.props.forEach((p, i) => { const m = paused ? 0 : sim.motors[i]; p.rotation.y += p.dir * m * dt * 95; p.disc.visible = sim.motors[i] > .1; });
   const s = world.surface(sim.pos); blob.position.set(sim.pos.x, s + .08, sim.pos.z); blob.visible = play && S.cam !== 1 && sim.pos.y - s > .5; blob.scale.setScalar(1 + (sim.pos.y - s) * .05);
   camera(dt); sky.position.copy(cam.position); stars.position.copy(cam.position);
-  const f = play ? sim.pos : world.start; sun.target.position.set(Math.round(f.x / 4) * 4, f.y, Math.round(f.z / 4) * 4); sun.position.copy(sun.target.position).add(cp.set(120, 210, 80)); hum();
+  const f = play ? sim.pos : world.start; sun.target.position.set(Math.round(f.x / 4) * 4, f.y, Math.round(f.z / 4) * 4); sun.position.copy(sun.target.position).add(cp.set(120, 210, 80)); hum(); wail();
   renderer.render(scene, cam); if (play) drawHud(); requestAnimationFrame(frame);
 }
 
@@ -231,9 +272,9 @@ group('modeR', MODES, 'mode'); group('diffR', DIFF, 'diff'); group('mapR', MAPS,
 function labels() {
   for (const [id, v] of [['modeR', S.mode], ['diffR', S.diff], ['mapR', mapId()]]) for (const b of $(id).children) { b.setAttribute('aria-pressed', b.dataset.v === v); b.disabled = id === 'mapR' && S.mode === 'learn' && b.dataset.v !== v; }
   $('diffD').textContent = DIFF[S.diff].desc; $('mouseB').textContent = 'Mouse ' + (S.mouse ? 'on' : 'off'); $('mouseB').setAttribute('aria-pressed', S.mouse); $('soundB').textContent = 'Sound ' + (S.sound ? 'on' : 'off'); $('soundB').setAttribute('aria-pressed', S.sound);
-  const b = S.best[bestKey()]; $('best').textContent = S.mode === 'race' ? (b ? 'Best ' + fmt(b) : 'No time yet') : '';
+  const b = S.best[bestKey()]; $('best').textContent = S.mode === 'race' ? (b ? 'Best ' + fmt(b) : 'No time yet') : S.mode === 'cops' ? 'Outrun the bigger quads. Batteries add hull.' + (b ? ' Best ' + fmt(b) + '.' : '') : '';
   $('keys').innerHTML = [['W S', S.diff === 'easy' ? 'up, down' : 'throttle'], ['A D', 'yaw, turn left and right'], ['↑ ↓', 'pitch, forward and back'], ['← →', 'roll, slide left and right'], ...(S.mouse ? [['Mouse', 'pitch and roll, click to center']] : []), ...(S.diff === 'easy' ? [] : [['Space', 'hover throttle'], ['Scroll', 'fine throttle']]), ['C', 'camera'], ['R', 'reset'], ['Esc', 'pause']].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
 }
 $('mouseB').onclick = () => { S.mouse = !S.mouse; save(); labels(); }; $('soundB').onclick = () => { S.sound = !S.sound; save(); labels(); }; $('themeB').onclick = flipTheme; $('go').onclick = start;
 labels(); build(); requestAnimationFrame(frame);
-window.quad = { sim, world, st, S, key, get state() { return { play, paused, step, steps: steps.length, gi, clock, dead, L }; }, tick };
+window.quad = { sim, world, st, S, key, cops, start, cell, get state() { return { play, paused, step, steps: steps.length, gi, clock, dead, L, hull, wrecks, inv, cells }; }, tick };

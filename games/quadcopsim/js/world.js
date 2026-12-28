@@ -51,22 +51,23 @@ export function makeWorld(scene) {
     return tmp.set(o.x + dx * k, clamp(p.y, o.y0, o.y1), o.z + dz * k);
   };
   const reach = o => o.t === 'box' ? Math.hypot(o.hx, o.hz) : o.t === 'ring' ? o.R : o.r;
-  W.focus = p => { near = obs.filter(o => { const c = o.c || o; return Math.hypot(c.x - p.x, c.z - p.z) < reach(o) + 14; }); };
-  W.contacts = p => {
+  W.nearOf = p => obs.filter(o => { const c = o.c || o; return Math.hypot(c.x - p.x, c.z - p.z) < reach(o) + 14; });
+  W.focus = p => { near = W.nearOf(p); };
+  W.contacts = (p, list = near, rad = RAD, foot = rad === RAD ? FOOT : rad * .5) => {
     const out = [], g = W.ground(p.x, p.z);
-    if (map.water && p.y < FOOT) out.push({ n: new V(0, 1, 0), depth: FOOT - p.y, wet: true });
-    if (p.y - g < 2) {
-      const e = .6, n = new V(W.ground(p.x - e, p.z) - W.ground(p.x + e, p.z), 2 * e, W.ground(p.x, p.z - e) - W.ground(p.x, p.z + e)).normalize(), dep = (g + FOOT - p.y) * n.y;
+    if (map.water && p.y < foot) out.push({ n: new V(0, 1, 0), depth: foot - p.y, wet: true });
+    if (p.y - g < 2 + foot) {
+      const e = .6, n = new V(W.ground(p.x - e, p.z) - W.ground(p.x + e, p.z), 2 * e, W.ground(p.x, p.z - e) - W.ground(p.x, p.z + e)).normalize(), dep = (g + foot - p.y) * n.y;
       if (dep > -.004) out.push({ n, depth: Math.max(dep, 0) });
     }
-    for (const o of near) {
-      const q = closest(o, p), dx = p.x - q.x, dy = p.y - q.y, dz = p.z - q.z, d = Math.hypot(dx, dy, dz), r = (dy > d * .8 ? FOOT : RAD) + (o.t === 'ring' ? .16 : 0);
+    for (const o of list) {
+      const q = closest(o, p), dx = p.x - q.x, dy = p.y - q.y, dz = p.z - q.z, d = Math.hypot(dx, dy, dz), r = (dy > d * .8 ? foot : rad) + (o.t === 'ring' ? .16 : 0);
       if (d < r + .004) out.push(d < 1e-6 ? { n: new V(0, 1, 0), depth: .3 } : { n: new V(dx / d, dy / d, dz / d), depth: Math.max(r - d, 0) });
     }
     return out;
   };
-  W.blocked = p => p.y < W.ground(p.x, p.z) + .3 || near.some(o => o.t !== 'ring' && closest(o, p).distanceTo(p) < .4);
-  W.surface = p => { let h = Math.max(W.ground(p.x, p.z), map.water ? 0 : -99); for (const o of near) if (o.t === 'box' && Math.abs(p.x - o.x) < o.hx && Math.abs(p.z - o.z) < o.hz && o.y + o.hy < p.y + .1) h = Math.max(h, o.y + o.hy); return h; };
+  W.blocked = (p, list = near, rad = .4) => p.y < W.ground(p.x, p.z) + rad * .75 || list.some(o => o.t !== 'ring' && closest(o, p).distanceTo(p) < rad);
+  W.surface = (p, list = near) => { let h = Math.max(W.ground(p.x, p.z), map.water ? 0 : -99); for (const o of list) if (o.t === 'box' && Math.abs(p.x - o.x) < o.hx && Math.abs(p.z - o.z) < o.hz && o.y + o.hy < p.y + .1) h = Math.max(h, o.y + o.hy); return h; };
 
   const put = (geo, mat, x, y, z, solid) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; W.group.add(m); if (solid) obs.push(solid); return m; };
   const box = (mat, x, y, z, sx, sy, sz) => put(new THREE.BoxGeometry(sx, sy, sz), mat, x, y, z, { t: 'box', x, y, z, hx: sx / 2, hy: sy / 2, hz: sz / 2 });
@@ -174,9 +175,9 @@ export function makeWorld(scene) {
   return W;
 }
 
-export function makeDrone() {
+export function makeDrone(paint = 0xff5a14) {
   const g = new THREE.Group, L = (c, o) => new THREE.MeshLambertMaterial({ color: c, ...o }), add = (geo, m, x, y, z, p = g) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; p.add(o); return o; };
-  const blk = L(0x27323d), org = L(0xff5a14, { emissive: 0xff5a14, emissiveIntensity: .25 }), props = [];
+  const blk = L(0x27323d), org = L(paint, { emissive: paint, emissiveIntensity: .25 }), props = [];
   add(new THREE.BoxGeometry(.2, .09, .36), blk, 0, 0, 0); add(new THREE.BoxGeometry(.14, .06, .24), org, 0, .07, .02); add(new THREE.BoxGeometry(.09, .09, .07), L(0x9fb3c4), 0, .02, -.2);
   [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([x, z], i) => {
     const arm = add(new THREE.BoxGeometry(.045, .03, .46), blk, x * .15, 0, z * .15); arm.rotation.y = x * z * Math.PI / 4;

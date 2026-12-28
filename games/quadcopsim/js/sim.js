@@ -32,14 +32,14 @@ export class Sim {
         const yaw = this.yaw(); let px = -s.p * d.tilt * D, rz = -s.r * d.tilt * D;
         if (d.gps) { // hold velocity, not tilt
           const c = Math.cos(yaw), n = Math.sin(yaw), vr = v.x * c - v.z * n, vb = v.x * n + v.z * c, m = G * Math.tan(d.tilt * D);
-          const ar = clamp((s.r * 9 - vr) * 1.7, -m, m), ab = clamp((-s.p * 9 - vb) * 1.7, -m, m);
+          const ar = clamp((s.r * (d.vmax || 9) - vr) * 1.7, -m, m), ab = clamp((-s.p * (d.vmax || 9) - vb) * 1.7, -m, m);
           px = Math.atan(ab / G); rz = -Math.atan(ar / G);
         }
         if (this.grounded) px = rz = 0;
         const e = this.q.clone().invert().multiply(new Q().setFromEuler(new THREE.Euler(px, yaw, rz, 'YXZ'))), k = (e.w < 0 ? -2 : 2) * 7;
         wd.set(e.x * k, e.y * k, e.z * k).add(new V(0, -s.y * d.yaw * D, 0).applyQuaternion(this.q.clone().invert()));
       }
-      if (d.gps) want = this.grounded && s.t < .15 ? 0 : clamp((G + 4 * (s.t * 4 - v.y)) / Math.max(up.y, .5), 0, d.twr * G);
+      if (d.gps) want = this.grounded && s.t < .15 ? 0 : clamp((G + 4 * (s.t * (d.climb || 4) - v.y)) / Math.max(up.y, .5), 0, d.twr * G);
       else want = Math.pow(s.thr, 1.5) * d.twr * G;
       if (this.grounded && want < G * .9) wd.set(0, 0, 0);
       const f = .5 * this.acc / (d.twr * G) + .12, k = .035, a = wd.clone().sub(this.w).multiplyScalar(k).addScaledVector(this.w, k * .3);

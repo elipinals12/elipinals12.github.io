@@ -13,7 +13,7 @@ ref/                            thumbnails + icons used by the section grids
 CNAME                           custom domain (atlib.boo)
 
 games/      leaderboard.js = shared Google Sheets leaderboard (L key / trophy button), each game writes to its own "<game>in" sheet tab, backend in leaderboard-backend.gs
-            w/ leaderboard: eatdots · snowman · 15numpuz · maze · klotski · imgpuz · penguglide · Whack-o-mole Thing · quadcopsim (3D drone trainer + cop chase, board per mode)
+            w/ leaderboard: eatdots · snowman · 15numpuz · maze · klotski · imgpuz · penguglide · Whack-o-mole Thing · quadcopsim (3D drone trainer + cop chase + drones to buy, board per mode)
             no leaderboard: 18puz · chess · clicker · isolation · PONG · puddlejumper (learn to fly, has its own README)
 tools/      clock · coinflip · coin flipper · counter · imgen · piano · qr · randimg
             splitsmart · tth (countdown) · tts · workout

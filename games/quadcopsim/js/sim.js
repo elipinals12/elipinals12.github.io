@@ -14,7 +14,7 @@ export class Sim {
   constructor() {
     this.pos = new V; this.vel = new V; this.q = new Q; this.w = new V; this.wind = new V;
     this.motors = [0, 0, 0, 0]; // FL FR BL BR, 0..1
-    this.d = DIFF.easy; this.reset(this.pos, 0, false);
+    this.size = 1; this.d = DIFF.easy; this.reset(this.pos, 0, false);
   }
   reset(p, yaw, air) {
     this.pos.copy(p); this.vel.set(0, 0, 0); this.w.set(0, 0, 0); this.q.setFromEuler(new THREE.Euler(0, yaw, 0));
@@ -45,18 +45,18 @@ export class Sim {
       const f = .5 * this.acc / (d.twr * G) + .12, k = .035, a = wd.clone().sub(this.w).multiplyScalar(k).addScaledVector(this.w, k * .3);
       // pitch fwd (-x) = back motors up, roll right (-z) = left motors up, yaw right (-y) = FR + BL up
       this.motors = [a.x - a.z + a.y, a.x + a.z - a.y, -a.x - a.z - a.y, -a.x + a.z + a.y].map(m => want < .3 ? .06 : clamp(f + m, .06, 1));
-      this.w.lerp(wd, 1 - Math.exp(-dt * 16));
+      this.w.lerp(wd, 1 - Math.exp(-dt * 16 * (d.turn || 1)));
     } else this.motors = [0, 0, 0, 0];
     this.acc += (want - this.acc) * (1 - Math.exp(-dt * 18));
 
     const air = v.clone().sub(this.wind), sp = air.length();
-    if (!this.grounded || this.acc > G * .9) v.addScaledVector(air, -(.12 + .012 * sp) * dt);
+    if (!this.grounded || this.acc > G * .9) v.addScaledVector(air, -(.12 + .012 * sp) * (d.drag || 1) * dt);
     v.addScaledVector(up, this.acc * dt); v.y -= G * dt;
     this.pos.addScaledVector(v, dt);
     const wl = this.w.length(); if (wl > 1e-5) this.q.multiply(new Q().setFromAxisAngle(this.w.clone().divideScalar(wl), wl * dt)).normalize();
 
     this.grounded = false; let hit = null;
-    for (const c of world.contacts(this.pos)) {
+    for (const c of world.contacts(this.pos, undefined, RAD * this.size, FOOT * this.size)) {
       const vn = v.dot(c.n); this.pos.addScaledVector(c.n, c.depth);
       if (!this.crashed && (c.wet || vn < -d.hit || (c.n.y > .7 && up.y < .5))) hit = c.wet ? 'Splash' : 'Crash';
       if (vn < 0) v.addScaledVector(c.n, -vn * (this.crashed ? 1.35 : 1));

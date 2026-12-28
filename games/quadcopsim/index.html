@@ -33,10 +33,12 @@
 <main id="menu">
 	<a id="back" href="../index.html#back" title="back to games">🠔</a>
 	<h1>Quadcopsim</h1>
+	<div id="purse"><b id="cash"></b><span id="lvl"></span><div class="bar"><i id="lvlB"></i></div></div>
 	<div class="row" id="modeR" role="group" aria-label="What to do"></div>
 	<div class="row" id="diffR" role="group" aria-label="Difficulty"></div>
 	<p id="diffD"></p>
 	<div class="row" id="mapR" role="group" aria-label="Terrain"></div>
+	<div class="row"><button id="hangB"></button></div>
 	<div class="row opts">
 		<button id="mouseB"></button><button id="soundB"></button><button id="themeB"></button>
 	</div>
@@ -45,6 +47,12 @@
 	<button id="lbB">🏆 Leaderboard</button>
 	<dl id="keys"></dl>
 </main>
+<section id="hangar" aria-label="Hangar">
+	<header><button id="hBack" aria-label="Back to menu">🠔</button><h2>Hangar</h2><b id="hCash"></b></header>
+	<div id="hList"></div>
+	<div id="hInfo"></div>
+	<button id="hGo"></button>
+</section>
 
 <div id="veil"><div id="card"><h2 id="cardT"></h2><p id="cardP"></p><div id="cardB"></div></div></div>
 <script src="../leaderboard.js"></script>

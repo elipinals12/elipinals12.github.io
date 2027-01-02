@@ -3,9 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>404</title>
+<title>&#8203;</title>
+<style>
+  html,body{margin:0;height:100%;background:#000;color:#fff;font-family:ui-monospace,Menlo,monospace}
+  #page[hidden]{display:none}
+  #page{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;user-select:none}
+  h1{font-size:64px;margin:0;letter-spacing:8px}
+  p{margin:0;opacity:.7;font-size:13px}
+  a{color:#fff}
+  canvas{border:2px solid #fff;image-rendering:pixelated;touch-action:none}
+  #info{font-size:12px;opacity:.6;text-align:center;line-height:1.6}
+</style>
 <script>
-  // fallback only: short URLs have real <x>.html redirect pages at the root (no 404 flash); add one per new tool
   // atlib.boo/<x> → alias or /tools/<x>/ if that tool exists
   const ALIAS = { grow: '/tools/workout/' };
   (async () => {
@@ -18,19 +27,11 @@
         if (r.ok) return location.replace(target + location.search + location.hash);
       } catch (e) {}
     }
+    document.title = '404';
     document.getElementById('page').hidden = false;
     start();
   })();
 </script>
-<style>
-  html,body{margin:0;height:100%;background:#000;color:#fff;font-family:ui-monospace,Menlo,monospace}
-  #page{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;user-select:none}
-  h1{font-size:64px;margin:0;letter-spacing:8px}
-  p{margin:0;opacity:.7;font-size:13px}
-  a{color:#fff}
-  canvas{border:2px solid #fff;image-rendering:pixelated;touch-action:none}
-  #info{font-size:12px;opacity:.6;text-align:center;line-height:1.6}
-</style>
 </head>
 <body>
 <div id="page" hidden>

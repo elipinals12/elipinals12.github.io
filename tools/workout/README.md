@@ -97,12 +97,12 @@ Workout time only counts active time:
 
 ## Tabs
 
-- **today**: streak chip and today's day card: body heat map, exercise list, stretch toggle and start. Shows a **time estimate** for the day (average of the last 3 sessions of that day, otherwise a rough guess from sets × rest) and for each exercise (your usual gap between its sets × sets). Up-next strip. Tapping the logo returns here.
+- **today**: streak chip and today's day card: body heat map, exercise list, stretch toggle and start. Shows a **time estimate** for the day (average of the last 3 sessions of that day, otherwise a rough guess from sets × rest) and for each exercise (your usual gap between its sets × sets). Up-next strip; tapping a day (or **☰ full list**) opens its summary: every exercise with exact target at your level, stretches, and **start guided** for the next one. Tapping the logo returns here.
 - **grow**: built as an overview with drill-downs, so nothing shows until you ask for it.
   - Overview: streak hero, lifetime totals, **per workout** averages (time / sets / reps / hold) with trend vs earlier sessions. Tapping one switches the per-workout chart. Then road to legend (closest 5, expandable) and an 18-week consistency calendar.
   - **Explore** lenses: *days* (tile per day type), *muscles* (30-day heat body + ranking, untrained list), *moves* (every ladder, filter by category, sort by progress / trained / recent / a–z), *runs* (if any).
   - Tapping anything opens a stats sheet: a **day** (sessions, averages, reps/time per session, each exercise's levels gained on that day), a **muscle** (weekly sets, ladders that train it), or an **exercise** (ladder position, % to legend, best-set and volume charts, level-up history).
-- **library**: the whole database. Search, filter by muscle (tap the body) or category, sort, and switch between *ladders* (one row per family, with current move, legend move and progress) and *moves* (every distinct move, with done / current / locked status). Tap to open a move, then step through the ladder with ‹ prev / next ›. Any level can be set as yours.
+- **library**: the whole database. Search, filter by muscle (tap the body) or category, sort, and switch between *days* (each day's exercises in cycle order), *ladders* (one row per family, with current move, legend move and progress) and *moves* (every distinct move, with done / current / locked status). Tap to open a move, then step through the ladder with ‹ prev / next ›. Any level can be set as yours.
 - **stretch**: browse all stretches by area or muscle.
 
 ## Demos

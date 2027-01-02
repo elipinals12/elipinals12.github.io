@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>404</title>
 <script>
+  // fallback only: short URLs have real <x>.html redirect pages at the root (no 404 flash); add one per new tool
   // atlib.boo/<x> → alias or /tools/<x>/ if that tool exists
   const ALIAS = { grow: '/tools/workout/' };
   (async () => {

@@ -480,6 +480,27 @@ function render() {
   if (TAB === 'grow') growAfter();
 }
 
+// ---------- DAY SUMMARY (the memorize-and-go list) ----------
+const stretchLine = ids => ids.map(id => { const x = STR[id]; return `${esc(x.n)} ${x.secs}s${x.side ? '/side' : ''}`; }).join(' · ');
+// one exercise: exact amount up front, tap to unfold how-to. levels = your current ones
+function dayRow(fid, i) {
+  const f = FAM[fid], lv = exOf(fid), t = tgt(lv);
+  return `<details class="dsrow" style="--c:${CATS[f.cat].c}"><summary><i>${i + 1}</i><b>${esc(lv.n)}</b><em>${tgtStr(t)}</em></summary>
+    <p>${esc(lv.how)}</p><p class="mut">“${esc(lv.cue)}”${t.kind === 'run' || t.kind === 'sprint' ? '' : ` · rest ${fmtT(f.rest || 45)}`}</p></details>`;
+}
+// when = label like 'today' / 'tomorrow'; startable = it's the next workout in the cycle
+function openDay(key, when = '', startable = false) {
+  const D = DAYS[key], items = dayItems(key);
+  if (D.rest) return modal(`<div class="dsum" style="--dc:${D.c}"><div class="st-k">${esc(when)}</div><h2>REST</h2><p class="mut">${esc(D.blurb)}</p></div>`);
+  const e = estDay(key, items), st = P().stretch;
+  modal(`<div class="dsum" style="--dc:${D.c}"><div class="st-k">${esc(when)}</div><h2>${dayLabel(key)}</h2>
+    <div class="mut small">${esc(D.blurb)} · ~${fmtDur(e.s)}</div>
+    ${st ? `<p class="dsstr"><b>warmup</b> ${stretchLine(pickStretches(items, true, 5))}</p>` : ''}
+    <div class="dslist">${items.map((it, i) => dayRow(it.f, i)).join('')}</div>
+    ${st ? `<p class="dsstr"><b>cooldown</b> ${stretchLine(pickStretches(items, false, 6))}</p>` : ''}
+    ${startable ? `<button class="btn big go" data-act="start">start guided ▸</button>` : ''}</div>`);
+}
+
 // ---------- TODAY ----------
 const GREET = GREETINGS[Math.floor(Math.random() * GREETINGS.length)]; // new one each visit
 // time estimates: per exercise = sets × your usual gap between its sets (else rest + ~35s/set); day = avg of the last 3 of that day
@@ -522,10 +543,10 @@ function renderToday() {
     const nx = upNext(n, 1)[0];
     main = last.kind === 'r'
       ? `<div class="daycard rest" style="--dc:${LD.c}"><div class="dc-k">today</div><div class="dc-n">REST</div><div class="dc-b">recover. grow.</div>
-         <p class="mut">rest days keep the streak alive. muscles grow now, not during the workout.</p><div class="mut">tomorrow → <b style="color:${DAYS[nx].c}">${DAYS[nx].n}</b></div></div>`
+         <p class="mut">rest days keep the streak alive. muscles grow now, not during the workout.</p><div class="mut" data-act="day" data-k="${nx}" data-w="tomorrow">tomorrow → <b style="color:${DAYS[nx].c}">${DAYS[nx].n}</b> ›</div></div>`
       : `<div class="daycard done" style="--dc:${LD.c}"><div class="dc-k">today ✓ complete</div><div class="dc-n">${LD.n}</div>
          <div class="donestats">${fmtDur(last.work)} · ${U.logs.filter(l => l.sid === last.id).length} sets</div>
-         <p class="mut">done for today. that's how you grow.</p><div class="mut">tomorrow → <b style="color:${DAYS[nx].c}">${DAYS[nx].n}</b></div>
+         <p class="mut">done for today. that's how you grow.</p><div class="mut" data-act="day" data-k="${nx}" data-w="tomorrow">tomorrow → <b style="color:${DAYS[nx].c}">${DAYS[nx].n}</b> ›</div>
          ${DAYS[nx].rest ? '' : `<button class="btn ghost small" data-act="start">or start ${DAYS[nx].n} now ▸</button>`}</div>`;
   } else {
     const items = dayItems(key);
@@ -534,6 +555,7 @@ function renderToday() {
     main = `<div class="daycard" style="--dc:${D.c}">
       <div class="dc-k">day ${n + 1} · week ${weekAB(n)} · ${(n % 7) + 1}/7</div>
       <div class="dc-n">${D.n}</div><div class="dc-b">${D.blurb}</div>
+      <button class="btn ghost small" data-act="day" data-k="${key}" data-w="today" data-s="1">☰ full list</button>
       ${(() => { const e = estDay(key, items); return `<div class="est">⏱ ~${fmtDur(e.s)} <span>est · ${e.how}</span></div>`; })()}
       <div class="dc-grid"><div class="dc-body">${bodySVG({heat, color: D.c})}</div>
       <ol class="dc-list">${items.map(it => { const f = FAM[it.f], lv = f.lv[it.l];
@@ -544,7 +566,8 @@ function renderToday() {
     </div>`;
   }
   const nx = upNext(n + (A || canTrainToday() ? 1 : 0), 4);
-  const strip = `<div class="h3">up next</div><div class="upnext">${nx.map((k, i) => `<div style="--dc:${DAYS[k].c}"><b>${DAYS[k].n}</b><span>${i === 0 ? 'next' : '+' + (i + 1)}</span></div>`).join('')}</div>`;
+  const when = i => i === 0 ? (A || canTrainToday() ? 'next' : 'tomorrow') : '+' + (i + 1);
+  const strip = `<div class="h3">up next <span class="mut">· tap for list</span></div><div class="upnext">${nx.map((k, i) => `<button style="--dc:${DAYS[k].c}" data-act="day" data-k="${k}" data-w="${when(i)}"${i === 0 && !A && !canTrainToday() ? ' data-s="1"' : ''}><b>${DAYS[k].n}</b><span>${when(i)}</span></button>`).join('')}</div>`;
   return `<section class="today">${head}${main}${strip}
     <button class="btn ghost small" data-act="free">+ log extra</button>
     <p class="mut tiny center">the cycle never skips: miss a day and it waits for you.</p></section>`;
@@ -1121,6 +1144,7 @@ const libMatch = f => {
 function libList() {
   const q = LIB.q.trim().toLowerCase(), cnt = {}; U.logs.forEach(l => cnt[l.fam] = (cnt[l.fam] || 0) + 1);
   const fs = FAMILIES.filter(libMatch);
+  if (LIB.view === 'days') return libDays(fs, q, cnt);
   if (LIB.view === 'ladders') {
     let list = fs.filter(f => !q || (f.n + ' ' + f.lv.map(l => l.n).join(' ')).toLowerCase().includes(q));
     const sorts = {ladder: null, az: (a, b) => a.n.localeCompare(b.n), progress: (a, b) => legendFrac(b.id) - legendFrac(a.id), trained: (a, b) => (cnt[b.id] || 0) - (cnt[a.id] || 0), longest: (a, b) => b.lv.length - a.lv.length};
@@ -1143,6 +1167,21 @@ function libList() {
     <div class="lr-t"><b>${esc(e.n)}</b><span>${esc(e.f.n)} · ${e.steps.length > 1 ? `${e.steps[0]} → ${e.steps[e.steps.length - 1]}` : e.steps[0]}</span></div>
     <i class="st">${e.st === 'done' ? '✓' : e.st === 'cur' ? '●' : '🔒'}</i></div>`).join('') || '<div class="empty">nothing matches</div>';
 }
+// day by day, in cycle order; the next one up is marked and open
+function libDays(fs, q, cnt) {
+  const ok = new Set(fs.map(f => f.id)), next = U.state.active?.day || upNextWorkout();
+  const sorts = {az: (a, b) => exOf(a).n.localeCompare(exOf(b).n), progress: (a, b) => legendFrac(b) - legendFrac(a), trained: (a, b) => (cnt[b] || 0) - (cnt[a] || 0), longest: (a, b) => FAM[b].lv.length - FAM[a].lv.length};
+  return [...new Set(CYCLE)].filter(k => !DAYS[k].rest).map(k => {
+    let ids = DAYS[k].items.filter(id => ok.has(id) && (!q || (dayLabel(k) + ' ' + FAM[id].n + ' ' + exOf(id).n).toLowerCase().includes(q)));
+    if (sorts[LIB.sort]) ids = [...ids].sort(sorts[LIB.sort]);
+    return ids.length ? `<div class="libday" style="--dc:${DAYS[k].c}">
+      <button data-act="day" data-k="${k}" data-w="${k === next ? 'next up' : ''}"><b>${dayLabel(k)}</b><span>${k === next ? 'next up · ' : ''}full list ›</span></button>
+      ${ids.map(id => { const f = FAM[id], lv = exOf(id);
+        return `<div class="librow" style="--c:${CATS[f.cat].c}" data-act="lib" data-f="${id}" data-l="${lvlOf(id)}"><div class="lr-t"><b>${esc(lv.n)}</b><span>${esc(f.n)}</span></div><em>${tgtStr(tgt(lv))}</em></div>`; }).join('')}</div>` : '';
+  }).join('') || '<div class="empty">nothing matches</div>';
+}
+// first non-rest slot from where you are in the cycle
+const upNextWorkout = () => upNext(nextN(), CYCLE.length).find(k => !DAYS[k].rest);
 function renderLib() {
   const total = sum(FAMILIES.map(f => new Set(f.lv.map(x => x.o)).size));
   return `<section class="lib">
@@ -1151,7 +1190,7 @@ function renderLib() {
     <input id="libq" class="libq" type="search" placeholder="search moves…" value="${esc(LIB.q)}" autocomplete="off">
     <div class="libtop"><div class="mfig">${bodySVG({p: LIB.m ? [LIB.m] : [], click: true})}</div>
       <div class="libctl">
-        <div class="seg small">${['ladders', 'moves'].map(v => `<button class="${LIB.view === v ? 'on' : ''}" data-act="libview" data-v="${v}">${v}</button>`).join('')}</div>
+        <div class="seg small">${['ladders', 'moves', 'days'].map(v => `<button class="${LIB.view === v ? 'on' : ''}" data-act="libview" data-v="${v}">${v}</button>`).join('')}</div>
         <label class="lsel">sort <select id="libsort">${['ladder', 'progress', 'trained', 'az', 'longest'].map(s => `<option value="${s}" ${LIB.sort === s ? 'selected' : ''}>${s === 'az' ? 'a–z' : s === 'ladder' ? 'default' : s}</option>`).join('')}</select></label>
         ${LIB.m ? `<div class="libm">${MUSCLES[LIB.m].n} <button class="link" data-act="libm">✕</button></div>` : ''}
       </div></div>
@@ -1269,7 +1308,7 @@ document.addEventListener('click', e => {
     case 'rung': openEx(d.f, +d.l); break;
     case 'setlvl': U.state.levels[d.f] = +d.l; saveState(); toast('level set'); openEx(d.f, +d.l); render(); break;
     case 'pref': break; // handled on change
-    case 'start': startWorkout(); break;
+    case 'start': closeModal(); startWorkout(); break;
     case 'resume': openFlow(); break;
     case 'minimize': closeFlow(); break;
     case 'fmenu': modal(`<div class="settings"><h2>workout</h2>
@@ -1314,6 +1353,7 @@ document.addEventListener('click', e => {
     case 'glens': GLENS = d.l; render(); break;
     case 'gsort': GSORT = d.s; render(); break;
     case 'lib': openEx(d.f, +d.l); break;
+    case 'day': openDay(d.k, d.w, !!d.s); break;
     case 'libview': LIB.view = d.v; render(); break;
     case 'libcat': LIB.cat = d.c; render(); break;
     case 'libm': LIB.m = null; render(); break;
